@@ -8,6 +8,7 @@ import android.service.quicksettings.TileService
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.util.Locale
 
 class ChargeBypassTileService : TileService() {
 
@@ -80,7 +81,13 @@ class ChargeBypassTileService : TileService() {
 
         tile.label = "Charge Bypass"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = if (active) "Bypass Activo" else "Estándar"
+            val isSpanish = Locale.getDefault().language == "es"
+            tile.subtitle = when {
+                active && isSpanish -> "Bypass Activo"
+                active -> "Bypass Active"
+                isSpanish -> "Estándar"
+                else -> "Standard"
+            }
         }
 
         tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE

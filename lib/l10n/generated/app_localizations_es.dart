@@ -407,7 +407,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get batteryTempLimit => 'Límite Térmico de Seguridad de Batería (°C)';
 
   @override
-  String get gameDirectives => 'Directives y Ajustes Específicos';
+  String get gameDirectives => 'Directivas y Ajustes Específicos';
 
   @override
   String get dramFloor => 'Frecuencia Mínima DRAM';
@@ -1046,7 +1046,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chargeStatus => 'Estado';
 
   @override
-  String get unlimitedTurbo => 'Turbo / Máx (67W)';
+  String get unlimitedTurbo => 'Turbo / Máx (Ilimitada)';
 
   @override
   String get fastChargePreset => 'Rápida (3000 mA)';
@@ -1240,4 +1240,162 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get refresh => 'Actualizar';
+
+  @override
+  String get chargePresetTurbo => 'Turbo / Máx';
+
+  @override
+  String get chargePresetTurboSub => 'Ilimitada';
+
+  @override
+  String get chargePresetFast => 'Rápida';
+
+  @override
+  String get chargePresetBalanced => 'Equilibrada';
+
+  @override
+  String get chargePresetNight => 'Nocturna';
+
+  @override
+  String get batteryStatusFastCharge => 'Carga Rápida';
+
+  @override
+  String batteryStatusProtected(int pct) {
+    return 'Carga Protegida ($pct%)';
+  }
+
+  @override
+  String get batteryStatusTurboCharge => 'Carga Turbo';
+
+  @override
+  String get batteryStatusCharging => 'Cargando';
+
+  @override
+  String get batteryStatusFull => 'Cargada (100%)';
+
+  @override
+  String get batteryStatusDischarging => 'Descargando';
+
+  @override
+  String get batteryMetricCharge => 'Carga';
+
+  @override
+  String get batteryMetricDrain => 'Consumo';
+
+  @override
+  String get batteryBannerHwBypass =>
+      'Alimentación directa por cable (Bypass activo). La celda descansa.';
+
+  @override
+  String get batteryBannerSmartFastCharge =>
+      'Carga rápida en juegos activa (límite térmico anulado).';
+
+  @override
+  String batteryBannerCareSuspended(int pct) {
+    return 'Carga suspendida por protección de salud ($pct% alcanzado).';
+  }
+
+  @override
+  String get batteryBannerFullyCharged =>
+      'Batería completamente cargada (100%)';
+
+  @override
+  String batteryTimeToLimitHm(int hours, int minutes, int pct) {
+    return '~${hours}h ${minutes}m hasta corte ($pct%)';
+  }
+
+  @override
+  String batteryTimeToLimitM(int minutes, int pct) {
+    return '~$minutes min hasta corte ($pct%)';
+  }
+
+  @override
+  String batteryTimeTo100Hm(int hours, int minutes) {
+    return '~${hours}h ${minutes}m para 100%';
+  }
+
+  @override
+  String batteryTimeTo100M(int minutes) {
+    return '~$minutes min para 100%';
+  }
+
+  @override
+  String batteryTimeToFullHm(int hours, int minutes) {
+    return '~${hours}h ${minutes}m para carga completa';
+  }
+
+  @override
+  String batteryTimeToFullM(int minutes) {
+    return '~$minutes min para carga completa';
+  }
+
+  @override
+  String batteryRuntimeHm(int hours, int minutes) {
+    return '~$hours h $minutes m de autonomía restante';
+  }
+
+  @override
+  String batteryRuntimeM(int minutes) {
+    return '~$minutes m de autonomía restante';
+  }
+
+  @override
+  String batteryDrainMa(int ma) {
+    return 'Consumo: $ma mA';
+  }
+
+  @override
+  String get batteryIdleDrain => 'Batería en reposo / Consumo mínimo';
+
+  @override
+  String get batteryHealthExcellent => 'Excelente estado';
+
+  @override
+  String get batteryHealthGoodCond => 'Buen estado';
+
+  @override
+  String get batteryHealthModerateWear => 'Desgaste moderado';
+
+  @override
+  String get batteryHealthSignificantWear => 'Desgaste significativo';
+
+  @override
+  String get batteryCyclesNew => 'Nuevo';
+
+  @override
+  String get batteryCyclesExcellent => 'Excelente';
+
+  @override
+  String get batteryCyclesNormal => 'Normal';
+
+  @override
+  String get batteryCyclesHeavyUse => 'Uso Prolongado';
+
+  @override
+  String get batteryDesignBadge => 'Diseño';
+
+  @override
+  String get thermalOemActive => 'Protección Térmica Activa (OEM)';
+
+  @override
+  String get thermalThrottlingDisabled =>
+      'Throttling Desactivado (Máximo Rendimiento)';
+
+  @override
+  String get thermalOemActiveDesc =>
+      'Los servicios térmicos del sistema (mi_thermald) regulan la temperatura. Si el equipo se calienta, limitarán la velocidad de carga, brillo o FPS.';
+
+  @override
+  String get thermalThrottlingDisabledDesc =>
+      'Servicios térmicos del sistema deshabilitados. Previene caídas forzadas de FPS y permite la máxima tasa de carga sin estrangulamiento térmico de software.';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String liveCurrentLabel(int ma) {
+    return 'En vivo: $ma mA';
+  }
 }

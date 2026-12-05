@@ -43,6 +43,12 @@ class _BatteryScreenState extends ConsumerState<BatteryScreen> {
   Widget _buildContent(SystemState state) {
     final hasHardwareBypass =
         ref.watch(deviceConfigProvider).value?.hasHardwareBypass ?? false;
+    final safetyLimitC = ref
+            .watch(profileConfigProvider(state.currentProfile))
+            .value
+            ?.chargeThermal
+            .batteryTempLimit ??
+        48;
     final isChangingBypass = ref.watch(isChangingChargeBypassProvider);
     final isChangingCare = ref.watch(isChangingBatteryCareProvider);
     final isChangingSpeed = ref.watch(isChangingChargeCurrentLimitProvider);
@@ -123,6 +129,7 @@ class _BatteryScreenState extends ConsumerState<BatteryScreen> {
                     isEnabled: state.chargeBypass,
                     hasHardwareBypass: hasHardwareBypass,
                     batteryTempC: state.batteryTempC,
+                    safetyLimitC: safetyLimitC,
                     isChanging: isChangingBypass,
                     onChanged: (enabled) {
                       _run(() => ref.read(systemStateProvider.notifier).setChargeBypass(enabled));

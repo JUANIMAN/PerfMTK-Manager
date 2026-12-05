@@ -7,6 +7,7 @@ class ChargeBypassCard extends StatefulWidget {
   final bool isEnabled;
   final bool hasHardwareBypass;
   final int? batteryTempC;
+  final int safetyLimitC;
   final bool isChanging;
   final ValueChanged<bool> onChanged;
 
@@ -15,6 +16,7 @@ class ChargeBypassCard extends StatefulWidget {
     required this.isEnabled,
     this.hasHardwareBypass = false,
     this.batteryTempC,
+    this.safetyLimitC = 48,
     this.isChanging = false,
     required this.onChanged,
   });
@@ -250,7 +252,7 @@ class _ChargeBypassCardState extends State<ChargeBypassCard>
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${context.l10n.safetyGuardLimit}: 48°C',
+                          '${context.l10n.safetyGuardLimit}: ${widget.safetyLimitC}°C',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: cs.onSurface,
                             fontWeight: FontWeight.w600,

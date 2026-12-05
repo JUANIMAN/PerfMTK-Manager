@@ -377,7 +377,7 @@
   "currentVoltage": "Voltage",
   "currentPower": "Power Draw",
   "chargeStatus": "Status",
-  "unlimitedTurbo": "Turbo / Max (67W)",
+  "unlimitedTurbo": "Turbo / Max (Unlimited)",
   "fastChargePreset": "Fast (3000 mA)",
   "balancedChargePreset": "Balanced (2000 mA)",
   "gentleChargePreset": "Night / Gentle (1000 mA)",
@@ -456,5 +456,156 @@
   },
   "temperature": "Temperature",
   "storedEnergy": "Stored Energy",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+  "chargePresetTurbo": "Turbo / Max",
+  "chargePresetTurboSub": "Unlimited",
+  "chargePresetFast": "Fast",
+  "chargePresetBalanced": "Balanced",
+  "chargePresetNight": "Night",
+  "batteryStatusFastCharge": "Fast Charge",
+  "batteryStatusProtected": "Protected Charge ({pct}%)",
+  "@batteryStatusProtected": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryStatusTurboCharge": "Turbo Charge",
+  "batteryStatusCharging": "Charging",
+  "batteryStatusFull": "Charged (100%)",
+  "batteryStatusDischarging": "Discharging",
+  "batteryMetricCharge": "Charge",
+  "batteryMetricDrain": "Drain",
+  "batteryBannerHwBypass": "Direct AC power (Bypass active). Battery cell is idle.",
+  "batteryBannerSmartFastCharge": "Gaming fast charge active (thermal limit bypassed).",
+  "batteryBannerCareSuspended": "Charging suspended by battery care ({pct}% reached).",
+  "@batteryBannerCareSuspended": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryBannerFullyCharged": "Battery fully charged (100%)",
+  "batteryTimeToLimitHm": "~{hours}h {minutes}m until limit ({pct}%)",
+  "@batteryTimeToLimitHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryTimeToLimitM": "~{minutes} min until limit ({pct}%)",
+  "@batteryTimeToLimitM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryTimeTo100Hm": "~{hours}h {minutes}m to 100%",
+  "@batteryTimeTo100Hm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryTimeTo100M": "~{minutes} min to 100%",
+  "@batteryTimeTo100M": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryTimeToFullHm": "~{hours}h {minutes}m until full",
+  "@batteryTimeToFullHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryTimeToFullM": "~{minutes} min until full",
+  "@batteryTimeToFullM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryRuntimeHm": "~{hours} h {minutes} m remaining",
+  "@batteryRuntimeHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryRuntimeM": "~{minutes} m remaining",
+  "@batteryRuntimeM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryDrainMa": "Drain: {ma} mA",
+  "@batteryDrainMa": {
+    "placeholders": {
+      "ma": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryIdleDrain": "Battery idle / Minimal drain",
+  "batteryHealthExcellent": "Excellent condition",
+  "batteryHealthGoodCond": "Good condition",
+  "batteryHealthModerateWear": "Moderate wear",
+  "batteryHealthSignificantWear": "Significant wear",
+  "batteryCyclesNew": "New",
+  "batteryCyclesExcellent": "Excellent",
+  "batteryCyclesNormal": "Normal",
+  "batteryCyclesHeavyUse": "Heavy Use",
+  "batteryDesignBadge": "Design",
+  "thermalOemActive": "Thermal Protection Active (OEM)",
+  "thermalThrottlingDisabled": "Throttling Disabled (Max Performance)",
+  "thermalOemActiveDesc": "System thermal services (mi_thermald) regulate temperature. If the device heats up, they will limit charging speed, brightness, or FPS.",
+  "thermalThrottlingDisabledDesc": "System thermal services disabled. Prevents forced FPS drops and allows maximum charging rate without software thermal throttling.",
+  "appVersionLabel": "Version {version}",
+  "@appVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "liveCurrentLabel": "Live: {ma} mA",
+  "@liveCurrentLabel": {
+    "placeholders": {
+      "ma": {
+        "type": "int"
+      }
+    }
+  }
 }

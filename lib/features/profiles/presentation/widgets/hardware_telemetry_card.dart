@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:manager/core/design/design.dart';
+import 'package:manager/features/perf_config/data/device_config.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/profiles/presentation/widgets/led_rev_meter.dart';
@@ -8,11 +9,13 @@ import 'package:manager/features/profiles/presentation/widgets/led_rev_meter.dar
 class HardwareTelemetryCard extends StatelessWidget {
   final SystemState state;
   final bool hasHardwareBypass;
+  final DeviceConfig? deviceConfig;
 
   const HardwareTelemetryCard({
     super.key,
     required this.state,
     this.hasHardwareBypass = false,
+    this.deviceConfig,
   });
 
   @override
@@ -640,16 +643,32 @@ class HardwareTelemetryCard extends StatelessWidget {
 
   // ── Helper Math & Formatters ───────────────────────────────────────────────
   String _clusterLabel(int index, int total) {
+    final String base;
+    if (total == 3) {
+      base = index == 0 ? 'LITTLE' : (index == 1 ? 'MID' : 'PRIME');
+    } else if (total == 2) {
+      base = index == 0 ? 'LITTLE' : 'BIG';
+    } else {
+      base = 'CLUSTER $index';
+    }
+
+    if (deviceConfig != null && index < deviceConfig!.policies.length) {
+      final cpus = deviceConfig!.policies[index].cpus;
+      if (cpus.isNotEmpty) {
+        final suffix = cpus.length == 1
+            ? ' (${cpus.first})'
+            : ' (${cpus.first}-${cpus.last})';
+        return '$base$suffix';
+      }
+      return base;
+    }
+
     if (total == 3) {
       if (index == 0) return 'LITTLE (0-3)';
       if (index == 1) return 'MID (4-6)';
       return 'PRIME (7)';
     }
-    if (total == 2) {
-      if (index == 0) return 'LITTLE';
-      return 'BIG';
-    }
-    return 'CLUSTER $index';
+    return base;
   }
 
   String _cleanClusterFreq(String raw) {
@@ -682,6 +701,15 @@ class HardwareTelemetryCard extends StatelessWidget {
 
   double _calcClusterRatio(int index, int total, int? mhz) {
     if (mhz == null) return 0.5;
+    if (deviceConfig != null && index < deviceConfig!.policies.length) {
+      final p = deviceConfig!.policies[index];
+      if (p.maxFreq > p.minFreq && p.maxFreq > 0) {
+        final minMhz = p.minFreq / 1000.0;
+        final maxMhz = p.maxFreq / 1000.0;
+        final r = (mhz - minMhz) / (maxMhz - minMhz);
+        return r.clamp(0.1, 1.0);
+      }
+    }
     final (minMhz, maxMhz) = switch (index) {
       0 => (480, 2200),
       1 => (400, 2850),
@@ -696,16 +724,41 @@ class HardwareTelemetryCard extends StatelessWidget {
   double _calcGpuRatio(String raw) {
     final mhz = _parseFreqValue(raw);
     if (mhz == null) return 0.20;
-    // Dimensity 8300 Mali-G615 ranges ~200MHz - 1400MHz
+    if (deviceConfig != null &&
+        deviceConfig!.maxGpuFreqKhz > deviceConfig!.minGpuFreqKhz &&
+        deviceConfig!.maxGpuFreqKhz > 0) {
+      final minMhz = deviceConfig!.minGpuFreqKhz / 1000.0;
+      final maxMhz = deviceConfig!.maxGpuFreqKhz / 1000.0;
+      final r = (mhz - minMhz) / (maxMhz - minMhz);
+      return r.clamp(0.12, 1.0);
+    }
+    // Fallback range when DeviceConfig bounds are unavailable
     const minMhz = 200;
     const maxMhz = 1400;
     final r = (mhz - minMhz) / (maxMhz - minMhz);
     return r.clamp(0.12, 1.0);
   }
 
+  double _toDramMhz(int rawFreq) {
+    if (rawFreq >= 1000000) return rawFreq / 1000000.0;
+    if (rawFreq >= 10000) return rawFreq / 1000.0;
+    return rawFreq.toDouble();
+  }
+
   double _calcDramRatio(String raw) {
     final mhz = _parseFreqValue(raw);
     if (mhz == null) return 0.25;
+
+    if (deviceConfig != null &&
+        deviceConfig!.maxDramFreq > deviceConfig!.minDramFreq &&
+        deviceConfig!.minDramFreq > 0) {
+      final minMhz = _toDramMhz(deviceConfig!.minDramFreq);
+      final maxMhz = _toDramMhz(deviceConfig!.maxDramFreq);
+      if (maxMhz > minMhz && mhz <= maxMhz * 1.15) {
+        final r = (mhz - minMhz) / (maxMhz - minMhz);
+        return r.clamp(0.15, 1.0);
+      }
+    }
 
     // Detect if telemetry reports effective data rate (e.g. 8533 MT/s)
     // or raw bus clock (e.g. LPDDR4X ~2133MHz, LPDDR5 ~3200MHz, LPDDR5X ~4266MHz)

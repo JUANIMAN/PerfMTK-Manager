@@ -1040,7 +1040,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chargeStatus => 'Status';
 
   @override
-  String get unlimitedTurbo => 'Turbo / Max (67W)';
+  String get unlimitedTurbo => 'Turbo / Max (Unlimited)';
 
   @override
   String get fastChargePreset => 'Fast (3000 mA)';
@@ -1231,4 +1231,161 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refresh => 'Refresh';
+
+  @override
+  String get chargePresetTurbo => 'Turbo / Max';
+
+  @override
+  String get chargePresetTurboSub => 'Unlimited';
+
+  @override
+  String get chargePresetFast => 'Fast';
+
+  @override
+  String get chargePresetBalanced => 'Balanced';
+
+  @override
+  String get chargePresetNight => 'Night';
+
+  @override
+  String get batteryStatusFastCharge => 'Fast Charge';
+
+  @override
+  String batteryStatusProtected(int pct) {
+    return 'Protected Charge ($pct%)';
+  }
+
+  @override
+  String get batteryStatusTurboCharge => 'Turbo Charge';
+
+  @override
+  String get batteryStatusCharging => 'Charging';
+
+  @override
+  String get batteryStatusFull => 'Charged (100%)';
+
+  @override
+  String get batteryStatusDischarging => 'Discharging';
+
+  @override
+  String get batteryMetricCharge => 'Charge';
+
+  @override
+  String get batteryMetricDrain => 'Drain';
+
+  @override
+  String get batteryBannerHwBypass =>
+      'Direct AC power (Bypass active). Battery cell is idle.';
+
+  @override
+  String get batteryBannerSmartFastCharge =>
+      'Gaming fast charge active (thermal limit bypassed).';
+
+  @override
+  String batteryBannerCareSuspended(int pct) {
+    return 'Charging suspended by battery care ($pct% reached).';
+  }
+
+  @override
+  String get batteryBannerFullyCharged => 'Battery fully charged (100%)';
+
+  @override
+  String batteryTimeToLimitHm(int hours, int minutes, int pct) {
+    return '~${hours}h ${minutes}m until limit ($pct%)';
+  }
+
+  @override
+  String batteryTimeToLimitM(int minutes, int pct) {
+    return '~$minutes min until limit ($pct%)';
+  }
+
+  @override
+  String batteryTimeTo100Hm(int hours, int minutes) {
+    return '~${hours}h ${minutes}m to 100%';
+  }
+
+  @override
+  String batteryTimeTo100M(int minutes) {
+    return '~$minutes min to 100%';
+  }
+
+  @override
+  String batteryTimeToFullHm(int hours, int minutes) {
+    return '~${hours}h ${minutes}m until full';
+  }
+
+  @override
+  String batteryTimeToFullM(int minutes) {
+    return '~$minutes min until full';
+  }
+
+  @override
+  String batteryRuntimeHm(int hours, int minutes) {
+    return '~$hours h $minutes m remaining';
+  }
+
+  @override
+  String batteryRuntimeM(int minutes) {
+    return '~$minutes m remaining';
+  }
+
+  @override
+  String batteryDrainMa(int ma) {
+    return 'Drain: $ma mA';
+  }
+
+  @override
+  String get batteryIdleDrain => 'Battery idle / Minimal drain';
+
+  @override
+  String get batteryHealthExcellent => 'Excellent condition';
+
+  @override
+  String get batteryHealthGoodCond => 'Good condition';
+
+  @override
+  String get batteryHealthModerateWear => 'Moderate wear';
+
+  @override
+  String get batteryHealthSignificantWear => 'Significant wear';
+
+  @override
+  String get batteryCyclesNew => 'New';
+
+  @override
+  String get batteryCyclesExcellent => 'Excellent';
+
+  @override
+  String get batteryCyclesNormal => 'Normal';
+
+  @override
+  String get batteryCyclesHeavyUse => 'Heavy Use';
+
+  @override
+  String get batteryDesignBadge => 'Design';
+
+  @override
+  String get thermalOemActive => 'Thermal Protection Active (OEM)';
+
+  @override
+  String get thermalThrottlingDisabled =>
+      'Throttling Disabled (Max Performance)';
+
+  @override
+  String get thermalOemActiveDesc =>
+      'System thermal services (mi_thermald) regulate temperature. If the device heats up, they will limit charging speed, brightness, or FPS.';
+
+  @override
+  String get thermalThrottlingDisabledDesc =>
+      'System thermal services disabled. Prevents forced FPS drops and allows maximum charging rate without software thermal throttling.';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String liveCurrentLabel(int ma) {
+    return 'Live: $ma mA';
+  }
 }

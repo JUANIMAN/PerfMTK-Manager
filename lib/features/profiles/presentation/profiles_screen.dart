@@ -288,8 +288,8 @@ class _HardwareTelemetrySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(systemStateProvider).value;
     if (state == null || !hasTelemetry(state)) return const SizedBox.shrink();
-    final hasHardwareBypass =
-        ref.watch(deviceConfigProvider).value?.hasHardwareBypass ?? false;
+    final deviceConfig = ref.watch(deviceConfigProvider).value;
+    final hasHardwareBypass = deviceConfig?.hasHardwareBypass ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,6 +302,7 @@ class _HardwareTelemetrySection extends ConsumerWidget {
         HardwareTelemetryCard(
           state: state,
           hasHardwareBypass: hasHardwareBypass,
+          deviceConfig: deviceConfig,
         ),
       ],
     );

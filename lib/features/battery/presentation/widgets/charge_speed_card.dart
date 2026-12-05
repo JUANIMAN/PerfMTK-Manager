@@ -196,7 +196,7 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
                 ),
                 if (widget.liveCurrentMa != null && widget.liveCurrentMa! > 0)
                   Text(
-                    'Live: ${widget.liveCurrentMa} mA',
+                    context.l10n.liveCurrentLabel(widget.liveCurrentMa!),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: cs.onSurfaceVariant,
                       fontFamily: 'monospace',
@@ -213,8 +213,8 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
             children: [
               Expanded(
                 child: _PresetTile(
-                  title: 'Turbo / Máx',
-                  subtitle: '67W Ilimitada',
+                  title: context.l10n.chargePresetTurbo,
+                  subtitle: context.l10n.chargePresetTurboSub,
                   icon: Icons.flash_on_rounded,
                   isSelected: _activeLimitMa <= 0,
                   accentColor: speedColor,
@@ -224,7 +224,7 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
               const SizedBox(width: AppConstants.spacing10),
               Expanded(
                 child: _PresetTile(
-                  title: 'Rápida',
+                  title: context.l10n.chargePresetFast,
                   subtitle: '3000 mA · ~12W',
                   icon: Icons.bolt_rounded,
                   isSelected: _activeLimitMa == 3000,
@@ -239,7 +239,7 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
             children: [
               Expanded(
                 child: _PresetTile(
-                  title: 'Equilibrada',
+                  title: context.l10n.chargePresetBalanced,
                   subtitle: '2000 mA · ~8W',
                   icon: Icons.battery_charging_full_rounded,
                   isSelected: _activeLimitMa == 2000,
@@ -250,7 +250,7 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
               const SizedBox(width: AppConstants.spacing10),
               Expanded(
                 child: _PresetTile(
-                  title: 'Nocturna',
+                  title: context.l10n.chargePresetNight,
                   subtitle: '1000 mA · ~4W',
                   icon: Icons.nightlight_round,
                   isSelected: _activeLimitMa == 1000,

@@ -151,6 +151,8 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     final profile = widget.profile;
     final profileColor = ProfileUtils.colorFor(profile, isDark: isDark);
     final notifier = ref.read(profileEditorProvider(profile).notifier);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final fabBottom = bottomInset + AppConstants.spacing16;
 
     return Stack(
       children: [
@@ -189,12 +191,9 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
                 ),
               ),
               // Bottom padding behind the nav bar + FAB
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: SizedBox(
-                  height:
-                      AppConstants.spacing80 +
-                      AppConstants.spacing80 +
-                      AppConstants.spacing16,
+                  height: fabBottom + AppConstants.spacing80,
                 ),
               ),
             ],
@@ -205,9 +204,7 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
         AnimatedPositioned(
           duration: AppConstants.animationNormal,
           curve: Curves.easeOutCubic,
-          bottom: editorState.isDirty
-              ? AppConstants.spacing80 + AppConstants.spacing16
-              : -80,
+          bottom: editorState.isDirty ? fabBottom : -80,
           right: AppConstants.spacing16,
           child: ProfileSaveFab(
             profile: profile,
@@ -606,7 +603,9 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     sections.add(const SizedBox(height: AppConstants.spacing8));
     sections.add(
       ChargeThermalCard(
-        bypassChargeThrottle: config.chargeThermal.bypassChargeThrottle,
+        bypassChargeThrottle: device.hasHardwareBypass
+            ? config.chargeThermal.hardwareChargeBypass
+            : config.chargeThermal.bypassChargeThrottle,
         unlockFpsThermal: config.chargeThermal.unlockFpsThermal,
         batteryTempLimit: config.chargeThermal.batteryTempLimit,
         disableThermalServices: config.chargeThermal.disableThermalServices,
@@ -626,9 +625,12 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
           notifier.update(
             config.copyWith(
               chargeThermal: config.chargeThermal.copyWith(
-                bypassChargeThrottle: bypassChargeThrottle,
-                hardwareChargeBypass:
-                    device.hasHardwareBypass ? bypassChargeThrottle : false,
+                bypassChargeThrottle: device.hasHardwareBypass
+                    ? config.chargeThermal.bypassChargeThrottle
+                    : bypassChargeThrottle,
+                hardwareChargeBypass: device.hasHardwareBypass
+                    ? bypassChargeThrottle
+                    : config.chargeThermal.hardwareChargeBypass,
                 unlockFpsThermal: unlockFpsThermal,
                 batteryTempLimit: batteryTempLimit,
                 disableThermalServices: disableThermalServices,

@@ -17,6 +17,7 @@ class BatteryHealthCard extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     final cycles = state.batteryCycleCount ?? 0;
     final soh = state.batterySohPct ?? (cycles > 0 ? (100 - (cycles * 0.028)).clamp(50, 100).round() : 100);
@@ -28,27 +29,27 @@ class BatteryHealthCard extends StatelessWidget {
     String healthStatusText;
     if (soh >= 85) {
       healthColor = AppPalette.neonGreen; // Vivid Green
-      healthStatusText = 'Excelente estado';
+      healthStatusText = l10n.batteryHealthExcellent;
     } else if (soh >= 75) {
       healthColor = context.perfColors.accent; // Blue
-      healthStatusText = 'Buen estado';
+      healthStatusText = l10n.batteryHealthGoodCond;
     } else if (soh >= 65) {
       healthColor = AppPalette.neonAmber; // Amber
-      healthStatusText = 'Desgaste moderado';
+      healthStatusText = l10n.batteryHealthModerateWear;
     } else {
       healthColor = AppPalette.neonRed; // Red / Orange
-      healthStatusText = 'Desgaste significativo';
+      healthStatusText = l10n.batteryHealthSignificantWear;
     }
 
     String cycleBadgeText;
     if (cycles <= 0) {
-      cycleBadgeText = 'Nuevo';
+      cycleBadgeText = l10n.batteryCyclesNew;
     } else if (cycles < 300) {
-      cycleBadgeText = 'Excelente';
+      cycleBadgeText = l10n.batteryCyclesExcellent;
     } else if (cycles < 700) {
-      cycleBadgeText = 'Normal';
+      cycleBadgeText = l10n.batteryCyclesNormal;
     } else {
-      cycleBadgeText = 'Uso Prolongado';
+      cycleBadgeText = l10n.batteryCyclesHeavyUse;
     }
 
     return Container(
@@ -203,7 +204,7 @@ class BatteryHealthCard extends StatelessWidget {
                 child: _HealthMetricTile(
                   label: context.l10n.batteryDesignCapacity,
                   value: '$designMah mAh',
-                  badge: 'Diseño',
+                  badge: l10n.batteryDesignBadge,
                   icon: Icons.precision_manufacturing_rounded,
                   iconColor: AppPalette.neonAmber,
                 ),

@@ -37,4 +37,29 @@ void main() {
   test('null source yields an empty draft', () {
     expect(DirectivesDraft.from(null).activeCount, 0);
   });
+
+  test('round-trips gpu_min, gpu_max, and unknown extra directives', () {
+    final source = AppDirectives.fromParts([
+      'gbe=1',
+      'gpu_min=450000',
+      'gpu_max=1222000',
+      'future_flag=42',
+    ]);
+
+    expect(source.gpuMin, 450000);
+    expect(source.gpuMax, 1222000);
+    expect(source.extraDirectives, ['future_flag=42']);
+
+    final draft = DirectivesDraft.from(source);
+    final back = draft.toDirectives(base: source);
+    expect(back.gpuMin, 450000);
+    expect(back.gpuMax, 1222000);
+    expect(back.extraDirectives, ['future_flag=42']);
+
+    final conf = back.toConfString();
+    expect(conf, contains('gbe=1'));
+    expect(conf, contains('gpu_min=450000'));
+    expect(conf, contains('gpu_max=1222000'));
+    expect(conf, contains('future_flag=42'));
+  });
 }

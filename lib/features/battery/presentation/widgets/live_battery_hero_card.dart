@@ -19,6 +19,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     final capacity = state.batteryCapacityPct ?? 50;
     final status = state.chargeStatus.toLowerCase();
@@ -56,15 +57,19 @@ class LiveBatteryHeroCard extends StatelessWidget {
 
     String statusBadgeText;
     if (isBypassActive) {
-      statusBadgeText = hasHardwareBypass ? 'Bypass Activo' : 'Carga Rápida';
+      statusBadgeText = hasHardwareBypass
+          ? l10n.chargeBypassActive
+          : l10n.batteryStatusFastCharge;
     } else if (isCareSuspended) {
-      statusBadgeText = 'Carga Protegida (${state.batteryCareLimitPct}%)';
+      statusBadgeText = l10n.batteryStatusProtected(state.batteryCareLimitPct);
     } else if (isCharging) {
-      statusBadgeText = powerW >= 20.0 ? 'Turbo 67W' : 'Cargando';
+      statusBadgeText = powerW >= 20.0
+          ? l10n.batteryStatusTurboCharge
+          : l10n.batteryStatusCharging;
     } else if (isFull) {
-      statusBadgeText = 'Cargada (100%)';
+      statusBadgeText = l10n.batteryStatusFull;
     } else {
-      statusBadgeText = 'Descargando';
+      statusBadgeText = l10n.batteryStatusDischarging;
     }
 
     return Container(
@@ -166,7 +171,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricTile(
-                  label: isCharging ? 'Carga' : 'Consumo',
+                  label: isCharging ? l10n.batteryMetricCharge : l10n.batteryMetricDrain,
                   value: '${currentMa.abs()} mA',
                   icon: isCharging ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
                   iconColor: isCharging ? AppPalette.neonGreen : AppPalette.sky400,
@@ -233,11 +238,12 @@ class LiveBatteryHeroCard extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     if (isBypassActive) {
       final bannerText = hasHardwareBypass
-          ? 'Alimentación directa por cable (Bypass activo). La celda descansa.'
-          : 'Carga rápida en juegos activa (límite térmico anulado).';
+          ? l10n.batteryBannerHwBypass
+          : l10n.batteryBannerSmartFastCharge;
       return Container(
         margin: const EdgeInsets.only(top: AppConstants.spacing14),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -286,7 +292,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Carga suspendida por protección de salud (${state.batteryCareLimitPct}% alcanzado).',
+                l10n.batteryBannerCareSuspended(state.batteryCareLimitPct),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: primaryColor,
                   fontWeight: FontWeight.w600,
@@ -323,7 +329,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Batería completamente cargada (100%)',
+                  l10n.batteryBannerFullyCharged,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: primaryColor,
                     fontWeight: FontWeight.w600,
@@ -352,15 +358,19 @@ class LiveBatteryHeroCard extends StatelessWidget {
 
         if (minToCare != null && minToCare > 0) {
           primaryText = minToCare >= 60
-              ? '~${minToCare ~/ 60}h ${minToCare % 60}m hasta corte (${state.batteryCareLimitPct}%)'
-              : '~$minToCare min hasta corte (${state.batteryCareLimitPct}%)';
+              ? l10n.batteryTimeToLimitHm(
+                  minToCare ~/ 60,
+                  minToCare % 60,
+                  state.batteryCareLimitPct,
+                )
+              : l10n.batteryTimeToLimitM(minToCare, state.batteryCareLimitPct);
           secondaryText = minToFull >= 60
-              ? '~${minToFull ~/ 60}h ${minToFull % 60}m para 100%'
-              : '~$minToFull min para 100%';
+              ? l10n.batteryTimeTo100Hm(minToFull ~/ 60, minToFull % 60)
+              : l10n.batteryTimeTo100M(minToFull);
         } else {
           primaryText = minToFull >= 60
-              ? '~${minToFull ~/ 60}h ${minToFull % 60}m para carga completa'
-              : '~$minToFull min para carga completa';
+              ? l10n.batteryTimeToFullHm(minToFull ~/ 60, minToFull % 60)
+              : l10n.batteryTimeToFullM(minToFull);
           secondaryText = '$absCurrentMa mA';
         }
 
@@ -414,9 +424,9 @@ class LiveBatteryHeroCard extends StatelessWidget {
 
         final String timeText;
         if (hours > 0) {
-          timeText = '~$hours h $minutes m de autonomía restante';
+          timeText = l10n.batteryRuntimeHm(hours, minutes);
         } else {
-          timeText = '~$minutes m de autonomía restante';
+          timeText = l10n.batteryRuntimeM(minutes);
         }
 
         return Container(
@@ -447,7 +457,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Consumo: $absCurrentMa mA',
+                      l10n.batteryDrainMa(absCurrentMa),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: cs.onSurfaceVariant,
                         fontSize: 10,
@@ -477,7 +487,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Batería en reposo / Consumo mínimo',
+                  l10n.batteryIdleDrain,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: primaryColor,
                     fontWeight: FontWeight.w600,

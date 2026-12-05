@@ -3,8 +3,9 @@ import 'package:manager/features/app_profiles/data/app_profile.dart';
 /// Editable copy of an app's [AppDirectives] used by the profile sheet.
 ///
 /// Fields are mutable on purpose: the sheet mutates them inside `setState`.
-/// Directives the sheet does not expose (DRAM min, UCLAMP max) are preserved
-/// from the original value when converting back.
+/// Directives the sheet does not expose (DRAM min, UCLAMP max, GPU min/max,
+/// unknown extra directives) are preserved from the original value when
+/// converting back.
 class DirectivesDraft {
   DirectivesDraft.from(AppDirectives? source)
     : gbe = source?.gbe == 1,
@@ -55,5 +56,8 @@ class DirectivesDraft {
     gentleCharge: gentleCharge,
     renderBoost: renderBoost ? 1 : null,
     fps: fps,
+    gpuMin: base?.gpuMin,
+    gpuMax: base?.gpuMax,
+    extraDirectives: base?.extraDirectives ?? const [],
   );
 }

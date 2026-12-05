@@ -3,13 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 import 'package:manager/l10n/l10n.dart';
+import 'package:manager/features/battery/presentation/widgets/battery_health_card.dart';
 import 'package:manager/features/battery/presentation/widgets/live_battery_hero_card.dart';
 import 'package:manager/features/battery/presentation/widgets/charge_bypass_card.dart';
+import 'package:manager/features/battery/presentation/widgets/thermal_switch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget _wrapWithLocalization(Widget child) {
+Widget _wrapWithLocalization(Widget child, {Locale locale = const Locale('es')}) {
   return MaterialApp(
-    locale: const Locale('es'),
+    locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     home: Scaffold(body: SingleChildScrollView(child: child)),
@@ -54,9 +56,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(tester.element(find.byType(ChargeBypassCard)).l10n.smartFastChargeTitle), findsOneWidget);
-      expect(find.text(tester.element(find.byType(ChargeBypassCard)).l10n.smartFastChargeActive), findsOneWidget);
-      expect(find.text(tester.element(find.byType(ChargeBypassCard)).l10n.smartFastChargeDesc), findsOneWidget);
+      final l10n = tester.element(find.byType(ChargeBypassCard)).l10n;
+      expect(find.text(l10n.smartFastChargeTitle), findsOneWidget);
+      expect(find.text(l10n.smartFastChargeActive), findsOneWidget);
+      expect(find.text(l10n.smartFastChargeDesc), findsOneWidget);
+      expect(find.text('${l10n.safetyGuardLimit}: 48°C'), findsOneWidget);
+    });
+
+    testWidgets('displays custom safetyLimitC when provided', (tester) async {
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          ChargeBypassCard(
+            isEnabled: false,
+            hasHardwareBypass: false,
+            batteryTempC: 34,
+            safetyLimitC: 45,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = tester.element(find.byType(ChargeBypassCard)).l10n;
+      expect(find.text('${l10n.safetyGuardLimit}: 45°C'), findsOneWidget);
     });
   });
 
@@ -139,6 +161,53 @@ void main() {
 
       expect(find.text('Carga Rápida'), findsOneWidget);
       expect(find.textContaining('Carga rápida en juegos activa'), findsOneWidget);
+    });
+  });
+
+  group('English Localization Rendering', () {
+    testWidgets('LiveBatteryHeroCard, BatteryHealthCard and ThermalSwitch render English strings', (tester) async {
+      const state = SystemState(
+        currentProfile: ProfileType.balanced,
+        thermalState: ThermalState.enabled,
+        chargeStatus: 'Discharging',
+        chargeBypass: false,
+        batteryCapacityPct: 89,
+        chargeCurrentNowMa: 472,
+        chargeVoltageNowMv: 4057,
+        chargePowerW: 1.91,
+        batteryTempC: 32,
+        chargeFullMah: 4900,
+        chargeDesignMah: 5000,
+        chargeCounterMah: 4450,
+        batteryCycleCount: 120,
+        batterySohPct: 97,
+      );
+
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          Column(
+            children: [
+              const LiveBatteryHeroCard(state: state),
+              const BatteryHealthCard(state: state),
+              ThermalSwitch(isEnabled: true, onChanged: (_) {}),
+            ],
+          ),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discharging'), findsOneWidget);
+      expect(find.textContaining('remaining'), findsOneWidget);
+      expect(find.text('Drain: 472 mA'), findsOneWidget);
+      expect(find.text('Excellent condition (97%)'), findsOneWidget);
+      expect(find.text('Design'), findsOneWidget);
+      expect(find.text('Thermal Protection Active (OEM)'), findsOneWidget);
+
+      expect(find.text('Descargando'), findsNothing);
+      expect(find.text('Diseño'), findsNothing);
+      expect(find.textContaining('Excelente estado'), findsNothing);
+      expect(find.textContaining('Protección Térmica Activa'), findsNothing);
     });
   });
 }

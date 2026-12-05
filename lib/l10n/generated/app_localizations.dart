@@ -2033,7 +2033,7 @@ abstract class AppLocalizations {
   /// No description provided for @unlimitedTurbo.
   ///
   /// In en, this message translates to:
-  /// **'Turbo / Max (67W)'**
+  /// **'Turbo / Max (Unlimited)'**
   String get unlimitedTurbo;
 
   /// No description provided for @fastChargePreset.
@@ -2383,6 +2383,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get refresh;
+
+  /// No description provided for @chargePresetTurbo.
+  ///
+  /// In en, this message translates to:
+  /// **'Turbo / Max'**
+  String get chargePresetTurbo;
+
+  /// No description provided for @chargePresetTurboSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get chargePresetTurboSub;
+
+  /// No description provided for @chargePresetFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get chargePresetFast;
+
+  /// No description provided for @chargePresetBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get chargePresetBalanced;
+
+  /// No description provided for @chargePresetNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get chargePresetNight;
+
+  /// No description provided for @batteryStatusFastCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast Charge'**
+  String get batteryStatusFastCharge;
+
+  /// No description provided for @batteryStatusProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected Charge ({pct}%)'**
+  String batteryStatusProtected(int pct);
+
+  /// No description provided for @batteryStatusTurboCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Turbo Charge'**
+  String get batteryStatusTurboCharge;
+
+  /// No description provided for @batteryStatusCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging'**
+  String get batteryStatusCharging;
+
+  /// No description provided for @batteryStatusFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged (100%)'**
+  String get batteryStatusFull;
+
+  /// No description provided for @batteryStatusDischarging.
+  ///
+  /// In en, this message translates to:
+  /// **'Discharging'**
+  String get batteryStatusDischarging;
+
+  /// No description provided for @batteryMetricCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge'**
+  String get batteryMetricCharge;
+
+  /// No description provided for @batteryMetricDrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Drain'**
+  String get batteryMetricDrain;
+
+  /// No description provided for @batteryBannerHwBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct AC power (Bypass active). Battery cell is idle.'**
+  String get batteryBannerHwBypass;
+
+  /// No description provided for @batteryBannerSmartFastCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaming fast charge active (thermal limit bypassed).'**
+  String get batteryBannerSmartFastCharge;
+
+  /// No description provided for @batteryBannerCareSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging suspended by battery care ({pct}% reached).'**
+  String batteryBannerCareSuspended(int pct);
+
+  /// No description provided for @batteryBannerFullyCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery fully charged (100%)'**
+  String get batteryBannerFullyCharged;
+
+  /// No description provided for @batteryTimeToLimitHm.
+  ///
+  /// In en, this message translates to:
+  /// **'~{hours}h {minutes}m until limit ({pct}%)'**
+  String batteryTimeToLimitHm(int hours, int minutes, int pct);
+
+  /// No description provided for @batteryTimeToLimitM.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min until limit ({pct}%)'**
+  String batteryTimeToLimitM(int minutes, int pct);
+
+  /// No description provided for @batteryTimeTo100Hm.
+  ///
+  /// In en, this message translates to:
+  /// **'~{hours}h {minutes}m to 100%'**
+  String batteryTimeTo100Hm(int hours, int minutes);
+
+  /// No description provided for @batteryTimeTo100M.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min to 100%'**
+  String batteryTimeTo100M(int minutes);
+
+  /// No description provided for @batteryTimeToFullHm.
+  ///
+  /// In en, this message translates to:
+  /// **'~{hours}h {minutes}m until full'**
+  String batteryTimeToFullHm(int hours, int minutes);
+
+  /// No description provided for @batteryTimeToFullM.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min until full'**
+  String batteryTimeToFullM(int minutes);
+
+  /// No description provided for @batteryRuntimeHm.
+  ///
+  /// In en, this message translates to:
+  /// **'~{hours} h {minutes} m remaining'**
+  String batteryRuntimeHm(int hours, int minutes);
+
+  /// No description provided for @batteryRuntimeM.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} m remaining'**
+  String batteryRuntimeM(int minutes);
+
+  /// No description provided for @batteryDrainMa.
+  ///
+  /// In en, this message translates to:
+  /// **'Drain: {ma} mA'**
+  String batteryDrainMa(int ma);
+
+  /// No description provided for @batteryIdleDrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery idle / Minimal drain'**
+  String get batteryIdleDrain;
+
+  /// No description provided for @batteryHealthExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent condition'**
+  String get batteryHealthExcellent;
+
+  /// No description provided for @batteryHealthGoodCond.
+  ///
+  /// In en, this message translates to:
+  /// **'Good condition'**
+  String get batteryHealthGoodCond;
+
+  /// No description provided for @batteryHealthModerateWear.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate wear'**
+  String get batteryHealthModerateWear;
+
+  /// No description provided for @batteryHealthSignificantWear.
+  ///
+  /// In en, this message translates to:
+  /// **'Significant wear'**
+  String get batteryHealthSignificantWear;
+
+  /// No description provided for @batteryCyclesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get batteryCyclesNew;
+
+  /// No description provided for @batteryCyclesExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get batteryCyclesExcellent;
+
+  /// No description provided for @batteryCyclesNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get batteryCyclesNormal;
+
+  /// No description provided for @batteryCyclesHeavyUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy Use'**
+  String get batteryCyclesHeavyUse;
+
+  /// No description provided for @batteryDesignBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get batteryDesignBadge;
+
+  /// No description provided for @thermalOemActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal Protection Active (OEM)'**
+  String get thermalOemActive;
+
+  /// No description provided for @thermalThrottlingDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Throttling Disabled (Max Performance)'**
+  String get thermalThrottlingDisabled;
+
+  /// No description provided for @thermalOemActiveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'System thermal services (mi_thermald) regulate temperature. If the device heats up, they will limit charging speed, brightness, or FPS.'**
+  String get thermalOemActiveDesc;
+
+  /// No description provided for @thermalThrottlingDisabledDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'System thermal services disabled. Prevents forced FPS drops and allows maximum charging rate without software thermal throttling.'**
+  String get thermalThrottlingDisabledDesc;
+
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String appVersionLabel(String version);
+
+  /// No description provided for @liveCurrentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Live: {ma} mA'**
+  String liveCurrentLabel(int ma);
 }
 
 class _AppLocalizationsDelegate

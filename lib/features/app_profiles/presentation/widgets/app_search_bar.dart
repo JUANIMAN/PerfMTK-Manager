@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 
-/// Search input field for filtering installed applications.
+/// V3 machined search input for filtering installed applications.
 class AppSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final String searchQuery;
@@ -22,28 +22,27 @@ class AppSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
 
     return TextField(
       controller: controller,
       decoration: InputDecoration(
         hintText: context.l10n.searchApps,
         hintStyle: theme.textTheme.bodyMedium?.copyWith(
-          color: cs.onSurfaceVariant.withValues(alpha: 0.55),
-          fontSize: 14,
+          color: cs.onSurfaceVariant,
+          fontSize: 13,
         ),
         prefixIcon: Icon(
           Icons.search_rounded,
-          size: 20,
-          color: cs.primary.withValues(alpha: 0.70),
+          size: 18,
+          color: pc.accent,
         ),
         suffixIcon: searchQuery.isNotEmpty
             ? IconButton(
                 icon: Icon(
                   Icons.clear_rounded,
                   size: 18,
-                  color: cs.onSurfaceVariant.withValues(alpha: 0.70),
+                  color: cs.onSurfaceVariant,
                 ),
                 onPressed: () {
                   controller.clear();
@@ -54,38 +53,27 @@ class AppSearchBar extends StatelessWidget {
             : null,
         filled: true,
         isDense: true,
-        fillColor: isDark
-            ? cs.surfaceContainerHigh.withValues(alpha: 0.50)
-            : cs.surfaceContainer.withValues(alpha: 0.65),
+        fillColor: pc.panel,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppConstants.spacing16,
-          vertical: 12,
+          horizontal: AppConstants.spacing12,
+          vertical: 10,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(
-            color: cs.outlineVariant.withValues(alpha: 0.25),
-            width: 1.0,
-          ),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: pc.border, width: 1.0),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(
-            color: cs.outlineVariant.withValues(alpha: 0.25),
-            width: 1.0,
-          ),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: pc.border, width: 1.0),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(
-            color: cs.primary.withValues(alpha: 0.70),
-            width: 1.2,
-          ),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: pc.accent, width: 1.4),
         ),
       ),
       onChanged: onChanged,
       style: theme.textTheme.bodyMedium?.copyWith(
-        fontSize: 14.5,
+        fontSize: 13.5,
         fontWeight: FontWeight.w500,
       ),
     );

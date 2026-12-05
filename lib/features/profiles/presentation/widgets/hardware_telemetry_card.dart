@@ -1,643 +1,665 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/features/perf_config/data/device_config.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
+import 'package:manager/features/system/presentation/telemetry_history_provider.dart';
 import 'package:manager/l10n/l10n.dart';
-import 'package:manager/features/profiles/presentation/widgets/led_rev_meter.dart';
 
-/// Cyber-Engine Unified Hardware Telemetry HUD with multi-segment LED rev meters.
+/// V3 Silicon Cockpit unified hardware telemetry panel:
+/// Die matrix (real per-core frequencies), real SoC thermal oscilloscope,
+/// GPU 240° arc tachometer + DRAM bandwidth split, and pipeline/power strip.
 class HardwareTelemetryCard extends StatelessWidget {
   final SystemState state;
   final bool hasHardwareBypass;
   final DeviceConfig? deviceConfig;
+  final TelemetryHistory? history;
 
   const HardwareTelemetryCard({
     super.key,
     required this.state,
     this.hasHardwareBypass = false,
     this.deviceConfig,
+    this.history,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final accentColor = context.perfColors.accent;
-    final liveColor = context.perfColors.live;
+    final pc = context.perfColors;
+    final hasCpu = state.cpuClusters.isNotEmpty;
+    final hasSocTemp = state.socTempC != null;
+    final hasGpuOrDram = state.gpuFreq.isNotEmpty || state.dramFreq.isNotEmpty;
 
-    return Container(
-      padding: const EdgeInsets.all(AppConstants.spacing16),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHigh.withValues(alpha: 0.60),
-        borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
-        border: Border.all(
-          color: cs.outlineVariant.withValues(alpha: 0.25),
-          width: 1.0,
-        ),
-      ),
+    return MachinedPanel(
+      radius: 20,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Header Row ──────────────────────────────────────────────
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppConstants.spacing8),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: isDark ? 0.15 : 0.10),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusLarge),
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: isDark ? 0.28 : 0.22),
-                    width: 0.8,
-                  ),
-                ),
-                child: Icon(
-                  Icons.developer_board_rounded,
-                  color: accentColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: AppConstants.spacing12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.siliconState,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      context.l10n.siliconStateSubtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: liveColor.withValues(alpha: isDark ? 0.12 : 0.10),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: liveColor.withValues(alpha: isDark ? 0.30 : 0.35),
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: liveColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      context.l10n.liveBadge,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                        color: liveColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          // Section A — Silicon Die Header
+          _buildDieHeader(context),
 
-          const SizedBox(height: AppConstants.spacing14),
-          Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.20)),
-          const SizedBox(height: AppConstants.spacing14),
-
-          // ── Riel 1: Clústeres de CPU (Tacómetros LED) ─────────────────
-          if (state.cpuClusters.isNotEmpty) ...[
-            _buildCpuClusterSection(context),
-            const SizedBox(height: AppConstants.spacing14),
+          // Section B — Core Matrix & Cluster Readouts
+          if (hasCpu) ...[
+            Divider(height: 1, color: pc.border),
+            _buildCoreMatrixSection(context),
           ],
 
-          // ── Riel 2: Motor Gráfico & Bus DRAM (Tacómetros LED) ────────
-          _buildGpuAndDramSection(context),
-          const SizedBox(height: AppConstants.spacing14),
+          // Section C — Live SoC Thermal Oscilloscope
+          if (hasSocTemp) ...[
+            Divider(height: 1, color: pc.border),
+            _buildOscilloscopeSection(context),
+          ],
 
-          // ── Riel 3: Núcleo Térmico & Smart Bypass ─────────────────────
-          _buildThermalAndPowerSection(context),
+          // Section D — GPU Arc Tachometer + DRAM Bandwidth Split
+          if (hasGpuOrDram) ...[
+            Divider(height: 1, color: pc.border),
+            _buildGpuDramSplit(context),
+          ],
+
+          // Section E — Real Pipeline / Power Rail Status Strip
+          Divider(height: 1, color: pc.border),
+          _buildPipelineStrip(context),
         ],
       ),
     );
   }
 
-  // ── 1. CPU Clusters Section ────────────────────────────────────────────────
-  Widget _buildCpuClusterSection(BuildContext context) {
+  Widget _buildDieHeader(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final rawClusters = state.cpuClusters.split('|');
+    final policies = deviceConfig?.policies ?? const [];
+    final archSummary = policies.isNotEmpty
+        ? policies.map((p) => p.cpus.length).join('+')
+        : state.socArch;
+    final leftLabel = archSummary.isNotEmpty
+        ? 'SILICON DIE · ${archSummary.toUpperCase()}'
+        : context.l10n.cpuClustersHeader.toUpperCase();
+    final rightReadout = state.uclamp.isNotEmpty
+        ? state.uclamp
+        : (state.socName.isNotEmpty ? state.socName.toUpperCase() : '');
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(
-              Icons.memory_rounded,
-              size: 13,
-              color: cs.onSurfaceVariant.withValues(alpha: 0.80),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              context.l10n.cpuClustersHeader,
-              style: TextStyle(
-                fontSize: 10,
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppConstants.spacing14,
+        vertical: AppConstants.spacing10,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(
+              leftLabel,
+              style: CockpitMono.style(
+                context,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: cs.onSurfaceVariant.withValues(alpha: 0.80),
+                letterSpacing: 0.8,
+                color: cs.onSurface,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (rightReadout.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                rightReadout,
+                style: CockpitMono.style(
+                  context,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
-        ),
-        const SizedBox(height: AppConstants.spacing8),
-        Row(
-          children: [
-            for (int i = 0; i < rawClusters.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppConstants.spacing8),
-              Expanded(
-                child: _buildClusterCard(
-                  context,
-                  index: i,
-                  total: rawClusters.length,
-                  raw: rawClusters[i],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildClusterCard(
-    BuildContext context, {
-    required int index,
-    required int total,
-    required String raw,
-  }) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+  Widget _buildCoreMatrixSection(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    final rawClusters = state.cpuClusters.split('|');
+    final policies = deviceConfig?.policies ?? const [];
 
-    final color = context.perfColors.clusterAccent(index, total);
-    final label = _clusterLabel(index, total);
-    final freqText = _cleanClusterFreq(raw);
-    final mhz = _parseFreqValue(raw);
-    final ratio = _calcClusterRatio(index, total, mhz);
-    final pct = (ratio * 100).round();
+    // Expand clusters into per-core cells driven directly by cluster ratio.
+    final coreEntries = <_CoreBarData>[];
+    if (policies.isNotEmpty) {
+      for (var cIdx = 0; cIdx < policies.length; cIdx++) {
+        final pol = policies[cIdx];
+        final mhz = cIdx < rawClusters.length
+            ? TelemetryHistory.parseClusterMhz(rawClusters[cIdx])
+            : null;
+        final ratio = _calcClusterRatio(cIdx, policies.length, mhz);
+        final alpha = cIdx == policies.length - 1
+            ? 1.0
+            : (cIdx > 0 ? 0.78 : 0.52);
+        for (final cpuId in pol.cpus) {
+          coreEntries.add(
+            _CoreBarData(
+              label: 'C$cpuId',
+              ratio: ratio,
+              color: pc.accent.withValues(alpha: alpha),
+              isPrime: cIdx == policies.length - 1,
+            ),
+          );
+        }
+      }
+    }
+    if (coreEntries.isEmpty) {
+      for (var i = 0; i < rawClusters.length; i++) {
+        final mhz = TelemetryHistory.parseClusterMhz(rawClusters[i]);
+        final ratio = _calcClusterRatio(i, rawClusters.length, mhz);
+        final alpha = i == rawClusters.length - 1
+            ? 1.0
+            : (i > 0 ? 0.78 : 0.52);
+        coreEntries.add(
+          _CoreBarData(
+            label: 'C$i',
+            ratio: ratio,
+            color: pc.accent.withValues(alpha: alpha),
+            isPrime: i == rawClusters.length - 1,
+          ),
+        );
+      }
+    }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest.withValues(alpha: isDark ? 0.28 : 0.40),
-        borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        border: Border.all(
-          color: cs.outlineVariant.withValues(alpha: isDark ? 0.18 : 0.25),
-          width: 0.8,
+    return DotMatrixLayer(
+      child: Padding(
+        padding: const EdgeInsets.all(AppConstants.spacing14),
+        child: Column(
+          children: [
+            // Live core die bar matrix
+            Row(
+              children: [
+                for (var i = 0; i < coreEntries.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 5),
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: RecessedInset(
+                        radius: 8,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 4,
+                        ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.bottomCenter,
+                                child: FractionallySizedBox(
+                                  heightFactor:
+                                      coreEntries[i].ratio.clamp(0.18, 1.0),
+                                  widthFactor: 1.0,
+                                  child: AnimatedContainer(
+                                    duration: AppConstants.animationFast,
+                                    curve: Curves.easeOutCubic,
+                                    decoration: BoxDecoration(
+                                      color: coreEntries[i].color,
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              coreEntries[i].label,
+                              style: CockpitMono.style(
+                                context,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w700,
+                                color: coreEntries[i].isPrime
+                                    ? pc.accent
+                                    : cs.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+
+            const SizedBox(height: AppConstants.spacing10),
+
+            // Cluster readout strip
+            Row(
+              children: [
+                for (var i = 0; i < rawClusters.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppConstants.spacing8),
+                  Expanded(
+                    child: RecessedInset(
+                      radius: 11,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _clusterLabel(i, rawClusters.length),
+                            style: CockpitMono.style(
+                              context,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _cleanClusterFreq(rawClusters[i]),
+                            style: CockpitMono.style(
+                              context,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: cs.onSurface,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildOscilloscopeSection(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    final socTemp = state.socTempC!;
+    final thermalEnabled = state.thermalState == ThermalState.enabled;
+
+    final Color tempAccent;
+    final String statusLabel;
+    if (socTemp >= 70.0) {
+      tempAccent = pc.hot;
+      statusLabel = 'HOT';
+    } else if (socTemp >= 55.0) {
+      tempAccent = pc.warm;
+      statusLabel = 'WARM';
+    } else {
+      tempAccent = pc.accent;
+      statusLabel = 'OK';
+    }
+
+    final samples = history?.socTemps ?? const <double>[];
+    final double delta;
+    if (samples.length >= 2) {
+      delta = samples.last - samples[samples.length - 2];
+    } else {
+      delta = state.thermalGuardianTrend;
+    }
+    final sign = delta >= 0 ? '+' : '';
+    final subParts = <String>[
+      if (samples.length >= 2 || state.thermalGuardianEnabled)
+        'ΔT $sign${delta.toStringAsFixed(1)}°C',
+      thermalEnabled ? 'Thermal OEM' : 'Thermal OFF',
+    ];
+
+    final tempsToPlot =
+        samples.length >= 2 ? samples : <double>[socTemp, socTemp];
+    final loadsToPlot = history?.cpuLoads ?? const <double>[];
+
+    return Padding(
+      padding: const EdgeInsets.all(AppConstants.spacing14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
-                  color: cs.onSurfaceVariant,
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.socSilicon.toUpperCase(),
+                      style: CockpitMono.style(
+                        context,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subParts.join(' · '),
+                      style: CockpitMono.style(
+                        context,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                '$pct%',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  color: color,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${socTemp.toStringAsFixed(0)}°C',
+                    style: CockpitMono.style(
+                      context,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: cs.onSurface,
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    statusLabel,
+                    style: CockpitMono.style(
+                      context,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: tempAccent,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 3),
-          Text(
-            freqText,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              fontSize: 13.5,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: color,
+          const SizedBox(height: AppConstants.spacing10),
+          RecessedInset(
+            radius: 12,
+            dotMatrix: true,
+            padding: const EdgeInsets.all(8),
+            child: RepaintBoundary(
+              child: SizedBox(
+                width: double.infinity,
+                height: 58,
+                child: CustomPaint(
+                  painter: _OscilloscopePainter(
+                    temps: tempsToPlot,
+                    loads: loadsToPlot,
+                    accent: tempAccent,
+                    gridColor: cs.onSurface.withValues(alpha: 0.08),
+                    loadColor: cs.onSurface.withValues(alpha: 0.35),
+                  ),
+                ),
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 6),
-          LedRevMeter(
-            ratio: ratio,
-            activeColor: color,
-            totalSegments: 7,
           ),
         ],
       ),
     );
   }
 
-  // ── 2. GPU & DRAM Section (Both with LED Rev Meters!) ──────────────────────
-  Widget _buildGpuAndDramSection(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final gpuColor = context.perfColors.warm; // Warm Amber
-    final dramColor = context.perfColors.accent; // Dimensity Tech Blue
-
+  Widget _buildGpuDramSplit(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
     final gpuRatio = _calcGpuRatio(state.gpuFreq);
-    final dramRatio = _calcDramRatio(state.dramFreq);
-
     final gpuPct = (gpuRatio * 100).round();
+    final dramRatio = _calcDramRatio(state.dramFreq);
     final dramPct = (dramRatio * 100).round();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(
-              Icons.speed_rounded,
-              size: 13,
-              color: cs.onSurfaceVariant.withValues(alpha: 0.80),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              context.l10n.gpuAndDramHeader,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: cs.onSurfaceVariant.withValues(alpha: 0.80),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppConstants.spacing8),
-        Row(
-          children: [
-            // ── GPU Core Module ──────────────────────────────────────────
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: isDark ? 0.28 : 0.40),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-                  border: Border.all(
-                    color: cs.outlineVariant.withValues(alpha: isDark ? 0.18 : 0.25),
-                    width: 0.8,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Left: GPU Arc Tachometer
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(AppConstants.spacing14),
+              child: Row(
+                children: [
+                  ArcGauge(
+                    width: 56,
+                    height: 48,
+                    strokeWidth: 5.0,
+                    ratio: gpuRatio,
+                    activeColor: pc.accent,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '$gpuPct%',
+                        style: CockpitMono.style(
+                          context,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.speed_rounded,
-                              size: 12,
-                              color: gpuColor,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              context.l10n.gpuCore,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.3,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
                         Text(
-                          '$gpuPct%',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            color: gpuColor,
+                          state.gpuType.isNotEmpty
+                              ? 'GPU · ${state.gpuType}'
+                              : context.l10n.gpuCore.toUpperCase(),
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurfaceVariant,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _cleanFreq(state.gpuFreq),
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: cs.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (state.displayFps != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '${state.displayFps} Hz',
+                            style: CockpitMono.style(
+                              context,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      _cleanFreq(state.gpuFreq),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: gpuColor,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    LedRevMeter(
-                      ratio: gpuRatio,
-                      activeColor: gpuColor,
-                      totalSegments: 7,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: AppConstants.spacing8),
-            // ── DRAM Bus Module ──────────────────────────────────────────
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: isDark ? 0.28 : 0.40),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-                  border: Border.all(
-                    color: cs.outlineVariant.withValues(alpha: isDark ? 0.18 : 0.25),
-                    width: 0.8,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.developer_mode_rounded,
-                              size: 12,
-                              color: dramColor,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              context.l10n.busDram,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.3,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+          ),
+
+          VerticalDivider(width: 1, thickness: 1, color: pc.border),
+
+          // Right: DRAM Bandwidth Split
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(AppConstants.spacing14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          context.l10n.busDram.toUpperCase(),
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        Text(
-                          '$dramPct%',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            color: dramColor,
+                      ),
+                      Text(
+                        '$dramPct%',
+                        style: CockpitMono.style(
+                          context,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _cleanFreq(state.dramFreq),
+                    style: CockpitMono.style(
+                      context,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: cs.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      height: 6,
+                      width: double.infinity,
+                      color: pc.track,
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: dramRatio.clamp(0.08, 1.0),
+                        child: AnimatedContainer(
+                          duration: AppConstants.animationNormal,
+                          curve: Curves.easeOutCubic,
+                          decoration: BoxDecoration(
+                            color: pc.accent,
+                            borderRadius: BorderRadius.circular(999),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      _cleanFreq(state.dramFreq),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: dramColor,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 6),
-                    LedRevMeter(
-                      ratio: dramRatio,
-                      activeColor: dramColor,
-                      totalSegments: 7,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
-  // ── 3. Thermal & Power Section ─────────────────────────────────────────────
-  Widget _buildThermalAndPowerSection(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final tempColor = state.socTempC != null
-        ? context.perfColors.tempColor(state.socTempC!)
-        : (context.perfColors.live);
-    final thermalRatio = _calcThermalRatio(state.socTempC);
-    final bypassColor = context.perfColors.warm;
+  Widget _buildPipelineStrip(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    final hasVip = state.backgroundJailed || state.pinnedThreads.isNotEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(
-              Icons.thermostat_rounded,
-              size: 13,
-              color: cs.onSurfaceVariant.withValues(alpha: 0.80),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              context.l10n.thermalAndPowerHeader,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: cs.onSurfaceVariant.withValues(alpha: 0.80),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppConstants.spacing8),
-        Row(
-          children: [
-            // ── SoC Thermal Core ─────────────────────────────────────────
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
+    final Color ledColor;
+    final String title;
+    final String detail;
+
+    if (hasVip) {
+      ledColor = pc.live;
+      title = 'VIP PIPELINE';
+      final parts = <String>[
+        if (state.backgroundJailed) 'BG Jailed',
+        if (state.pinnedThreads.isNotEmpty)
+          '${state.pinnedThreads.length} threads',
+      ];
+      detail = parts.join(' · ');
+    } else {
+      ledColor = state.chargeBypass
+          ? pc.warm
+          : (state.thermalState == ThermalState.enabled ? pc.live : pc.warm);
+      title = context.l10n.powerRail.toUpperCase();
+      final powerLabel = state.chargeBypass
+          ? (hasHardwareBypass
+              ? context.l10n.directSilicon
+              : context.l10n.smartFastChargeTelemetry)
+          : (state.batteryCapacityPct != null
+              ? context.l10n.batteryPct(state.batteryCapacityPct.toString())
+              : context.l10n.batteryOk);
+      final thermLabel =
+          state.thermalState == ThermalState.enabled
+              ? 'Thermal OEM'
+              : 'Thermal OFF';
+      detail = '$powerLabel · $thermLabel';
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppConstants.spacing14,
+        vertical: AppConstants.spacing10,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
                 decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: isDark ? 0.28 : 0.40),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-                  border: Border.all(
-                    color: cs.outlineVariant.withValues(alpha: isDark ? 0.18 : 0.25),
-                    width: 0.8,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.thermostat_rounded,
-                              size: 12,
-                              color: tempColor,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              context.l10n.socSilicon,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.3,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (state.socTempC != null)
-                          _tempBadge(state.socTempC!, isDark, context.perfColors),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      state.socTempC != null
-                          ? '${state.socTempC!.toStringAsFixed(0)}°C'
-                          : 'Normal',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: tempColor,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    LedRevMeter(
-                      ratio: thermalRatio,
-                      activeColor: tempColor,
-                      totalSegments: 7,
-                      isThermal: true,
-                    ),
-                  ],
+                  color: ledColor,
+                  shape: BoxShape.circle,
                 ),
               ),
-            ),
-            const SizedBox(width: AppConstants.spacing8),
-            // ── Power Rail & Bypass ──────────────────────────────────────
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
-                decoration: BoxDecoration(
-                  color: state.chargeBypass
-                      ? bypassColor.withValues(alpha: isDark ? 0.12 : 0.10)
-                      : cs.surfaceContainerHighest.withValues(alpha: isDark ? 0.28 : 0.40),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-                  border: Border.all(
-                    color: state.chargeBypass
-                        ? bypassColor.withValues(alpha: isDark ? 0.40 : 0.35)
-                        : cs.outlineVariant.withValues(alpha: isDark ? 0.18 : 0.25),
-                    width: 0.8,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          state.chargeBypass
-                              ? Icons.bolt_rounded
-                              : Icons.battery_charging_full_rounded,
-                          size: 12,
-                          color: state.chargeBypass
-                              ? bypassColor
-                              : cs.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          state.chargeBypass
-                              ? (hasHardwareBypass
-                                  ? context.l10n.smartBypass
-                                  : context.l10n.smartFastChargeTitle
-                                      .toUpperCase())
-                              : context.l10n.powerRail,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                            color: state.chargeBypass
-                                ? bypassColor
-                                : cs.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      state.chargeBypass
-                          ? (hasHardwareBypass
-                              ? context.l10n.directSilicon
-                              : context.l10n.smartFastChargeTelemetry)
-                          : (state.batteryCapacityPct != null
-                              ? context.l10n.batteryPct(state.batteryCapacityPct.toString())
-                              : context.l10n.batteryOk),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
-                        color: state.chargeBypass
-                            ? bypassColor
-                            : cs.onSurface,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      state.chargeBypass
-                          ? (hasHardwareBypass
-                              ? context.l10n.cellIsolated
-                              : context.l10n.smartFastChargeTelemetryDesc)
-                          : (state.batteryTempC != null
-                              ? context.l10n.batteryTempCell(state.batteryTempC.toString())
-                              : context.l10n.standardConsumption),
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        color: cs.onSurfaceVariant.withValues(alpha: 0.75),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: CockpitMono.style(
+                  context,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: cs.onSurface,
                 ),
               ),
+            ],
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              detail,
+              style: CockpitMono.style(
+                context,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -656,17 +678,17 @@ class HardwareTelemetryCard extends StatelessWidget {
       final cpus = deviceConfig!.policies[index].cpus;
       if (cpus.isNotEmpty) {
         final suffix = cpus.length == 1
-            ? ' (${cpus.first})'
-            : ' (${cpus.first}-${cpus.last})';
+            ? ' ${cpus.first}'
+            : ' ${cpus.first}-${cpus.last}';
         return '$base$suffix';
       }
       return base;
     }
 
     if (total == 3) {
-      if (index == 0) return 'LITTLE (0-3)';
-      if (index == 1) return 'MID (4-6)';
-      return 'PRIME (7)';
+      if (index == 0) return 'LITTLE 0-3';
+      if (index == 1) return 'MID 4-6';
+      return 'PRIME 7';
     }
     return base;
   }
@@ -686,18 +708,7 @@ class HardwareTelemetryCard extends StatelessWidget {
     return val;
   }
 
-  int? _parseFreqValue(String raw) {
-    final clean = raw.trim();
-    final colonIdx = clean.indexOf(':');
-    final val = colonIdx != -1 ? clean.substring(colonIdx + 1).trim() : clean;
-    final numStr = val.replaceAll('MHz', '').replaceAll('GHz', '').trim();
-    final parsed = double.tryParse(numStr);
-    if (parsed == null) return null;
-    if (val.contains('GHz') || parsed < 10) {
-      return (parsed * 1000).round();
-    }
-    return parsed.round();
-  }
+  int? _parseFreqValue(String raw) => TelemetryHistory.parseClusterMhz(raw);
 
   double _calcClusterRatio(int index, int total, int? mhz) {
     if (mhz == null) return 0.5;
@@ -732,7 +743,6 @@ class HardwareTelemetryCard extends StatelessWidget {
       final r = (mhz - minMhz) / (maxMhz - minMhz);
       return r.clamp(0.12, 1.0);
     }
-    // Fallback range when DeviceConfig bounds are unavailable
     const minMhz = 200;
     const maxMhz = 1400;
     final r = (mhz - minMhz) / (maxMhz - minMhz);
@@ -760,25 +770,19 @@ class HardwareTelemetryCard extends StatelessWidget {
       }
     }
 
-    // Detect if telemetry reports effective data rate (e.g. 8533 MT/s)
-    // or raw bus clock (e.g. LPDDR4X ~2133MHz, LPDDR5 ~3200MHz, LPDDR5X ~4266MHz)
     final double minMhz;
     final double maxMhz;
 
     if (mhz > 4500) {
-      // Effective DDR rate (LPDDR5: 6400, LPDDR5X: 8533/9600)
       minMhz = 800;
       maxMhz = 8533;
     } else if (mhz > 3200) {
-      // LPDDR5X bus clock (~4266MHz max)
       minMhz = 600;
       maxMhz = 4266;
     } else if (mhz > 2133) {
-      // LPDDR5 bus clock (~3200MHz max)
       minMhz = 400;
       maxMhz = 3200;
     } else {
-      // LPDDR4X / legacy bus clock (~2133MHz max) or lower power steps
       minMhz = 300;
       maxMhz = 2133;
     }
@@ -787,43 +791,171 @@ class HardwareTelemetryCard extends StatelessWidget {
     return r.clamp(0.15, 1.0);
   }
 
-  double _calcThermalRatio(double? temp) {
-    if (temp == null) return 0.25;
-    // Range 30C - 80C
-    const minTemp = 30.0;
-    const maxTemp = 80.0;
-    final r = (temp - minTemp) / (maxTemp - minTemp);
-    return r.clamp(0.14, 1.0);
-  }
-
-  Widget _tempBadge(double temp, bool isDark, PerfColors colors) {
-    final color = colors.tempColor(temp);
-    final label = temp >= 70.0 ? 'HOT' : (temp >= 55.0 ? 'WARM' : 'OK');
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.15 : 0.12),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-          color: color.withValues(alpha: isDark ? 0.35 : 0.30),
-          width: 0.6,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 8,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
-    );
-  }
-
   String _cleanFreq(String freq) {
     if (freq.isEmpty) return 'Auto';
     return freq.trim();
   }
+}
 
+class _CoreBarData {
+  const _CoreBarData({
+    required this.label,
+    required this.ratio,
+    required this.color,
+    required this.isPrime,
+  });
+
+  final String label;
+  final double ratio;
+  final Color color;
+  final bool isPrime;
+}
+
+class _OscilloscopePainter extends CustomPainter {
+  const _OscilloscopePainter({
+    required this.temps,
+    required this.loads,
+    required this.accent,
+    required this.gridColor,
+    required this.loadColor,
+  });
+
+  final List<double> temps;
+  final List<double> loads;
+  final Color accent;
+  final Color gridColor;
+  final Color loadColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Horizontal reference guides
+    _drawDashedLine(
+      canvas,
+      Offset(0, size.height * 0.28),
+      Offset(size.width, size.height * 0.28),
+      gridColor,
+      strokeWidth: 1.0,
+    );
+    _drawDashedLine(
+      canvas,
+      Offset(0, size.height * 0.62),
+      Offset(size.width, size.height * 0.62),
+      gridColor,
+      strokeWidth: 1.0,
+    );
+
+    if (loads.length >= 2) {
+      final loadPath = _buildSeriesPath(
+        loads,
+        size,
+        minVal: 10.0,
+        maxVal: 100.0,
+      );
+      _drawDashedPath(canvas, loadPath, loadColor, strokeWidth: 1.2);
+    }
+
+    if (temps.isNotEmpty) {
+      final normalized =
+          temps.length >= 2 ? temps : <double>[temps.first, temps.first];
+      final linePath = _buildSeriesPath(
+        normalized,
+        size,
+        minVal: 28.0,
+        maxVal: 75.0,
+      );
+
+      final fillPath = Path.from(linePath)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+
+      canvas.drawPath(
+        fillPath,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset.zero,
+            Offset(0, size.height),
+            [
+              accent.withValues(alpha: 0.22),
+              accent.withValues(alpha: 0.02),
+            ],
+          ),
+      );
+
+      canvas.drawPath(
+        linePath,
+        Paint()
+          ..color = accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  Path _buildSeriesPath(
+    List<double> values,
+    Size size, {
+    required double minVal,
+    required double maxVal,
+  }) {
+    final path = Path();
+    final step = size.width / (values.length - 1);
+    final range = (maxVal - minVal).clamp(1.0, 200.0);
+    for (var i = 0; i < values.length; i++) {
+      final x = i * step;
+      final clamped = values[i].clamp(minVal, maxVal);
+      final y = size.height -
+          ((clamped - minVal) / range) * (size.height - 10) -
+          5;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path;
+  }
+
+  void _drawDashedLine(
+    Canvas canvas,
+    Offset start,
+    Offset end,
+    Color color, {
+    required double strokeWidth,
+  }) {
+    final path = Path()
+      ..moveTo(start.dx, start.dy)
+      ..lineTo(end.dx, end.dy);
+    _drawDashedPath(canvas, path, color, strokeWidth: strokeWidth);
+  }
+
+  void _drawDashedPath(
+    Canvas canvas,
+    Path source,
+    Color color, {
+    required double strokeWidth,
+  }) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    for (final metric in source.computeMetrics()) {
+      var dist = 0.0;
+      while (dist < metric.length) {
+        final next = (dist + 3.5).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(dist, next), paint);
+        dist += 7.0;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _OscilloscopePainter oldDelegate) =>
+      oldDelegate.temps != temps ||
+      oldDelegate.loads != loads ||
+      oldDelegate.accent != accent ||
+      oldDelegate.gridColor != gridColor ||
+      oldDelegate.loadColor != loadColor;
 }

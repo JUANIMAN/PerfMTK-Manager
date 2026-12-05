@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/app_profiles/presentation/app_profile_provider.dart';
+import 'package:manager/l10n/l10n.dart';
 
-/// Horizontal bar showing App filter chips (All, Configured, Not Configured) and system apps toggle.
+/// V3 rectangular-rounded machined filter strip without glow blurs.
 class AppFilterChipsBar extends StatelessWidget {
   final AppFilterType selectedFilter;
   final bool includeSystemApps;
@@ -29,18 +29,18 @@ class AppFilterChipsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final pc = context.perfColors;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppConstants.spacing16,
-        AppConstants.spacing4,
+        2,
         AppConstants.spacing16,
         AppConstants.spacing8,
       ),
       child: Row(
         children: [
-          // Filter chips
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -74,51 +74,37 @@ class AppFilterChipsBar extends StatelessWidget {
               ),
             ),
           ),
-
           const SizedBox(width: AppConstants.spacing8),
-
-          // System apps toggle — modern glowing icon button
           Tooltip(
             message: context.l10n.includeSystemApps,
             child: AnimatedContainer(
               duration: AppConstants.animationFast,
               decoration: BoxDecoration(
                 color: includeSystemApps
-                    ? theme.colorScheme.primary.withValues(alpha: 0.16)
-                    : theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(12),
+                    ? pc.accent.withValues(alpha: 0.12)
+                    : pc.panel,
+                borderRadius: BorderRadius.circular(9),
                 border: Border.all(
-                  color: includeSystemApps
-                      ? theme.colorScheme.primary.withValues(alpha: 0.50)
-                      : theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+                  color: includeSystemApps ? pc.accent : pc.border,
                   width: 1.0,
                 ),
-                boxShadow: includeSystemApps
-                    ? [
-                        BoxShadow(
-                          color: theme.colorScheme.primary.withValues(alpha: 0.22),
-                          blurRadius: 8,
-                          spreadRadius: 0.5,
-                        ),
-                      ]
-                    : null,
               ),
               child: IgnorePointer(
                 ignoring: isLoading,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(9),
                   onTap: () {
                     HapticFeedback.lightImpact();
                     onToggleSystemApps(!includeSystemApps);
                   },
                   child: Padding(
-                    padding: const EdgeInsets.all(AppConstants.spacing6),
+                    padding: const EdgeInsets.all(7),
                     child: Icon(
                       Icons.security_rounded,
-                      size: 17,
+                      size: 16,
                       color: includeSystemApps
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.70),
+                          ? pc.accent
+                          : cs.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -139,7 +125,9 @@ class AppFilterChipsBar extends StatelessWidget {
   ) {
     final isSelected = selectedFilter == filterType;
     final theme = Theme.of(context);
-    final color = theme.colorScheme.primary;
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+    final color = pc.accent;
 
     return GestureDetector(
       onTap: () {
@@ -148,70 +136,53 @@ class AppFilterChipsBar extends StatelessWidget {
       },
       child: AnimatedContainer(
         duration: AppConstants.animationFast,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 9,
-          vertical: 5.5,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? color.withValues(alpha: 0.16)
-              : theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(12),
+              ? color.withValues(alpha: 0.12)
+              : pc.panel,
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(
-            color: isSelected
-                ? color.withValues(alpha: 0.50)
-                : theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+            color: isSelected ? color : pc.border,
             width: 1.0,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.20),
-                    blurRadius: 8,
-                    spreadRadius: 0.5,
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
-              size: 14,
-              color: isSelected
-                  ? color
-                  : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.70),
+              size: 13.5,
+              color: isSelected ? color : cs.onSurfaceVariant,
             ),
             const SizedBox(width: AppConstants.spacing6),
             Text(
               label,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: isSelected
-                    ? color
-                    : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                letterSpacing: 0.1,
+                color: isSelected ? color : cs.onSurfaceVariant,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
             if (count != null) ...[
               const SizedBox(width: 5),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5.5,
+                  vertical: 1.5,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? color.withValues(alpha: 0.25)
-                      : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.60),
-                  borderRadius: BorderRadius.circular(8),
+                      ? color.withValues(alpha: 0.18)
+                      : pc.inset,
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   count.toString(),
-                  style: theme.textTheme.labelSmall?.copyWith(
+                  style: CockpitMono.style(
+                    context,
                     fontSize: 10,
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected
-                        ? color
-                        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.80),
+                    color: isSelected ? color : cs.onSurfaceVariant,
                   ),
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:manager/core/design/design.dart';
 
 class SectionLabel extends StatelessWidget {
   final String label;
@@ -7,13 +8,9 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label.toUpperCase(),
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: color,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.2,
-      ),
+    return CockpitSectionHeader(
+      title: label.toUpperCase(),
+      color: color,
     );
   }
 }

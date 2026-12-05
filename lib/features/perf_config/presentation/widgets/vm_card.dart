@@ -233,8 +233,6 @@ class VmCard extends StatelessWidget {
             activeTrackColor: color,
             thumbColor: color,
             overlayColor: color.withValues(alpha: 0.15),
-            trackHeight: 3.0,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7.0),
           ),
           child: Slider(
             value: value.clamp(min, max).toDouble(),

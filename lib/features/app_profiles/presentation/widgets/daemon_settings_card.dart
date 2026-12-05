@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/app_profiles/presentation/app_profile_provider.dart';
 import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
+import 'package:manager/l10n/l10n.dart';
 
-/// Card for configuring background daemon parameters (screen-off profile and debounce interval).
+/// V3 Machined Panel for configuring daemon parameters inside modal sheet.
 class DaemonSettingsCard extends StatefulWidget {
   final AppProfileState state;
   final VoidCallback onPickScreenOffProfile;
@@ -29,52 +29,21 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final isConfigured = state.configExists;
-    final cs = Theme.of(context).colorScheme;
+    final pc = context.perfColors;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppConstants.spacing16,
-        0,
-        AppConstants.spacing16,
-        AppConstants.spacing8,
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark
-              ? cs.surfaceContainerHigh.withValues(alpha: 0.55)
-              : cs.surfaceContainer.withValues(alpha: 0.65),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: cs.outlineVariant.withValues(alpha: 0.25),
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: IgnorePointer(
-          ignoring: !isConfigured,
-          child: AnimatedOpacity(
-            duration: AppConstants.animationFast,
-            opacity: isConfigured ? 1.0 : AppConstants.opacityDisabled,
-            child: Column(
-              children: [
-                _buildScreenOffRow(context, state),
-                Divider(
-                  height: 1,
-                  indent: AppConstants.spacing16,
-                  endIndent: AppConstants.spacing16,
-                  color: cs.outlineVariant.withValues(alpha: 0.20),
-                ),
-                _buildDebounceRow(context, state),
-              ],
-            ),
+    return MachinedPanel(
+      radius: 20,
+      child: IgnorePointer(
+        ignoring: !isConfigured,
+        child: AnimatedOpacity(
+          duration: AppConstants.animationFast,
+          opacity: isConfigured ? 1.0 : AppConstants.opacityDisabled,
+          child: Column(
+            children: [
+              _buildScreenOffRow(context, state),
+              Divider(height: 1, color: pc.border),
+              _buildDebounceRow(context, state),
+            ],
           ),
         ),
       ),
@@ -82,8 +51,10 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
   }
 
   Widget _buildScreenOffRow(BuildContext context, AppProfileState state) {
-    final cs = Theme.of(context).colorScheme;
-    final color = ProfileUtils.colorFor(state.screenOffProfile);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+    final color = ProfileUtils.colorForContext(context, state.screenOffProfile);
     final icon = ProfileUtils.iconFor(state.screenOffProfile);
 
     return InkWell(
@@ -93,20 +64,17 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
               widget.onPickScreenOffProfile();
             }
           : null,
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(AppConstants.radiusXLarge),
-      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppConstants.spacing16,
-          vertical: AppConstants.spacing12,
+          vertical: AppConstants.spacing14,
         ),
         child: Row(
           children: [
             Icon(
               Icons.bedtime_rounded,
               size: AppConstants.iconSizeMedium,
-              color: cs.primary,
+              color: pc.accent,
             ),
             const SizedBox(width: AppConstants.spacing12),
             Expanded(
@@ -115,45 +83,27 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
                 children: [
                   Text(
                     context.l10n.screenOffProfile,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     context.l10n.screenOffProfileDesc,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall,
                   ),
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppConstants.spacing8,
-                vertical: 3,
-              ),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppConstants.radiusSmall),
-                border: Border.all(color: color.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 12, color: color),
-                  const SizedBox(width: 4),
-                  Text(
-                    ProfileUtils.nameFor(context, state.screenOffProfile),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+            const SizedBox(width: AppConstants.spacing8),
+            CockpitChip(
+              icon: icon,
+              label: ProfileUtils.nameFor(context, state.screenOffProfile),
+              backgroundColor: color.withValues(alpha: 0.12),
+              borderColor: color.withValues(alpha: 0.4),
+              foregroundColor: color,
             ),
-            const SizedBox(width: AppConstants.spacing4),
+            const SizedBox(width: 4),
             Icon(
               Icons.chevron_right_rounded,
               color: cs.onSurfaceVariant,
@@ -166,15 +116,16 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
   }
 
   Widget _buildDebounceRow(BuildContext context, AppProfileState state) {
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final pc = context.perfColors;
     final debounce = _debounceDraftMs ?? state.appDebounceMs;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppConstants.spacing16,
-        AppConstants.spacing10,
+        AppConstants.spacing14,
         AppConstants.spacing16,
-        AppConstants.spacing4,
+        AppConstants.spacing8,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,7 +135,7 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
               Icon(
                 Icons.timer_outlined,
                 size: AppConstants.iconSizeMedium,
-                color: cs.primary,
+                color: pc.accent,
               ),
               const SizedBox(width: AppConstants.spacing12),
               Expanded(
@@ -193,51 +144,43 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
                   children: [
                     Text(
                       context.l10n.appDebounceMs,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       context.l10n.appDebounceMsDesc,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
+                      style: theme.textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
-              Text(
-                '${debounce}ms',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: cs.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              const SizedBox(width: 8),
+              CockpitChip(
+                label: '${debounce}ms',
+                backgroundColor: pc.accent.withValues(alpha: 0.12),
+                borderColor: pc.accent.withValues(alpha: 0.4),
+                foregroundColor: pc.accent,
               ),
             ],
           ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-            ),
-            child: Slider(
-              value: debounce.toDouble(),
-              min: 500,
-              max: 10000,
-              divisions: 38,
-              onChanged: (value) {
-                final snapped = (value / 250).round() * 250;
-                if (_debounceDraftMs != snapped) {
-                  setState(() => _debounceDraftMs = snapped);
-                }
-              },
-              onChangeEnd: (value) {
-                HapticFeedback.selectionClick();
-                final snapped = (value / 250).round() * 250;
-                widget.onCommitDebounce(snapped);
-              },
-            ),
+          Slider(
+            value: debounce.toDouble().clamp(500.0, 10000.0),
+            min: 500,
+            max: 10000,
+            divisions: 38,
+            onChanged: (value) {
+              final snapped = (value / 250).round() * 250;
+              if (_debounceDraftMs != snapped) {
+                setState(() => _debounceDraftMs = snapped);
+              }
+            },
+            onChangeEnd: (value) {
+              HapticFeedback.selectionClick();
+              final snapped = (value / 250).round() * 250;
+              widget.onCommitDebounce(snapped);
+            },
           ),
         ],
       ),

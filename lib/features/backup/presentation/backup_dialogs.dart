@@ -238,9 +238,9 @@ Future<bool?> showResetStockDialog(BuildContext context) {
     builder: (ctx) => AlertDialog(
       title: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.warning_amber_rounded,
-            color: AppPalette.vividOrange,
+            color: ctx.perfColors.warm,
           ),
           const SizedBox(width: AppConstants.spacing12),
           Expanded(
@@ -264,7 +264,7 @@ Future<bool?> showResetStockDialog(BuildContext context) {
         ),
         FilledButton.icon(
           style: FilledButton.styleFrom(
-            backgroundColor: AppPalette.vividOrange,
+            backgroundColor: ctx.perfColors.warm,
             foregroundColor: Colors.black,
           ),
           icon: const Icon(Icons.restore_page_rounded, size: 18),

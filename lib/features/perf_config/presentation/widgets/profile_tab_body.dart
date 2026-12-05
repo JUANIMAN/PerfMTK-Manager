@@ -146,10 +146,9 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     ProfileEditorState editorState,
     ProfileConfig savedConfig,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final config = editorState.config!;
     final profile = widget.profile;
-    final profileColor = ProfileUtils.colorFor(profile, isDark: isDark);
+    final profileColor = ProfileUtils.colorForContext(context, profile);
     final notifier = ref.read(profileEditorProvider(profile).notifier);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final fabBottom = bottomInset + AppConstants.spacing16;

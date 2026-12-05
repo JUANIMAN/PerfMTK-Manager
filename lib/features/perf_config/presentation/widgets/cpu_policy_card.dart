@@ -7,22 +7,6 @@ import 'package:manager/features/perf_config/presentation/widgets/freq_slider.da
 import 'package:manager/features/perf_config/presentation/widgets/governor_dropdown.dart';
 import 'package:manager/features/perf_config/presentation/widgets/section_card.dart';
 
-/// Returns a distinct accent colour for each CPU cluster.
-Color _clusterColor(int policyIndex, {bool isDark = true}) {
-  const darkColors = [
-    AppPalette.sky400, // Little — sky blue
-    AppPalette.blue400, // Mid — royal blue
-    AppPalette.indigo400, // Prime — tech indigo
-  ];
-  const lightColors = [
-    AppPalette.sky600, // Little — sky blue 600
-    AppPalette.blue600, // Mid — royal blue 600
-    AppPalette.indigo600, // Prime — indigo 600
-  ];
-  final colors = isDark ? darkColors : lightColors;
-  return colors[policyIndex.clamp(0, colors.length - 1)];
-}
-
 /// Returns the cluster icon for a given policy index.
 IconData _clusterIcon(int policyIndex) {
   const icons = [
@@ -72,8 +56,7 @@ class CpuPolicyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = _clusterColor(policyIndex, isDark: isDark);
+    final color = context.perfColors.cluster(policyIndex);
     final icon = _clusterIcon(policyIndex);
 
     return SectionCard(
@@ -162,7 +145,7 @@ class _CoresStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
 
     return Row(
       children: [
@@ -177,8 +160,7 @@ class _CoresStepper extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: AppConstants.spacing4),
-              // Core silicon cells
+              const SizedBox(height: AppConstants.spacing6),
               Row(
                 children: List.generate(totalCores, (i) {
                   final active = i < currentOnline;
@@ -193,45 +175,27 @@ class _CoresStepper extends StatelessWidget {
                     },
                     child: AnimatedContainer(
                       duration: AppConstants.animationFast,
-                      margin: const EdgeInsets.only(right: 7),
-                      width: 26,
-                      height: 26,
+                      margin: const EdgeInsets.only(right: 6),
+                      width: 24,
+                      height: 24,
                       decoration: BoxDecoration(
-                        color: active
-                            ? color.withValues(alpha: isDark ? 0.22 : 0.16)
-                            : (isDark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.05)),
-                        borderRadius: BorderRadius.circular(8),
+                        color: active ? color : pc.inset,
+                        borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                          color: active
-                              ? color.withValues(alpha: isDark ? 0.75 : 0.85)
-                              : (isDark
-                                  ? Colors.white.withValues(alpha: 0.12)
-                                  : Colors.black.withValues(alpha: 0.12)),
-                          width: active ? 1.2 : 0.8,
+                          color: active ? color : pc.border,
+                          width: 1.0,
                         ),
-                        boxShadow: active
-                            ? [
-                                BoxShadow(
-                                  color: color.withValues(alpha: isDark ? 0.30 : 0.15),
-                                  blurRadius: 6,
-                                  spreadRadius: 0.5,
-                                ),
-                              ]
-                            : null,
                       ),
                       child: Center(
                         child: Text(
                           '${i + 1}',
-                          style: TextStyle(
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
                             color: active
-                                ? color
-                                : (isDark
-                                    ? cs.onSurfaceVariant.withValues(alpha: 0.40)
-                                    : cs.onSurface.withValues(alpha: 0.45)),
-                            fontWeight: active ? FontWeight.w900 : FontWeight.w600,
-                            fontSize: 11,
+                                ? Colors.white
+                                : cs.onSurfaceVariant.withValues(alpha: 0.7),
                           ),
                         ),
                       ),
@@ -242,7 +206,6 @@ class _CoresStepper extends StatelessWidget {
             ],
           ),
         ),
-        // +/- buttons
         _StepButton(
           icon: Icons.remove_rounded,
           color: color,
@@ -252,32 +215,17 @@ class _CoresStepper extends StatelessWidget {
             onChanged((currentOnline - 1).clamp(0, totalCores));
           },
         ),
-        const SizedBox(width: AppConstants.spacing8),
-        Container(
+        const SizedBox(width: AppConstants.spacing6),
+        CockpitChip(
+          label: '$currentOnline/$totalCores',
+          backgroundColor: color.withValues(alpha: 0.14),
+          borderColor: color.withValues(alpha: 0.40),
+          foregroundColor: color,
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: isDark ? 0.15 : 0.12),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: color.withValues(alpha: isDark ? 0.40 : 0.50),
-              width: 0.9,
-            ),
-          ),
-          child: AnimatedSwitcher(
-            duration: AppConstants.animationFast,
-            child: Text(
-              '$currentOnline/$totalCores',
-              key: ValueKey(currentOnline),
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w800,
-                fontSize: 12,
-                letterSpacing: 0.3,
-              ),
-            ),
-          ),
+          radius: 6,
+          fontSize: 11,
         ),
-        const SizedBox(width: AppConstants.spacing8),
+        const SizedBox(width: AppConstants.spacing6),
         _StepButton(
           icon: Icons.add_rounded,
           color: color,

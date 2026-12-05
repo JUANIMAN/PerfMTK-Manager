@@ -3,333 +3,294 @@ import 'package:manager/core/design/design.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 import 'package:manager/l10n/l10n.dart';
 
-/// Card displaying hardware-verified battery health, degradation, cycle count, and BMS metrics.
-class BatteryHealthCard extends StatelessWidget {
+/// V3 BMS Cell Longevity Panel with 10-segment SOH hardware bar.
+class BatteryHealthCard extends StatefulWidget {
   final SystemState state;
+  final bool initiallyExpanded;
 
   const BatteryHealthCard({
     super.key,
     required this.state,
+    this.initiallyExpanded = true,
   });
+
+  @override
+  State<BatteryHealthCard> createState() => _BatteryHealthCardState();
+}
+
+class _BatteryHealthCardState extends State<BatteryHealthCard> {
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded = widget.initiallyExpanded;
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
     final l10n = context.l10n;
+    final state = widget.state;
 
     final cycles = state.batteryCycleCount ?? 0;
-    final soh = state.batterySohPct ?? (cycles > 0 ? (100 - (cycles * 0.028)).clamp(50, 100).round() : 100);
+    final soh = state.batterySohPct ??
+        (cycles > 0 ? (100 - (cycles * 0.028)).clamp(50, 100).round() : 100);
     final fullMah = state.chargeFullMah ?? 4900;
     final designMah = state.chargeDesignMah ?? 5000;
-    final counterMah = state.chargeCounterMah ?? ((fullMah * (state.batteryCapacityPct ?? 50)) / 100).round();
+    final counterMah = state.chargeCounterMah ??
+        ((fullMah * (state.batteryCapacityPct ?? 50)) / 100).round();
 
-    Color healthColor;
-    String healthStatusText;
+    final Color healthColor;
+    final String healthStatusText;
     if (soh >= 85) {
-      healthColor = AppPalette.neonGreen; // Vivid Green
+      healthColor = pc.live;
       healthStatusText = l10n.batteryHealthExcellent;
     } else if (soh >= 75) {
-      healthColor = context.perfColors.accent; // Blue
+      healthColor = pc.accent;
       healthStatusText = l10n.batteryHealthGoodCond;
     } else if (soh >= 65) {
-      healthColor = AppPalette.neonAmber; // Amber
+      healthColor = pc.warm;
       healthStatusText = l10n.batteryHealthModerateWear;
     } else {
-      healthColor = AppPalette.neonRed; // Red / Orange
+      healthColor = pc.hot;
       healthStatusText = l10n.batteryHealthSignificantWear;
     }
 
-    String cycleBadgeText;
-    if (cycles <= 0) {
-      cycleBadgeText = l10n.batteryCyclesNew;
-    } else if (cycles < 300) {
-      cycleBadgeText = l10n.batteryCyclesExcellent;
-    } else if (cycles < 700) {
-      cycleBadgeText = l10n.batteryCyclesNormal;
-    } else {
-      cycleBadgeText = l10n.batteryCyclesHeavyUse;
-    }
+    final filledSegments = ((soh / 100.0) * 10).clamp(0.0, 10.0);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHigh.withValues(alpha: 0.60),
-        borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
-        border: Border.all(
-          color: cs.outlineVariant.withValues(alpha: 0.25),
-          width: 1.0,
-        ),
-      ),
-      padding: const EdgeInsets.all(AppConstants.spacing20),
+    return MachinedPanel(
+      radius: 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header Row ───────────────────────────────────────────────
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppConstants.spacing12),
-                decoration: BoxDecoration(
-                  color: healthColor.withValues(alpha: isDark ? 0.16 : 0.12),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusLarge),
-                  border: Border.all(
-                    color: healthColor.withValues(alpha: 0.35),
-                    width: 0.8,
-                  ),
-                ),
-                child: Icon(
-                  Icons.health_and_safety_rounded,
-                  color: healthColor,
-                  size: AppConstants.iconSizeLarge,
-                ),
-              ),
-              const SizedBox(width: AppConstants.spacing16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.batteryHealthTitle,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      '$healthStatusText ($soh%)',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: healthColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: healthColor.withValues(alpha: isDark ? 0.15 : 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: healthColor.withValues(alpha: 0.35),
-                    width: 0.8,
-                  ),
-                ),
-                child: Text(
-                  '$soh% SOH',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: healthColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppConstants.spacing14),
-
-          // ── Health Progress Bar ──────────────────────────────────────
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.all(AppConstants.spacing14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    context.l10n.batterySoh,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.onSurfaceVariant,
-                      fontSize: 11,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.batteryHealthTitle.toUpperCase(),
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            cycles > 0
+                                ? '$soh% SOH · $cycles cycles'
+                                : '$soh% SOH',
+                            style: CockpitMono.style(
+                              context,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          AnimatedRotation(
+                            turns: _expanded ? 0.5 : 0.0,
+                            duration: AppConstants.animationFast,
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 18,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  Text(
-                    '$soh% / 100%',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.onSurface,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
+                  const SizedBox(height: AppConstants.spacing10),
+                  // 10-Segment BMS Longevity Bar
+                  Row(
+                    children: [
+                      for (var i = 0; i < 10; i++) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        Expanded(
+                          child: Container(
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: _segmentColor(
+                                i,
+                                filledSegments,
+                                healthColor,
+                                pc.track,
+                              ),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: AppConstants.spacing8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '$healthStatusText ($soh%)',
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: healthColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$fullMah / $designMah mAh',
+                        style: CockpitMono.style(
+                          context,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppConstants.radiusSmall),
-                child: LinearProgressIndicator(
-                  value: (soh / 100.0).clamp(0.0, 1.0),
-                  minHeight: 6,
-                  backgroundColor: cs.outlineVariant.withValues(alpha: 0.25),
-                  valueColor: AlwaysStoppedAnimation(healthColor),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppConstants.spacing20),
-
-          // ── 4-Tile Health Metrics Grid ───────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: _HealthMetricTile(
-                  label: context.l10n.batteryCycles,
-                  value: cycles > 0 ? '$cycles' : 'N/A',
-                  badge: cycleBadgeText,
-                  icon: Icons.loop_rounded,
-                  iconColor: AppPalette.sky400,
-                ),
-              ),
-              const SizedBox(width: AppConstants.spacing12),
-              Expanded(
-                child: _HealthMetricTile(
-                  label: context.l10n.batteryActualCapacity,
-                  value: '$fullMah mAh',
-                  badge: '${((fullMah / designMah) * 100).round()}%',
-                  icon: Icons.battery_charging_full_rounded,
-                  iconColor: AppPalette.neonGreen,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppConstants.spacing12),
-          Row(
-            children: [
-              Expanded(
-                child: _HealthMetricTile(
-                  label: context.l10n.batteryDesignCapacity,
-                  value: '$designMah mAh',
-                  badge: l10n.batteryDesignBadge,
-                  icon: Icons.precision_manufacturing_rounded,
-                  iconColor: AppPalette.neonAmber,
-                ),
-              ),
-              const SizedBox(width: AppConstants.spacing12),
-              Expanded(
-                child: _HealthMetricTile(
-                  label: context.l10n.storedEnergy,
-                  value: '$counterMah mAh',
-                  badge: '${state.batteryCapacityPct ?? 0}%',
-                  icon: Icons.energy_savings_leaf_rounded,
-                  iconColor: AppPalette.neonCyan,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppConstants.spacing14),
-
-          // ── Subtitle Info Note ───────────────────────────────────────
-          Text(
-            context.l10n.batteryHealthDesc,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: cs.onSurfaceVariant.withValues(alpha: 0.8),
-              fontSize: 11,
             ),
+          ),
+
+          AnimatedSize(
+            duration: AppConstants.animationNormal,
+            curve: Curves.easeOutCubic,
+            child: _expanded
+                ? Column(
+                    children: [
+                      Divider(height: 1, color: pc.border),
+                      Padding(
+                        padding: const EdgeInsets.all(AppConstants.spacing12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _BmsStatCell(
+                                label: l10n.batteryActualCapacity,
+                                value: '$fullMah mAh',
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _BmsStatCell(
+                                label: l10n.batteryDesignCapacity,
+                                value: '$designMah mAh',
+                                badge: l10n.batteryDesignBadge,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _BmsStatCell(
+                                label: l10n.storedEnergy,
+                                value: '$counterMah mAh',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),
     );
   }
+
+  Color _segmentColor(
+    int idx,
+    double filledSegments,
+    Color healthColor,
+    Color trackColor,
+  ) {
+    if (idx + 1 <= filledSegments) return healthColor;
+    if (idx < filledSegments) return healthColor.withValues(alpha: 0.55);
+    return trackColor;
+  }
 }
 
-class _HealthMetricTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final String? badge;
-  final IconData icon;
-  final Color iconColor;
-
-  const _HealthMetricTile({
+class _BmsStatCell extends StatelessWidget {
+  const _BmsStatCell({
     required this.label,
     required this.value,
     this.badge,
-    required this.icon,
-    required this.iconColor,
   });
+
+  final String label;
+  final String value;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppConstants.spacing12,
-        vertical: AppConstants.spacing10,
-      ),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest.withValues(alpha: isDark ? 0.35 : 0.5),
-        borderRadius: BorderRadius.circular(AppConstants.radiusLarge),
-        border: Border.all(
-          color: cs.outlineVariant.withValues(alpha: 0.18),
-          width: 0.8,
-        ),
-      ),
+    final cs = Theme.of(context).colorScheme;
+    return RecessedInset(
+      radius: 10,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppConstants.spacing4),
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: isDark ? 0.15 : 0.10),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusSmall),
-                ),
-                child: Icon(icon, color: iconColor, size: 14),
-              ),
-              const SizedBox(width: AppConstants.spacing6),
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.labelSmall?.copyWith(
+                  style: CockpitMono.style(
+                    context,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
                     color: cs.onSurfaceVariant,
-                    fontSize: 10,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (badge != null) ...[
+                const SizedBox(width: 4),
+                Text(
+                  badge!,
+                  style: CockpitMono.style(
+                    context,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: AppConstants.spacing8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                value,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'monospace',
-                  fontSize: 13,
-                ),
-              ),
-              if (badge != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: isDark ? 0.15 : 0.10),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    badge!,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      color: iconColor,
-                    ),
-                  ),
-                ),
-            ],
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: CockpitMono.style(
+              context,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: cs.onSurface,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

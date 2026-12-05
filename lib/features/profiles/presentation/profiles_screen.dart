@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:manager/l10n/l10n.dart';
-import 'package:manager/features/system/data/models/profile.dart';
-import 'package:manager/features/system/data/models/system_state.dart';
+import 'package:manager/core/design/design.dart';
 import 'package:manager/features/perf_config/presentation/perf_config_provider.dart';
-import 'package:manager/features/system/presentation/system_provider.dart';
+import 'package:manager/features/profiles/presentation/widgets/hardware_telemetry_card.dart';
 import 'package:manager/features/profiles/presentation/widgets/profile_button.dart';
 import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
-import 'package:manager/features/profiles/presentation/widgets/hardware_telemetry_card.dart';
-import 'package:manager/core/design/design.dart';
+import 'package:manager/features/system/data/models/profile.dart';
+import 'package:manager/features/system/data/models/system_state.dart';
+import 'package:manager/features/system/presentation/system_provider.dart';
+import 'package:manager/features/system/presentation/telemetry_history_provider.dart';
+import 'package:manager/l10n/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfilesScreen extends ConsumerStatefulWidget {
@@ -51,32 +52,22 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(
               AppConstants.spacing16,
+              AppConstants.spacing10,
               AppConstants.spacing16,
-              AppConstants.spacing16,
-              AppConstants.spacing24,
+              AppConstants.spacing80 + AppConstants.spacing24,
             ),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Banner de Estado Activo
-                  const _ActiveProfileBanner(),
-                  const SizedBox(height: AppConstants.spacing20),
-
-                  // 2. Selector Táctil de Perfiles 2x2
-                  _buildSectionHeader(
-                    context,
-                    context.l10n.switchProfileHeader,
-                  ),
-                  const SizedBox(height: AppConstants.spacing8),
+                  // 1. Machined Drive-Mode Deck (2x2 Tiles + Context Chip)
+                  const _DriveModeDeckHeader(),
+                  const SizedBox(height: AppConstants.spacing10),
                   _ProfileGridSection(onSelectProfile: _setProfile),
-                  const SizedBox(height: AppConstants.spacing20),
+                  const SizedBox(height: AppConstants.spacing16),
 
-                  // 3. Monitor de Hardware en Vivo
+                  // 2. Unified Silicon Die & Telemetry Panel
                   const _HardwareTelemetrySection(),
-                  const SizedBox(
-                    height: AppConstants.spacing80 + AppConstants.spacing16,
-                  ),
                 ],
               ),
             ),
@@ -115,8 +106,8 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
             Text(
               error.toString(),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
@@ -134,7 +125,7 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
                 OutlinedButton.icon(
                   icon: const Icon(Icons.open_in_new_rounded),
                   label: Text(context.l10n.snackBarLabel),
-                  onPressed: () => _launchUrl(),
+                  onPressed: _launchUrl,
                 ),
               ],
             ),
@@ -153,7 +144,9 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              context.l10n.profileApplied(ProfileUtils.nameFor(context, profile)),
+              context.l10n.profileApplied(
+                ProfileUtils.nameFor(context, profile),
+              ),
             ),
           ),
         );
@@ -186,24 +179,44 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
   }
 }
 
-Widget _buildSectionHeader(BuildContext context, String title) {
-  return Padding(
-    padding: const EdgeInsets.only(left: 4),
-    child: Text(
-      title,
-      style: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.7,
-        color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(
-              alpha: 0.8,
-            ),
+// ── Drive Mode Deck Header with Active App/Global Context Chip ──────────────
+class _DriveModeDeckHeader extends ConsumerWidget {
+  const _DriveModeDeckHeader();
+
+  bool _isGlobalApp(String app) =>
+      app.isEmpty || app == 'com.perfmtk.manager';
+
+  String _displayAppName(BuildContext context, String app) {
+    if (_isGlobalApp(app)) return context.l10n.modeGlobal.toUpperCase();
+    return app;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(
+      systemStateProvider.select(
+        (s) => s.value?.currentProfile ?? ProfileType.balanced,
       ),
-    ),
-  );
+    );
+    final app = ref.watch(
+      systemStateProvider.select((s) => s.value?.currentApp ?? ''),
+    );
+    final isChanging = ref.watch(isChangingProfileProvider);
+    final color = ProfileUtils.colorForContext(context, profile);
+
+    return CockpitSectionHeader(
+      title: context.l10n.switchProfileHeader.toUpperCase(),
+      trailing: CockpitChip(
+        label: isChanging
+            ? context.l10n.applying.toUpperCase()
+            : _displayAppName(context, app),
+        dotColor: color,
+      ),
+    );
+  }
 }
 
-// ── Profile Grid Section ────────────────────────────────────────────────────
+// ── Profile Grid Section (2x2 Machined Tiles) ───────────────────────────────
 class _ProfileGridSection extends ConsumerWidget {
   final Future<void> Function(ProfileType) onSelectProfile;
 
@@ -234,7 +247,7 @@ class _ProfileGridSection extends ConsumerWidget {
                     onTap: () => onSelectProfile(ProfileType.performance),
                   ),
                 ),
-                const SizedBox(width: AppConstants.spacing10),
+                const SizedBox(width: AppConstants.spacing8),
                 Expanded(
                   child: ProfileButton(
                     profile: ProfileType.balanced,
@@ -244,7 +257,7 @@ class _ProfileGridSection extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppConstants.spacing10),
+            const SizedBox(height: AppConstants.spacing8),
             Row(
               children: [
                 Expanded(
@@ -254,7 +267,7 @@ class _ProfileGridSection extends ConsumerWidget {
                     onTap: () => onSelectProfile(ProfileType.powersave),
                   ),
                 ),
-                const SizedBox(width: AppConstants.spacing10),
+                const SizedBox(width: AppConstants.spacing8),
                 Expanded(
                   child: ProfileButton(
                     profile: ProfileType.powersavePlus,
@@ -289,166 +302,32 @@ class _HardwareTelemetrySection extends ConsumerWidget {
     final state = ref.watch(systemStateProvider).value;
     if (state == null || !hasTelemetry(state)) return const SizedBox.shrink();
     final deviceConfig = ref.watch(deviceConfigProvider).value;
+    final history = ref.watch(telemetryHistoryProvider);
     final hasHardwareBypass = deviceConfig?.hasHardwareBypass ?? false;
+    final liveColor = context.perfColors.live;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader(
-          context,
-          context.l10n.hardwareMonitorHeader,
+        CockpitSectionHeader(
+          title: context.l10n.hardwareMonitorHeader.toUpperCase(),
+          trailing: CockpitChip(
+            label: context.l10n.liveBadge.toUpperCase(),
+            dotColor: liveColor,
+            backgroundColor: liveColor.withValues(alpha: 0.12),
+            borderColor: liveColor.withValues(alpha: 0.35),
+            foregroundColor: liveColor,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          ),
         ),
-        const SizedBox(height: AppConstants.spacing8),
+        const SizedBox(height: AppConstants.spacing10),
         HardwareTelemetryCard(
           state: state,
           hasHardwareBypass: hasHardwareBypass,
           deviceConfig: deviceConfig,
+          history: history,
         ),
       ],
     );
-  }
-}
-
-// ── Active Profile Banner ───────────────────────────────────────────────────
-class _ActiveProfileBanner extends ConsumerWidget {
-  const _ActiveProfileBanner();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(
-      systemStateProvider.select(
-        (s) => s.value?.currentProfile ?? ProfileType.balanced,
-      ),
-    );
-    final app = ref.watch(
-      systemStateProvider.select(
-        (s) => s.value?.currentApp ?? '',
-      ),
-    );
-    final isChanging = ref.watch(isChangingProfileProvider);
-
-    final color = ProfileUtils.colorForContext(context, profile);
-    final icon = ProfileUtils.iconFor(profile);
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(AppConstants.spacing16),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHigh.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
-        border: Border.all(
-          color: color.withValues(alpha: 0.40),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.12),
-            blurRadius: 16,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppConstants.spacing12),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(AppConstants.radiusLarge),
-            ),
-            child: isChanging
-                ? SizedBox(
-                    width: AppConstants.iconSizeLarge,
-                    height: AppConstants.iconSizeLarge,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation(color),
-                    ),
-                  )
-                : Icon(icon, color: color, size: AppConstants.iconSizeLarge),
-          ),
-          const SizedBox(width: AppConstants.spacing16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  context.l10n.currentProfile.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                AnimatedSwitcher(
-                  duration: AppConstants.animationNormal,
-                  child: Text(
-                    isChanging
-                        ? context.l10n.applying
-                        : ProfileUtils.nameFor(context, profile),
-                    key: ValueKey(isChanging ? 'loading' : profile.value),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // App Context Tag
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: color.withValues(alpha: 0.25),
-                width: 1.0,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  _isGlobalApp(app)
-                      ? Icons.public_rounded
-                      : Icons.sports_esports_rounded,
-                  size: 13,
-                  color: color,
-                ),
-                const SizedBox(width: 5),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 110),
-                  child: Text(
-                    _displayAppName(context, app),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  bool _isGlobalApp(String app) =>
-      app.isEmpty || app == 'com.perfmtk.manager';
-
-  String _displayAppName(BuildContext context, String app) {
-    if (_isGlobalApp(app)) return context.l10n.modeGlobal;
-    return app;
   }
 }

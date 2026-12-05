@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:installed_apps/app_info.dart';
-import 'package:manager/features/app_profiles/data/app_profile.dart';
-import 'package:manager/features/system/data/models/profile.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/core/design/design.dart';
-import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
+import 'package:manager/features/app_profiles/data/app_profile.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/app_icon_image.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/directives_draft.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/sheet_animated_item.dart';
+import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
+import 'package:manager/features/system/data/models/profile.dart';
+import 'package:manager/l10n/l10n.dart';
 
 class ProfileSelectionSheet extends StatefulWidget {
   final AppInfo app;
@@ -17,7 +17,7 @@ class ProfileSelectionSheet extends StatefulWidget {
   final bool isSystemApp;
   final bool hasHardwareBypass;
   final void Function(ProfileType? profile, AppDirectives? directives)
-  onProfileSelected;
+      onProfileSelected;
 
   const ProfileSelectionSheet({
     super.key,
@@ -61,256 +61,172 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     final directives = _draft.toDirectives(base: widget.currentDirectives);
     widget.onProfileSelected(profile, directives.isEmpty ? null : directives);
   }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
     final profiles = _buildProfiles(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppPalette.ink900 : cs.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
-        border: Border(
-          top: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.12)
-                : cs.outlineVariant.withValues(alpha: 0.35),
-            width: 1.0,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 30,
-            offset: const Offset(0, -6),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Drag handle
-              const SizedBox(height: 12),
-              Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: cs.outlineVariant.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-
-              // App info header with real app icon
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  children: [
-                    Stack(
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? cs.surfaceContainerHigh
-                                : AppPalette.slate100,
-                            borderRadius: BorderRadius.circular(15),
-                            border: Border.all(
-                              color: cs.outlineVariant.withValues(
-                                alpha: isDark ? 0.25 : 0.40,
-                              ),
-                              width: 1.0,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: isDark ? 0.30 : 0.08,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // App info header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Row(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      RecessedInset(
+                        radius: 14,
+                        padding: const EdgeInsets.all(3),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: AppIconImage(
+                            packageName: widget.app.packageName,
+                            initialIcon: widget.app.icon,
+                            size: 44,
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Center(
-                            child: AppIconImage(
-                              packageName: widget.app.packageName,
-                              initialIcon: widget.app.icon,
-                              size: 46,
+                        ),
+                      ),
+                      if (widget.isSystemApp)
+                        Positioned(
+                          bottom: -2,
+                          right: -2,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: pc.panel,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: pc.accent.withValues(alpha: 0.5),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.security_rounded,
+                              size: 11,
+                              color: pc.accent,
                             ),
                           ),
                         ),
-                        if (widget.isSystemApp)
-                          Positioned(
-                            bottom: -2,
-                            right: -2,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppPalette.slate800
-                                    : Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: cs.primary.withValues(alpha: 0.5),
-                                  width: 1.2,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.security_rounded,
-                                size: 11,
-                                color: cs.primary,
-                              ),
-                            ),
+                    ],
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.app.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.app.packageName,
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.app.name,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16.5,
-                              letterSpacing: -0.2,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            widget.app.packageName,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant.withValues(alpha: 0.70),
-                              fontSize: 11.5,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (widget.isSystemApp)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: cs.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: cs.primary.withValues(alpha: 0.3),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Text(
-                          context.l10n.systemAppTag,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: cs.primary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 14),
-              Divider(
-                height: 1,
-                color: cs.outlineVariant.withValues(alpha: isDark ? 0.20 : 0.35),
-              ),
-              const SizedBox(height: 10),
-
-              // Profile options (Modern Squircle Cards)
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                itemCount: profiles.length,
-                itemBuilder: (context, index) {
-                  final p = profiles[index];
-                  final isSelected = _selectedProfile == p.profileType;
-                  return AnimatedSheetItem(
-                    index: index,
-                    child: _buildProfileCard(
-                      context: context,
-                      profileType: p.profileType,
-                      name: p.name,
-                      description: p.description,
-                      isSelected: isSelected,
-                      isDark: isDark,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selectedProfile = p.profileType);
-                        _apply(p.profileType);
-                        if (p.profileType == null) {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
-
-              // Directives section (collapsible progressive disclosure)
-              if (_selectedProfile != null) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _buildOverridesAccordionHeader(context, isDark, cs),
-                ),
-                if (_showDirectives) ...[
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildDirectivesCard(context, isDark, cs),
                   ),
+                  if (widget.isSystemApp) ...[
+                    const SizedBox(width: 8),
+                    CockpitChip(
+                      label: context.l10n.systemAppTag,
+                      backgroundColor: pc.accent.withValues(alpha: 0.12),
+                      borderColor: pc.accent.withValues(alpha: 0.35),
+                      foregroundColor: pc.accent,
+                    ),
+                  ],
                 ],
-              ],
+              ),
+            ),
 
-              // Prominent Done button
-              const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Divider(height: 1, color: pc.border),
+            const SizedBox(height: 10),
+
+            // Profile selector tiles
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              itemCount: profiles.length,
+              itemBuilder: (context, index) {
+                final p = profiles[index];
+                final isSelected = _selectedProfile == p.profileType;
+                return AnimatedSheetItem(
+                  index: index,
+                  child: _buildProfileCard(
+                    context: context,
+                    profileType: p.profileType,
+                    name: p.name,
+                    description: p.description,
+                    isSelected: isSelected,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedProfile = p.profileType);
+                      _apply(p.profileType);
+                      if (p.profileType == null) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
+                );
+              },
+            ),
+
+            // Directives collapsible section
+            if (_selectedProfile != null) ...[
+              const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      Navigator.of(context).pop();
-                    },
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Text(
-                      context.l10n.done,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                child: _buildOverridesAccordionHeader(context, cs),
+              ),
+              if (_showDirectives) ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _buildDirectivesCard(context, cs),
+                ),
+              ],
+            ],
+
+            // Done action
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: FilledButton(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(context.l10n.done),
                 ),
               ),
-              const SizedBox(height: 14),
-            ],
-          ),
+            ),
+            const SizedBox(height: 14),
+          ],
         ),
       ),
     );
@@ -318,9 +234,9 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
 
   Widget _buildOverridesAccordionHeader(
     BuildContext context,
-    bool isDark,
     ColorScheme cs,
   ) {
+    final pc = context.perfColors;
     final count = _draft.activeCount;
     final hasActive = count > 0;
 
@@ -331,38 +247,34 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
           HapticFeedback.selectionClick();
           setState(() => _showDirectives = !_showDirectives);
         },
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: isDark
-                ? cs.surfaceContainerHigh.withValues(alpha: 0.35)
-                : cs.surfaceContainer.withValues(alpha: 0.50),
-            borderRadius: BorderRadius.circular(16),
+            color: pc.inset,
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: hasActive
-                  ? cs.primary.withValues(alpha: 0.45)
-                  : cs.outlineVariant.withValues(alpha: isDark ? 0.20 : 0.30),
+              color: hasActive ? pc.accent.withValues(alpha: 0.5) : pc.border,
               width: 1.0,
             ),
           ),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: (hasActive ? cs.primary : cs.onSurfaceVariant)
+                  color: (hasActive ? pc.accent : cs.onSurfaceVariant)
                       .withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(
                   Icons.tune_rounded,
-                  size: 18,
-                  color: hasActive ? cs.primary : cs.onSurfaceVariant,
+                  size: 17,
+                  color: hasActive ? pc.accent : cs.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,47 +287,34 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                         color: cs.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       context.l10n.appOverridesSubtitle,
                       style: TextStyle(
                         fontSize: 11,
-                        color: cs.onSurfaceVariant.withValues(alpha: 0.75),
+                        color: cs.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: hasActive
-                      ? cs.primary.withValues(alpha: 0.15)
-                      : cs.surfaceContainerHighest.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: hasActive
-                        ? cs.primary.withValues(alpha: 0.35)
-                        : Colors.transparent,
-                    width: 0.8,
-                  ),
-                ),
-                child: Text(
-                  hasActive
-                      ? '$count ${context.l10n.appOverridesActiveCount}'
-                      : context.l10n.appOverridesInherited,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: hasActive ? cs.primary : cs.onSurfaceVariant,
-                  ),
-                ),
+              CockpitChip(
+                label: hasActive
+                    ? '$count ${context.l10n.appOverridesActiveCount}'
+                    : context.l10n.appOverridesInherited,
+                backgroundColor: hasActive
+                    ? pc.accent.withValues(alpha: 0.14)
+                    : pc.chip,
+                borderColor: hasActive
+                    ? pc.accent.withValues(alpha: 0.4)
+                    : pc.border,
+                foregroundColor: hasActive ? pc.accent : cs.onSurfaceVariant,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               AnimatedRotation(
                 turns: _showDirectives ? 0.5 : 0.0,
-                duration: const Duration(milliseconds: 200),
+                duration: AppConstants.animationFast,
                 child: Icon(
                   Icons.keyboard_arrow_down_rounded,
                   size: 20,
@@ -431,45 +330,30 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
 
   Widget _buildDirectivesCard(
     BuildContext context,
-    bool isDark,
     ColorScheme cs,
   ) {
-    return Container(
+    final pc = context.perfColors;
+
+    return RecessedInset(
+      radius: 16,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark
-            ? cs.surfaceContainerHigh.withValues(alpha: 0.40)
-            : cs.surfaceContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: cs.outlineVariant.withValues(
-            alpha: isDark ? 0.25 : 0.35,
-          ),
-          width: 1.0,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Notice banner & clear overrides
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: cs.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
+              color: pc.accent.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: cs.primary.withValues(alpha: 0.20),
-                width: 0.8,
+                color: pc.accent.withValues(alpha: 0.25),
+                width: 1.0,
               ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 16,
-                  color: cs.primary,
-                ),
+                Icon(Icons.info_outline_rounded, size: 15, color: pc.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -487,10 +371,11 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                     onTap: _clearDirectives,
                     child: Text(
                       context.l10n.appOverridesReset,
-                      style: TextStyle(
+                      style: CockpitMono.style(
+                        context,
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: cs.error,
+                        fontWeight: FontWeight.w800,
+                        color: pc.hot,
                       ),
                     ),
                   ),
@@ -500,27 +385,16 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
           ),
           const SizedBox(height: 14),
 
-          // ── Section 1: Performance & Touch ──
-          Row(
-            children: [
-              Icon(Icons.flash_on_rounded, size: 14, color: cs.primary),
-              const SizedBox(width: 6),
-              Text(
-                context.l10n.perfAndTouchSection.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                  color: cs.primary,
-                ),
-              ),
-            ],
+          // Section 1: Performance & Touch
+          CockpitSectionHeader(
+            title: context.l10n.perfAndTouchSection.toUpperCase(),
+            color: pc.accent,
           ),
           const SizedBox(height: 10),
           _buildDirectiveRow(
             context: context,
             icon: Icons.sports_esports_rounded,
-            iconColor: AppPalette.neonPurple,
+            iconColor: pc.clusterMid,
             title: context.l10n.gbeTitle,
             subtitle: context.l10n.gbeDirectiveSubtitle,
             value: _draft.gbe,
@@ -533,7 +407,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
           _buildDirectiveRow(
             context: context,
             icon: Icons.touch_app_rounded,
-            iconColor: AppPalette.neonCyan,
+            iconColor: pc.powersavePlus,
             title: context.l10n.touchBoosterTitle,
             subtitle: context.l10n.touchBoosterSubtitle,
             value: _draft.touchGameMode,
@@ -546,7 +420,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
           _buildDirectiveRow(
             context: context,
             icon: Icons.rocket_launch_rounded,
-            iconColor: AppPalette.neonOrange,
+            iconColor: pc.performance,
             title: context.l10n.renderBoost,
             subtitle: context.l10n.renderBoostDesc,
             value: _draft.renderBoost,
@@ -557,33 +431,19 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
           ),
 
           const SizedBox(height: 14),
-          Divider(
-            height: 1,
-            color: cs.outlineVariant.withValues(alpha: isDark ? 0.20 : 0.35),
-          ),
+          Divider(height: 1, color: pc.border),
           const SizedBox(height: 12),
 
-          // ── Section 2: Thermal & Charging ──
-          Row(
-            children: [
-              Icon(Icons.thermostat_rounded, size: 14, color: AppPalette.neonRed),
-              const SizedBox(width: 6),
-              Text(
-                context.l10n.thermalChargeSection.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                  color: cs.primary,
-                ),
-              ),
-            ],
+          // Section 2: Thermal & Charging
+          CockpitSectionHeader(
+            title: context.l10n.thermalChargeSection.toUpperCase(),
+            color: pc.warm,
           ),
           const SizedBox(height: 10),
           _buildDirectiveRow(
             context: context,
             icon: Icons.local_fire_department_rounded,
-            iconColor: AppPalette.neonRed,
+            iconColor: pc.hot,
             title: context.l10n.thermalBypassTitle,
             subtitle: context.l10n.thermalBypassSubtitle,
             value: _draft.disableThermal,
@@ -596,7 +456,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
           _buildDirectiveRow(
             context: context,
             icon: Icons.bolt_rounded,
-            iconColor: AppPalette.neonAmber,
+            iconColor: pc.warm,
             title: widget.hasHardwareBypass
                 ? context.l10n.hwChargeBypassTitle
                 : context.l10n.smartFastChargeTitle,
@@ -610,75 +470,42 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
             },
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(
-                Icons.battery_charging_full_rounded,
-                size: 14,
-                color: AppPalette.neonTeal,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                context.l10n.gentleCharge.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                  color: cs.primary,
-                ),
-              ),
-            ],
+          CockpitSectionHeader(
+            title: context.l10n.gentleCharge.toUpperCase(),
+            color: pc.powersavePlus,
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              _buildGentleChargeChip(context, label: 'Off', value: null, isDark: isDark),
-              const SizedBox(width: 8),
-              _buildGentleChargeChip(context, label: '500mA', value: 500, isDark: isDark),
-              const SizedBox(width: 8),
-              _buildGentleChargeChip(context, label: '1000mA', value: 1000, isDark: isDark),
-              const SizedBox(width: 8),
-              _buildGentleChargeChip(context, label: '1500mA', value: 1500, isDark: isDark),
+              _buildGentleChargeChip(context, label: 'Off', value: null),
+              const SizedBox(width: 6),
+              _buildGentleChargeChip(context, label: '500mA', value: 500),
+              const SizedBox(width: 6),
+              _buildGentleChargeChip(context, label: '1000mA', value: 1000),
+              const SizedBox(width: 6),
+              _buildGentleChargeChip(context, label: '1500mA', value: 1500),
             ],
           ),
 
           const SizedBox(height: 14),
-          Divider(
-            height: 1,
-            color: cs.outlineVariant.withValues(alpha: isDark ? 0.20 : 0.35),
-          ),
+          Divider(height: 1, color: pc.border),
           const SizedBox(height: 12),
 
-          // ── Section 3: FPS / Refresh Rate ──
-          Row(
-            children: [
-              const Icon(
-                Icons.speed_rounded,
-                size: 14,
-                color: AppPalette.neonGreen,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                context.l10n.fpsgoHeader,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                  color: cs.primary,
-                ),
-              ),
-            ],
+          // Section 3: FPS / Refresh Rate
+          CockpitSectionHeader(
+            title: context.l10n.fpsgoHeader.toUpperCase(),
+            color: pc.live,
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              _buildFpsChip(context, label: 'Auto', value: null, isDark: isDark),
-              const SizedBox(width: 8),
-              _buildFpsChip(context, label: '60 FPS', value: 60, isDark: isDark),
-              const SizedBox(width: 8),
-              _buildFpsChip(context, label: '90 FPS', value: 90, isDark: isDark),
-              const SizedBox(width: 8),
-              _buildFpsChip(context, label: '120 FPS', value: 120, isDark: isDark),
+              _buildFpsChip(context, label: 'Auto', value: null),
+              const SizedBox(width: 6),
+              _buildFpsChip(context, label: '60 FPS', value: 60),
+              const SizedBox(width: 6),
+              _buildFpsChip(context, label: '90 FPS', value: 90),
+              const SizedBox(width: 6),
+              _buildFpsChip(context, label: '120 FPS', value: 120),
             ],
           ),
         ],
@@ -692,21 +519,12 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     required String name,
     required String description,
     required bool isSelected,
-    required bool isDark,
     required VoidCallback onTap,
   }) {
     final cs = Theme.of(context).colorScheme;
-    final color = ProfileUtils.colorFor(profileType, isDark: isDark);
+    final pc = context.perfColors;
+    final color = ProfileUtils.colorForContext(context, profileType);
     final icon = ProfileUtils.iconFor(profileType);
-
-    final cardBg = isSelected
-        ? color.withValues(alpha: isDark ? 0.14 : 0.09)
-        : (isDark
-            ? cs.surfaceContainerHigh.withValues(alpha: 0.35)
-            : cs.surfaceContainer.withValues(alpha: 0.45));
-    final cardBorder = isSelected
-        ? color.withValues(alpha: isDark ? 0.55 : 0.45)
-        : cs.outlineVariant.withValues(alpha: isDark ? 0.20 : 0.30);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3.5),
@@ -714,44 +532,35 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           splashColor: color.withValues(alpha: 0.12),
-          highlightColor: color.withValues(alpha: 0.06),
+          highlightColor: color.withValues(alpha: 0.05),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(16),
+              color: isSelected ? color.withValues(alpha: 0.10) : pc.inset,
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: cardBorder,
+                color: isSelected ? color : pc.border,
                 width: isSelected ? 1.4 : 1.0,
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: color.withValues(alpha: isDark ? 0.18 : 0.10),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
             ),
             child: Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: isSelected ? 0.20 : 0.12),
-                    borderRadius: BorderRadius.circular(11),
+                    color: color.withValues(alpha: isSelected ? 0.18 : 0.10),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: color.withValues(alpha: isSelected ? 0.45 : 0.25),
-                      width: 0.9,
+                      width: 1.0,
                     ),
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  child: Icon(icon, color: color, size: 19),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -760,18 +569,17 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                         name,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                          color: isSelected
-                              ? (isDark ? Colors.white : color)
-                              : cs.onSurface,
+                          fontWeight:
+                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: isSelected ? color : cs.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1.5),
                       Text(
                         description,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.80),
+                          color: cs.onSurfaceVariant,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -787,9 +595,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                     shape: BoxShape.circle,
                     color: isSelected ? color : Colors.transparent,
                     border: Border.all(
-                      color: isSelected
-                          ? color
-                          : cs.outlineVariant.withValues(alpha: 0.60),
+                      color: isSelected ? color : pc.border,
                       width: isSelected ? 1.5 : 1.2,
                     ),
                   ),
@@ -819,20 +625,18 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     required ValueChanged<bool> onChanged,
   }) {
     final cs = Theme.of(context).colorScheme;
+    final pc = context.perfColors;
     return Row(
       children: [
         Container(
-          width: 32,
-          height: 32,
+          width: 30,
+          height: 30,
           decoration: BoxDecoration(
             color: iconColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: iconColor.withValues(alpha: 0.35),
-              width: 0.8,
-            ),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: pc.border, width: 1.0),
           ),
-          child: Icon(icon, size: 17, color: iconColor),
+          child: Icon(icon, size: 16, color: iconColor),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -842,8 +646,8 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
                   color: cs.onSurface,
                 ),
               ),
@@ -851,19 +655,18 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                 subtitle,
                 style: TextStyle(
                   fontSize: 11,
-                  color: cs.onSurfaceVariant.withValues(alpha: 0.75),
+                  color: cs.onSurfaceVariant,
                 ),
               ),
             ],
           ),
         ),
-        Transform.scale(
-          scale: 0.85,
-          child: Switch(
-            value: value,
-            activeThumbColor: iconColor,
-            onChanged: onChanged,
-          ),
+        const SizedBox(width: 8),
+        CockpitSwitch(
+          value: value,
+          activeColor: iconColor,
+          semanticLabel: title,
+          onChanged: onChanged,
         ),
       ],
     );
@@ -873,50 +676,38 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     BuildContext context, {
     required String label,
     required int? value,
-    required bool isDark,
   }) {
     final cs = Theme.of(context).colorScheme;
+    final pc = context.perfColors;
     final isSelected = _draft.fps == value;
-    const accentColor = AppPalette.neonGreen;
+    final accentColor = pc.live;
 
     return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _draft.fps = value);
-            _apply(_selectedProfile);
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? accentColor.withValues(alpha: isDark ? 0.20 : 0.14)
-                  : (isDark
-                      ? cs.surfaceContainerHighest.withValues(alpha: 0.35)
-                      : cs.surfaceContainerHighest.withValues(alpha: 0.45)),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isSelected
-                    ? accentColor.withValues(alpha: 0.65)
-                    : cs.outlineVariant.withValues(alpha: 0.25),
-                width: isSelected ? 1.2 : 0.8,
-              ),
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _draft.fps = value);
+          _apply(_selectedProfile);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? accentColor.withValues(alpha: 0.14) : pc.panel,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected ? accentColor : pc.border,
+              width: isSelected ? 1.3 : 1.0,
             ),
-            child: Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected
-                      ? (isDark ? accentColor : const Color(0xFF00A352))
-                      : cs.onSurfaceVariant,
-                ),
-              ),
+          ),
+          child: Text(
+            label,
+            style: CockpitMono.style(
+              context,
+              fontSize: 10.5,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? accentColor : cs.onSurfaceVariant,
             ),
           ),
         ),
@@ -928,53 +719,41 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     BuildContext context, {
     required String label,
     required int? value,
-    required bool isDark,
   }) {
     final cs = Theme.of(context).colorScheme;
+    final pc = context.perfColors;
     final isSelected = _draft.gentleCharge == value;
-    const accentColor = AppPalette.neonTeal;
+    final accentColor = pc.powersavePlus;
 
     return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _draft.gentleCharge = value);
-            _apply(_selectedProfile);
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? accentColor.withValues(alpha: isDark ? 0.20 : 0.14)
-                  : (isDark
-                      ? cs.surfaceContainerHighest.withValues(alpha: 0.35)
-                      : cs.surfaceContainerHighest.withValues(alpha: 0.45)),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isSelected
-                    ? accentColor.withValues(alpha: 0.65)
-                    : cs.outlineVariant.withValues(alpha: 0.25),
-                width: isSelected ? 1.2 : 0.8,
-              ),
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _draft.gentleCharge = value);
+          _apply(_selectedProfile);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? accentColor.withValues(alpha: 0.14) : pc.panel,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected ? accentColor : pc.border,
+              width: isSelected ? 1.3 : 1.0,
             ),
-            child: Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected
-                      ? (isDark ? accentColor : const Color(0xFF00796B))
-                      : cs.onSurfaceVariant,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+          ),
+          child: Text(
+            label,
+            style: CockpitMono.style(
+              context,
+              fontSize: 10,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? accentColor : cs.onSurfaceVariant,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ),

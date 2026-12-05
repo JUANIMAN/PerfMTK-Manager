@@ -139,9 +139,7 @@ class UclampCard extends StatelessWidget {
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: color,
             thumbColor: color,
-            inactiveTrackColor: cs.outlineVariant,
-            trackHeight: 3,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+            inactiveTrackColor: context.perfColors.track,
           ),
           child: Slider(
             value: value.toDouble().clamp(min.toDouble(), max.toDouble()),

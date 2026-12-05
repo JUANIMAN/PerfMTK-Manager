@@ -142,10 +142,7 @@ class ChargeThermalCard extends StatelessWidget {
                 data: SliderTheme.of(context).copyWith(
                   activeTrackColor: color,
                   thumbColor: color,
-                  inactiveTrackColor: cs.outlineVariant,
-                  trackHeight: 3,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 6),
+                  inactiveTrackColor: context.perfColors.track,
                 ),
                 child: Slider(
                   value: bypassMinBattPct.toDouble().clamp(10, 50),
@@ -380,9 +377,7 @@ class ChargeThermalCard extends StatelessWidget {
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: color,
               thumbColor: color,
-              inactiveTrackColor: cs.outlineVariant,
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              inactiveTrackColor: context.perfColors.track,
             ),
             child: Slider(
               value: batteryTempLimit.toDouble().clamp(40, 55),

@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:manager/core/design/design.dart';
-import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/perf_config/data/profile_config.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/perf_config_provider.dart';
+import 'package:manager/features/system/data/models/profile.dart';
+import 'package:manager/l10n/l10n.dart';
 
-/// Floating Action Button with Revert and Save actions for hardware profile edits.
+/// V3 machined Floating Action Button bar with Undo and Save actions for profile edits.
 class ProfileSaveFab extends ConsumerWidget {
   final ProfileType profile;
   final ProfileEditorState editorState;
@@ -26,28 +26,26 @@ class ProfileSaveFab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
+    final cs = theme.colorScheme;
     final isSaving = editorState.isSaving;
+    final fgOnSave =
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+            ? Colors.white
+            : const Color(0xFF121215);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Revert button
+        // Undo button
         FloatingActionButton.small(
           heroTag: 'revert_${profile.value}',
-          backgroundColor: isDark
-              ? AppPalette.navy900.withValues(alpha: 0.90)
-              : theme.colorScheme.surfaceContainerHighest,
-          foregroundColor: theme.colorScheme.onSurfaceVariant,
-          elevation: 4,
+          backgroundColor: pc.panel,
+          foregroundColor: cs.onSurface,
+          elevation: 2,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.15)
-                  : theme.colorScheme.outlineVariant.withValues(alpha: 0.30),
-              width: 1.0,
-            ),
+            borderRadius: BorderRadius.circular(999),
+            side: BorderSide(color: pc.border, width: 1.0),
           ),
           onPressed: isSaving
               ? null
@@ -58,7 +56,7 @@ class ProfileSaveFab extends ConsumerWidget {
                       .revert(savedConfig);
                 },
           tooltip: context.l10n.revertChanges,
-          child: const Icon(Icons.undo_rounded),
+          child: const Icon(Icons.undo_rounded, size: 18),
         ),
         const SizedBox(width: AppConstants.spacing8),
 
@@ -66,10 +64,10 @@ class ProfileSaveFab extends ConsumerWidget {
         FloatingActionButton.extended(
           heroTag: 'save_${profile.value}',
           backgroundColor: isSaving ? color.withValues(alpha: 0.6) : color,
-          foregroundColor: Colors.white,
-          elevation: isSaving ? 0 : 6,
+          foregroundColor: fgOnSave,
+          elevation: isSaving ? 0 : 3,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(999),
           ),
           onPressed: isSaving
               ? null
@@ -99,21 +97,21 @@ class ProfileSaveFab extends ConsumerWidget {
                 },
           icon: isSaving
               ? SizedBox(
-                  width: 18,
-                  height: 18,
+                  width: 17,
+                  height: 17,
                   child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Colors.white.withValues(alpha: 0.8),
+                    strokeWidth: 2.2,
+                    color: fgOnSave.withValues(alpha: 0.8),
                   ),
                 )
-              : const Icon(Icons.save_rounded, size: 20),
+              : const Icon(Icons.save_rounded, size: 18),
           label: Text(
             isSaving
                 ? context.l10n.savingConfig
                 : context.l10n.saveChanges,
             style: theme.textTheme.labelLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
+              color: fgOnSave,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),

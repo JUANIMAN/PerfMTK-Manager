@@ -9,56 +9,172 @@ import 'package:manager/core/design/design.dart';
 import 'package:manager/features/system/presentation/system_provider.dart';
 import 'package:manager/l10n/l10n.dart';
 
-/// Title, foreground-engine badge and shortcuts (backups, settings).
+/// V3 Silicon Cockpit precision top bar: machined bolt brand mark,
+/// real SoC/version mono readout, engine chip and hardware icon buttons.
 class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
   const AppTopBar({super.key, required this.tab});
 
   final NavTab tab;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(58);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
     final fgEngine = ref.watch(
       systemStateProvider.select((s) => s.value?.fgEngine ?? ''),
     );
+    final socName = ref.watch(
+      systemStateProvider.select((s) => s.value?.socName ?? ''),
+    );
+    final version = ref.watch(
+      systemStateProvider.select((s) => s.value?.version ?? ''),
+    );
+
+    final subtitleParts = <String>[
+      if (socName.isNotEmpty) socName.toUpperCase(),
+      if (version.isNotEmpty) version.toUpperCase(),
+    ];
+    final subtitle = subtitleParts.join(' · ');
 
     return AppBar(
-      title: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        child: Text(
-          switch (tab) {
-            NavTab.profiles => AppInfo.name,
-            NavTab.battery => l.titleBattery,
-            NavTab.appProfiles => l.appProfiles,
-            NavTab.perfConfig => l.perfConfig,
-          },
-          key: ValueKey(tab),
-        ),
+      title: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: pc.accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                color: pc.accent.withValues(alpha: 0.35),
+                width: 1.0,
+              ),
+            ),
+            child: Icon(
+              Icons.bolt_rounded,
+              size: 16,
+              color: pc.accent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  ...previousChildren,
+                  ?currentChild,
+                ],
+              ),
+              child: Column(
+                key: ValueKey(tab),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    switch (tab) {
+                      NavTab.profiles => AppInfo.name,
+                      NavTab.battery => l.titleBattery,
+                      NavTab.appProfiles => l.appProfiles,
+                      NavTab.perfConfig => l.perfConfig,
+                    },
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          height: 1.05,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: CockpitMono.style(
+                        context,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
       actions: [
-        if (fgEngine.isNotEmpty) _EngineBadge(fgEngine: fgEngine),
-        if (tab == NavTab.perfConfig)
-          IconButton(
-            icon: const Icon(Icons.backup_rounded),
+        if (fgEngine.isNotEmpty) ...[
+          _EngineBadge(fgEngine: fgEngine),
+          const SizedBox(width: AppConstants.spacing6),
+        ],
+        if (tab == NavTab.perfConfig) ...[
+          _HeaderIconButton(
+            icon: Icons.backup_rounded,
             tooltip: l.backupManager,
             onPressed: () {
               HapticFeedback.lightImpact();
               context.push(AppRoutes.backup);
             },
           ),
-        IconButton(
-          icon: const Icon(Icons.settings_rounded),
+          const SizedBox(width: AppConstants.spacing6),
+        ],
+        _HeaderIconButton(
+          icon: Icons.settings_rounded,
           tooltip: l.settings,
           onPressed: () {
             HapticFeedback.lightImpact();
             context.push(AppRoutes.settings);
           },
         ),
-        const SizedBox(width: AppConstants.spacing4),
+        const SizedBox(width: AppConstants.spacing12),
       ],
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: pc.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(color: pc.border, width: 1.0),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Icon(icon, size: 17, color: cs.onSurface),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -77,48 +193,18 @@ class _EngineBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = context.perfColors.engine;
-    final isDark = context.isDarkMode;
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: isDark ? 0.12 : 0.10),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: color.withValues(alpha: isDark ? 0.35 : 0.40),
-            width: 0.8,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 4),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              _label(fgEngine),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: color,
-                letterSpacing: 0.3,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return CockpitChip(
+      label: _label(fgEngine),
+      dotColor: pc.live,
+      backgroundColor: pc.panel,
+      borderColor: pc.border,
+      foregroundColor: cs.onSurface,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      radius: 8,
+      fontSize: 10.5,
     );
   }
 }

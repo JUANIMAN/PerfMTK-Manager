@@ -1,48 +1,84 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:manager/features/settings/presentation/widgets/about_dialog.dart';
-import 'package:manager/core/design/theme_provider.dart';
-import 'package:manager/l10n/l10n.dart';
-import 'package:manager/core/design/design.dart';
-import 'package:manager/features/settings/presentation/widgets/language_selection_sheet.dart';
-import 'package:manager/features/settings/presentation/widgets/theme_selection_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/app/routes.dart';
+import 'package:manager/core/design/design.dart';
+import 'package:manager/core/design/theme_provider.dart';
+import 'package:manager/features/settings/presentation/widgets/about_dialog.dart';
+import 'package:manager/features/settings/presentation/widgets/language_selection_sheet.dart';
+import 'package:manager/features/settings/presentation/widgets/theme_selection_sheet.dart';
+import 'package:manager/l10n/l10n.dart';
 
-class SettingsScreen extends ConsumerStatefulWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  @override
-  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
-}
+  String _getThemeModeText(BuildContext context, ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => context.l10n.themeSystem,
+      ThemeMode.light => context.l10n.themeLight,
+      ThemeMode.dark => context.l10n.themeDark,
+    };
+  }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen>
-    with SingleTickerProviderStateMixin, EntryAnimationMixin {
+  String _getLanguageText(Locale locale) {
+    return switch (locale.languageCode) {
+      'es' => 'Español',
+      'en' => 'English',
+      _ => 'English',
+    };
+  }
 
-  @override
-  void initState() {
-    super.initState();
-    initEntryAnimation();
+  void _showThemeDialog(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeMode currentMode,
+  ) {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => ThemeSelectionSheet(
+        currentMode: currentMode,
+        onThemeSelected: (mode) {
+          ref.read(themeModeProvider.notifier).setThemeMode(mode);
+          Navigator.pop(ctx);
+        },
+      ),
+    );
+  }
+
+  void _showLanguageDialog(
+    BuildContext context,
+    WidgetRef ref,
+    Locale currentLocale,
+  ) {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => LanguageSelectionSheet(
+        currentLanguage: currentLocale.languageCode,
+        onLanguageSelected: (languageCode) {
+          ref.read(localeProvider.notifier).setLanguage(languageCode);
+          Navigator.pop(ctx);
+        },
+      ),
+    );
   }
 
   @override
-  void dispose() {
-    disposeEntryAnimation();
-    super.dispose();
-  }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    final currentThemeMode = ref.watch(themeModeProvider);
+    final currentLocale = ref.watch(localeProvider);
 
-  @override
-  Widget build(BuildContext context) {
-    final themeMode = ref.watch(themeModeProvider);
-  
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          context.l10n.settings,
-        ),
+        title: Text(context.l10n.settings),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
             HapticFeedback.lightImpact();
             Navigator.of(context).pop();
@@ -50,343 +86,154 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           tooltip: context.l10n.back,
         ),
       ),
-      body: buildWithEntryAnimation(
-        SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Padding(
-            padding: AppConstants.paddingHorizontal,
+      body: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(
+          AppConstants.spacing16,
+          AppConstants.spacing12,
+          AppConstants.spacing16,
+          AppConstants.spacing32,
+        ),
+        children: [
+          CockpitSectionHeader(title: context.l10n.appearance.toUpperCase()),
+          const SizedBox(height: AppConstants.spacing8),
+          MachinedPanel(
+            radius: 20,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: AppConstants.spacing24),
-                SectionHeader(
-                  title: context.l10n.appearance,
+                _SettingsRow(
                   icon: Icons.palette_outlined,
+                  iconColor: pc.accent,
+                  title: context.l10n.themeMode,
+                  subtitle: _getThemeModeText(context, currentThemeMode),
+                  onTap: () => _showThemeDialog(context, ref, currentThemeMode),
                 ),
-                const SizedBox(height: AppConstants.spacing12),
-                _buildSettingsCard(
-                  context,
-                  children: [
-                    _buildThemeSelector(context, ref, themeMode),
-                  ],
-                ),
-                const SizedBox(height: AppConstants.spacing24),
-                SectionHeader(
+                Divider(height: 1, color: pc.border),
+                _SettingsRow(
+                  icon: Icons.translate_rounded,
+                  iconColor: pc.balanced,
                   title: context.l10n.language,
-                  icon: Icons.language_outlined,
+                  subtitle: _getLanguageText(currentLocale),
+                  onTap: () => _showLanguageDialog(context, ref, currentLocale),
                 ),
-                const SizedBox(height: AppConstants.spacing12),
-                _buildSettingsCard(
-                  context,
-                  children: [
-                    _buildLanguageSelector(context),
-                  ],
-                ),
-                const SizedBox(height: AppConstants.spacing24),
-                SectionHeader(
-                  title: context.l10n.backupManager,
-                  icon: Icons.security_rounded,
-                ),
-                const SizedBox(height: AppConstants.spacing12),
-                _buildSettingsCard(
-                  context,
-                  children: [
-                    _buildBackupTile(context),
-                  ],
-                ),
-                const SizedBox(height: AppConstants.spacing24),
-                SectionHeader(
-                  title: context.l10n.about,
-                  icon: Icons.info_outline,
-                ),
-                const SizedBox(height: AppConstants.spacing12),
-                _buildSettingsCard(
-                  context,
-                  children: [
-                    _buildAboutTile(context),
-                  ],
-                ),
-                const SizedBox(height: AppConstants.spacing32),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSettingsCard(BuildContext context, {required List<Widget> children}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).shadowColor.shadow,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+          const SizedBox(height: AppConstants.spacing20),
+          CockpitSectionHeader(
+            title: context.l10n.backupManager.toUpperCase(),
+          ),
+          const SizedBox(height: AppConstants.spacing8),
+          MachinedPanel(
+            radius: 20,
+            child: Column(
+              children: [
+                _SettingsRow(
+                  icon: Icons.backup_outlined,
+                  iconColor: pc.live,
+                  title: context.l10n.backupManager,
+                  subtitle: context.l10n.backupTitle,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    context.push(AppRoutes.backup);
+                  },
+                ),
+                Divider(height: 1, color: pc.border),
+                _SettingsRow(
+                  icon: Icons.info_outline_rounded,
+                  iconColor: cs.onSurfaceVariant,
+                  title: context.l10n.about,
+                  subtitle: 'PerfMTK Manager',
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    showDialog(
+                      context: context,
+                      builder: (_) => const CustomAboutDialog(),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      child: Column(
-        children: children,
-      ),
     );
   }
+}
 
-  Widget _buildThemeSelector(
-      BuildContext context, WidgetRef ref, ThemeMode themeMode) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        onTap: () => _showThemeDialog(context, ref, themeMode),
-        child: Padding(
-          padding: AppConstants.paddingNormal,
-          child: Row(
-            children: [
-              IconContainer(
-                icon: themeMode == ThemeMode.dark
-                    ? Icons.dark_mode_rounded
-                    : themeMode == ThemeMode.light
-                    ? Icons.light_mode_rounded
-                    : Icons.brightness_auto_rounded,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: AppConstants.spacing16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.themeMode,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      _getThemeModeText(context, themeMode),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppConstants.spacing16,
+          vertical: AppConstants.spacing14,
         ),
-      ),
-    );
-  }
-
-  Widget _buildLanguageSelector(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        onTap: () => _showLanguageDialog(context),
-        child: Padding(
-          padding: AppConstants.paddingNormal,
-          child: Row(
-            children: [
-              IconContainer(
-                icon: Icons.language_rounded,
-                color: Theme.of(context).colorScheme.primary,
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: pc.border, width: 1.0),
               ),
-              const SizedBox(width: AppConstants.spacing16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.language,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+              child: Icon(icon, size: 18, color: iconColor),
+            ),
+            const SizedBox(width: AppConstants.spacing12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      _getLanguageText(context, ref.watch(localeProvider)),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: CockpitMono.style(
+                      context,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurfaceVariant,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: cs.onSurfaceVariant,
+            ),
+          ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildBackupTile(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          context.push(AppRoutes.backup);
-        },
-        child: Padding(
-          padding: AppConstants.paddingNormal,
-          child: Row(
-            children: [
-              IconContainer(
-                icon: Icons.backup_rounded,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: AppConstants.spacing16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.backupManager,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      context.l10n.backupTitle,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAboutTile(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          showDialog(
-            context: context,
-            builder: (context) => const CustomAboutDialog(),
-          );
-        },
-        child: Padding(
-          padding: AppConstants.paddingNormal,
-          child: Row(
-            children: [
-              IconContainer(
-                icon: Icons.info_rounded,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: AppConstants.spacing16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.about,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      'PerfMTK Manager',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _getThemeModeText(BuildContext context, ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.system:
-        return context.l10n.themeSystem;
-      case ThemeMode.light:
-        return context.l10n.themeLight;
-      case ThemeMode.dark:
-        return context.l10n.themeDark;
-    }
-  }
-
-  String _getLanguageText(BuildContext context, Locale locale) {
-    switch (locale.languageCode) {
-      case 'es':
-        return 'Español';
-      case 'en':
-      default:
-        return 'English';
-    }
-  }
-
-  void _showThemeDialog(
-      BuildContext context, WidgetRef ref, ThemeMode currentMode) {
-    HapticFeedback.mediumImpact();
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => ThemeSelectionSheet(
-        currentMode: currentMode,
-        onThemeSelected: (mode) {
-          ref.read(themeModeProvider.notifier).setThemeMode(mode);
-          Navigator.of(context).pop();
-        },
-      ),
-    );
-  }
-
-  void _showLanguageDialog(BuildContext context) {
-    HapticFeedback.mediumImpact();
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => LanguageSelectionSheet(
-        currentLanguage: ref.read(localeProvider).languageCode,
-        onLanguageSelected: (languageCode) {
-          ref.read(localeProvider.notifier).setLanguage(languageCode);
-          Navigator.of(context).pop();
-        },
       ),
     );
   }

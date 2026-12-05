@@ -1,175 +1,83 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/core/design/design.dart';
+import 'package:manager/l10n/l10n.dart';
 
-class ThermalSwitch extends StatefulWidget {
+class ThermalSwitch extends StatelessWidget {
   final bool isEnabled;
   final bool isChanging;
   final ValueChanged<bool> onChanged;
+  final bool embedded;
 
   const ThermalSwitch({
     super.key,
     required this.isEnabled,
     this.isChanging = false,
     required this.onChanged,
+    this.embedded = false,
   });
-
-  @override
-  State<ThermalSwitch> createState() => _ThermalSwitchState();
-}
-
-class _ThermalSwitchState extends State<ThermalSwitch>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: AppConstants.animationNormal,
-      value: widget.isEnabled ? 1.0 : 0.0,
-    );
-    _t = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
-  }
-
-  @override
-  void didUpdateWidget(ThermalSwitch old) {
-    super.didUpdateWidget(old);
-    if (widget.isEnabled != old.isEnabled) {
-      widget.isEnabled ? _ctrl.forward() : _ctrl.reverse();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
+    final activeColor = isEnabled ? pc.live : pc.warm;
 
-    final activeColor = widget.isEnabled
-        ? AppPalette.neonGreen // Green (Protection active)
-        : AppPalette.vividOrange; // Amber (Throttling bypassed)
-
-    return AnimatedBuilder(
-      animation: _t,
-      builder: (context, _) {
-        return Container(
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHigh.withValues(alpha: 0.60),
-            borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
-            border: Border.all(
-              color: widget.isEnabled
-                  ? activeColor.withValues(alpha: 0.35)
-                  : AppPalette.vividOrange.withValues(alpha: 0.35),
-              width: 1.0,
+    final content = Padding(
+      padding: const EdgeInsets.all(AppConstants.spacing14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.l10n.thermalControl,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isEnabled
+                      ? context.l10n.thermalOemActive
+                      : context.l10n.thermalThrottlingDisabled,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: activeColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isEnabled
+                      ? context.l10n.thermalOemActiveDesc
+                      : context.l10n.thermalThrottlingDisabledDesc,
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                ),
+              ],
             ),
           ),
-          padding: const EdgeInsets.all(AppConstants.spacing20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Header Row ───────────────────────────────────────────
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppConstants.spacing12),
-                    decoration: BoxDecoration(
-                      color: activeColor.withValues(alpha: isDark ? 0.16 : 0.10),
-                      borderRadius:
-                          BorderRadius.circular(AppConstants.radiusLarge),
-                      border: Border.all(
-                        color: activeColor.withValues(alpha: isDark ? 0.35 : 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: widget.isChanging
-                        ? SizedBox(
-                            width: AppConstants.iconSizeLarge,
-                            height: AppConstants.iconSizeLarge,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation(activeColor),
-                            ),
-                          )
-                        : AnimatedSwitcher(
-                            duration: AppConstants.animationFast,
-                            child: Icon(
-                              widget.isEnabled
-                                  ? Icons.security_rounded
-                                  : Icons.flash_on_rounded,
-                              key: ValueKey(widget.isEnabled),
-                              color: activeColor,
-                              size: AppConstants.iconSizeLarge,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: AppConstants.spacing16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.l10n.thermalControl,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: AppConstants.spacing4),
-                        AnimatedSwitcher(
-                          duration: AppConstants.animationFast,
-                          child: Text(
-                            widget.isEnabled
-                                ? context.l10n.thermalOemActive
-                                : context.l10n.thermalThrottlingDisabled,
-                            key: ValueKey(widget.isEnabled),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: activeColor,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppConstants.spacing8),
-                  Switch(
-                    value: widget.isEnabled,
-                    activeThumbColor: activeColor,
-                    onChanged: widget.isChanging
-                        ? null
-                        : (val) {
-                            HapticFeedback.mediumImpact();
-                            widget.onChanged(val);
-                          },
-                  ),
-                ],
+          const SizedBox(width: AppConstants.spacing10),
+          if (isChanging)
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation(activeColor),
               ),
-
-              // ── Description ───────────────────────────────────────────
-              const SizedBox(height: AppConstants.spacing12),
-              Text(
-                widget.isEnabled
-                    ? context.l10n.thermalOemActiveDesc
-                    : context.l10n.thermalThrottlingDisabledDesc,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                  height: 1.35,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+            )
+          else
+            CockpitSwitch(
+              value: isEnabled,
+              activeColor: activeColor,
+              semanticLabel: context.l10n.thermalControl,
+              onChanged: onChanged,
+            ),
+        ],
+      ),
     );
+
+    if (embedded) return content;
+    return MachinedPanel(radius: 20, child: content);
   }
 }

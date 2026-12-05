@@ -64,7 +64,6 @@ class FreqSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     if (availableFreqs.isEmpty) return const SizedBox.shrink();
 
@@ -90,6 +89,7 @@ class FreqSlider extends StatelessWidget {
     final minLabel = formatFreq(ascending.first, isKHz: isKHz);
     final maxLabel = formatFreq(ascending.last, isKHz: isKHz);
     final currentLabel = formatFreq(ascending[currentIdx], isKHz: isKHz);
+    final pc = context.perfColors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,55 +102,29 @@ class FreqSlider extends StatelessWidget {
               label,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: cs.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: isDark ? 0.16 : 0.10),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: color.withValues(alpha: isDark ? 0.45 : 0.55),
-                  width: 1.0,
-                ),
-                boxShadow: isDark
-                    ? [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.15),
-                          blurRadius: 6,
-                          spreadRadius: 0.5,
-                        ),
-                      ]
-                    : null,
-              ),
-              child: AnimatedSwitcher(
-                duration: AppConstants.animationFast,
-                child: Text(
-                  currentLabel,
-                  key: ValueKey(currentLabel),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
+            CockpitChip(
+              label: currentLabel,
+              backgroundColor: color.withValues(alpha: 0.12),
+              borderColor: color.withValues(alpha: 0.40),
+              foregroundColor: color,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              radius: 7,
+              fontSize: 11,
             ),
           ],
         ),
         const SizedBox(height: AppConstants.spacing4),
 
-        // Slider
+        // Slider (inherits HwFaderThumbShape from ThemeData.sliderTheme)
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: color,
-            inactiveTrackColor: color.withValues(alpha: 0.16),
+            inactiveTrackColor: pc.track,
             thumbColor: color,
-            overlayColor: color.withValues(alpha: 0.20),
-            trackHeight: 4.0,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7.5),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+            overlayColor: color.withValues(alpha: 0.16),
           ),
           child: Slider(
             value: currentIdx.toDouble(),
@@ -167,7 +141,7 @@ class FreqSlider extends StatelessWidget {
           ),
         ),
 
-        // Min / Max range labels
+        // Min / Max ruler tick labels
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppConstants.spacing6,
@@ -176,14 +150,20 @@ class FreqSlider extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                minLabel,
-                style: theme.textTheme.labelSmall?.copyWith(
+                '| $minLabel',
+                style: CockpitMono.style(
+                  context,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
                   color: cs.onSurfaceVariant,
                 ),
               ),
               Text(
-                maxLabel,
-                style: theme.textTheme.labelSmall?.copyWith(
+                '| $maxLabel',
+                style: CockpitMono.style(
+                  context,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
                   color: cs.onSurfaceVariant,
                 ),
               ),

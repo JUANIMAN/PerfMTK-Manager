@@ -61,47 +61,35 @@ class _SectionCardState extends State<SectionCard>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? cs.surfaceContainerHigh.withValues(alpha: 0.55)
-            : cs.surfaceContainer.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
-        border: Border.all(
-          color: widget.color.withValues(alpha: isDark ? 0.30 : 0.25),
-          width: 1.0,
-        ),
-      ),
+    return MachinedPanel(
+      radius: AppConstants.radiusLarge,
       child: Column(
         children: [
           // ── Header ────────────────────────────────────────────────────────
           InkWell(
             onTap: _toggle,
-            borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
+            borderRadius: BorderRadius.circular(AppConstants.radiusLarge),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppConstants.spacing16,
-                vertical: AppConstants.spacing14,
+                horizontal: AppConstants.spacing14,
+                vertical: AppConstants.spacing12,
               ),
               child: Row(
                 children: [
-                  // Coloured icon badge
                   Container(
-                    padding: const EdgeInsets.all(AppConstants.spacing10),
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: isDark ? 0.15 : 0.12),
-                      borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-                      border: Border.all(
-                        color: widget.color.withValues(alpha: isDark ? 0.25 : 0.20),
-                        width: 0.8,
-                      ),
+                      color: widget.color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: pc.border, width: 1.0),
                     ),
                     child: Icon(
                       widget.icon,
                       color: widget.color,
-                      size: AppConstants.iconSizeMedium,
+                      size: 18,
                     ),
                   ),
                   const SizedBox(width: AppConstants.spacing12),
@@ -109,13 +97,11 @@ class _SectionCardState extends State<SectionCard>
                     child: Text(
                       widget.title,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         color: cs.onSurface,
-                        letterSpacing: 0.2,
                       ),
                     ),
                   ),
-                  // Animated chevron
                   RotationTransition(
                     turns: _iconTurn,
                     child: Icon(
@@ -138,19 +124,13 @@ class _SectionCardState extends State<SectionCard>
                     opacity: _fade,
                     child: Column(
                       children: [
-                        Divider(
-                          height: 1,
-                          indent: AppConstants.spacing16,
-                          endIndent: AppConstants.spacing16,
-                          color:
-                              widget.color.withValues(alpha: 0.2),
-                        ),
+                        Divider(height: 1, color: pc.border),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(
-                            AppConstants.spacing16,
+                            AppConstants.spacing14,
                             AppConstants.spacing12,
-                            AppConstants.spacing16,
-                            AppConstants.spacing16,
+                            AppConstants.spacing14,
+                            AppConstants.spacing14,
                           ),
                           child: widget.child,
                         ),

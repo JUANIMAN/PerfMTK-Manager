@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 
+/// V3 machined selection tile used in theme, language, and screen-off pickers.
 class SelectionTile extends StatelessWidget {
   final IconData? icon;
   final String? iconText;
@@ -24,97 +26,67 @@ class SelectionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final colorScheme = theme.colorScheme;
-    final accentColor = iconColor ?? colorScheme.primary;
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+    final accent = iconColor ?? pc.accent;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppConstants.spacing16,
-        vertical: 4.5,
-      ),
+      padding: const EdgeInsets.only(bottom: AppConstants.spacing8),
       child: Material(
-        color: Colors.transparent,
+        color: isSelected ? accent.withValues(alpha: 0.10) : pc.inset,
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          splashColor: accentColor.withValues(alpha: 0.12),
-          highlightColor: accentColor.withValues(alpha: 0.06),
-          child: AnimatedContainer(
-            duration: AppConstants.animationFast,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.spacing16,
-              vertical: AppConstants.spacing12,
-            ),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(AppConstants.spacing12),
             decoration: BoxDecoration(
-              color: isSelected
-                  ? accentColor.withValues(alpha: isDark ? 0.14 : 0.08)
-                  : (isDark
-                      ? colorScheme.surfaceContainerHigh.withValues(alpha: 0.35)
-                      : colorScheme.surfaceContainer.withValues(alpha: 0.45)),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: isSelected
-                    ? accentColor.withValues(alpha: isDark ? 0.55 : 0.45)
-                    : (isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.06)),
-                width: isSelected ? 1.2 : 1.0,
+                color: isSelected ? accent : pc.border,
+                width: isSelected ? 1.4 : 1.0,
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: accentColor.withValues(alpha: isDark ? 0.15 : 0.10),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
             ),
             child: Row(
               children: [
-                // Icon or text (emoji)
                 if (icon != null || iconText != null) ...[
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: isSelected ? 0.20 : 0.10),
-                      borderRadius: BorderRadius.circular(12),
+                      color: (isSelected ? accent : cs.onSurfaceVariant)
+                          .withValues(alpha: isSelected ? 0.16 : 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: pc.border, width: 1.0),
                     ),
                     child: Center(
                       child: icon != null
                           ? Icon(
                               icon,
-                              color: isSelected
-                                  ? accentColor
-                                  : (isDark
-                                      ? colorScheme.onSurfaceVariant
-                                      : colorScheme.onSurface.withValues(alpha: 0.75)),
-                              size: 22,
+                              size: 19,
+                              color: isSelected ? accent : cs.onSurfaceVariant,
                             )
                           : Text(
                               iconText!,
-                              style: const TextStyle(fontSize: 20),
+                              style: const TextStyle(fontSize: 18),
                             ),
                     ),
                   ),
-                  const SizedBox(width: AppConstants.spacing14),
+                  const SizedBox(width: AppConstants.spacing12),
                 ],
-
-                // Title and subtitle
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         title,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          color: isSelected
-                              ? accentColor
-                              : colorScheme.onSurface,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                          fontWeight:
+                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: isSelected ? accent : cs.onSurface,
                         ),
                       ),
                       if (subtitle != null) ...[
@@ -122,9 +94,7 @@ class SelectionTile extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: isDark ? 0.75 : 0.85,
-                            ),
+                            color: cs.onSurfaceVariant,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -133,49 +103,30 @@ class SelectionTile extends StatelessWidget {
                     ],
                   ),
                 ),
-
-                const SizedBox(width: AppConstants.spacing12),
-
-                // Checkmark capsule / radio
-                AnimatedSwitcher(
-                  duration: AppConstants.animationFast,
-                  child: isSelected
-                      ? Container(
-                          key: const ValueKey('checked'),
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: accentColor,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: accentColor.withValues(alpha: 0.35),
-                                blurRadius: 6,
-                                spreadRadius: 0.5,
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.check_rounded,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Container(
-                          key: const ValueKey('unchecked'),
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isDark
-                                  ? colorScheme.outlineVariant.withValues(alpha: 0.5)
-                                  : colorScheme.outline.withValues(alpha: 0.4),
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                ),
+                const SizedBox(width: AppConstants.spacing10),
+                if (isSelected)
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                  )
+                else
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: pc.border, width: 1.3),
+                    ),
+                  ),
               ],
             ),
           ),

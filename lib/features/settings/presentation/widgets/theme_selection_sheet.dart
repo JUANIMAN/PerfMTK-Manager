@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/settings/presentation/widgets/custom_selection_tile.dart';
+import 'package:manager/l10n/l10n.dart';
 
 class ThemeSelectionSheet extends StatelessWidget {
   final ThemeMode currentMode;
-  final Function(ThemeMode) onThemeSelected;
+  final ValueChanged<ThemeMode> onThemeSelected;
 
   const ThemeSelectionSheet({
     super.key,
@@ -16,81 +15,88 @@ class ThemeSelectionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themes = [
-      (
-      mode: ThemeMode.system,
-      icon: Icons.brightness_auto_rounded,
-      title: context.l10n.themeSystem,
-      subtitle: context.l10n.themeSystemDesc,
-      ),
-      (
-      mode: ThemeMode.light,
-      icon: Icons.light_mode_rounded,
-      title: context.l10n.themeLight,
-      subtitle: context.l10n.themeLightDesc,
-      ),
-      (
-      mode: ThemeMode.dark,
-      icon: Icons.dark_mode_rounded,
-      title: context.l10n.themeDark,
-      subtitle: context.l10n.themeDarkDesc,
-      ),
-    ];
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppConstants.radiusXLarge),
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppConstants.spacing20,
+          0,
+          AppConstants.spacing20,
+          AppConstants.spacing20,
         ),
-      ),
-      child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: AppConstants.spacing12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).dividerColor,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: AppConstants.spacing20),
-            Padding(
-              padding: AppConstants.paddingHorizontal,
-              child: Row(
-                children: [
-                  Icon(
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: pc.accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: pc.border, width: 1.0),
+                  ),
+                  child: Icon(
                     Icons.palette_outlined,
-                    color: Theme.of(context).colorScheme.primary,
+                    size: 18,
+                    color: pc.accent,
                   ),
-                  const SizedBox(width: AppConstants.spacing12),
-                  Text(
-                    context.l10n.selectTheme,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                ),
+                const SizedBox(width: AppConstants.spacing12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.selectTheme,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        context.l10n.themeMode,
+                        style: CockpitMono.style(
+                          context,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppConstants.spacing20),
-            ...themes.map((theme) {
-              final isSelected = currentMode == theme.mode;
-              return SelectionTile(
-                icon: theme.icon,
-                title: theme.title,
-                subtitle: theme.subtitle,
-                isSelected: isSelected,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  onThemeSelected(theme.mode);
-                },
-              );
-            }),
-            const SizedBox(height: AppConstants.spacing20),
+            const SizedBox(height: AppConstants.spacing16),
+            SelectionTile(
+              title: context.l10n.themeSystem,
+              subtitle: context.l10n.themeSystemDesc,
+              icon: Icons.brightness_auto_rounded,
+              iconColor: pc.accent,
+              isSelected: currentMode == ThemeMode.system,
+              onTap: () => onThemeSelected(ThemeMode.system),
+            ),
+            SelectionTile(
+              title: context.l10n.themeLight,
+              subtitle: context.l10n.themeLightDesc,
+              icon: Icons.light_mode_rounded,
+              iconColor: pc.warm,
+              isSelected: currentMode == ThemeMode.light,
+              onTap: () => onThemeSelected(ThemeMode.light),
+            ),
+            SelectionTile(
+              title: context.l10n.themeDark,
+              subtitle: context.l10n.themeDarkDesc,
+              icon: Icons.dark_mode_rounded,
+              iconColor: pc.powersavePlus,
+              isSelected: currentMode == ThemeMode.dark,
+              onTap: () => onThemeSelected(ThemeMode.dark),
+            ),
           ],
         ),
       ),

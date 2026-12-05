@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:manager/core/providers/app_services_providers.dart';
 import 'package:manager/core/design/design.dart';
+import 'package:manager/core/providers/app_services_providers.dart';
 import 'package:manager/features/app_profiles/data/app_profile.dart';
-import 'package:manager/features/system/data/models/profile.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/app_profiles/presentation/app_profile_provider.dart';
-import 'package:manager/features/perf_config/presentation/perf_config_provider.dart';
-import 'package:manager/features/app_profiles/presentation/widgets/app_profile_item.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/app_filter_chips_bar.dart';
+import 'package:manager/features/app_profiles/presentation/widgets/app_profile_item.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/app_search_bar.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/daemon_settings_card.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/screen_off_profile_sheet.dart';
+import 'package:manager/features/perf_config/presentation/perf_config_provider.dart';
 import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
+import 'package:manager/features/system/data/models/profile.dart';
+import 'package:manager/l10n/l10n.dart';
 
-/// Screen for managing per-application performance profiles and daemon behavior.
+/// V3 Override Matrix screen for managing per-application performance profiles and daemon tuning.
 class AppProfilesScreen extends ConsumerStatefulWidget {
   const AppProfilesScreen({super.key});
 
@@ -31,7 +30,6 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
 
   String _searchQuery = '';
   AppFilterType _selectedFilter = AppFilterType.all;
-  bool _daemonSettingsExpanded = false;
 
   List<AppProfile>? _lastRawProfiles;
   String? _lastSearchQuery;
@@ -67,6 +65,12 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
       result = result.where((app) => app.isConfigured).toList();
     } else if (_selectedFilter == AppFilterType.notConfigured) {
       result = result.where((app) => !app.isConfigured).toList();
+    } else {
+      result = List<AppProfile>.from(result)
+        ..sort((a, b) {
+          if (a.isConfigured == b.isConfigured) return 0;
+          return a.isConfigured ? -1 : 1;
+        });
     }
 
     _cachedFilteredApps = result;
@@ -109,14 +113,11 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
     return Scaffold(
       body: Column(
         children: [
-          // ── Fixed top section (header + search + filters) ─────────────────
           appProfileAsync.when(
             data: (state) => _buildFixedTop(state),
             loading: () => _buildFixedTop(null),
             error: (_, _) => _buildFixedTop(null),
           ),
-
-          // ── Scrollable app list ───────────────────────────────────────────
           Expanded(
             child: appProfileAsync.when(
               data: (state) => _buildAppList(state),
@@ -147,7 +148,7 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
     final isConfigured = state?.configExists ?? false;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final pc = context.perfColors;
 
     return Container(
       color: theme.scaffoldBackgroundColor,
@@ -155,13 +156,12 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── Title & daemon settings expand toggle ───────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppConstants.spacing16,
-              AppConstants.spacing8,
+              AppConstants.spacing4,
               AppConstants.spacing16,
-              AppConstants.spacing6,
+              AppConstants.spacing4,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -176,67 +176,43 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (isConfigured)
+                if (isConfigured && state != null)
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: Material(
-                      color: _daemonSettingsExpanded
-                          ? cs.primary.withValues(alpha: 0.16)
-                          : (isDark
-                              ? cs.surfaceContainerHigh.withValues(alpha: 0.40)
-                              : cs.surfaceContainerHighest.withValues(alpha: 0.50)),
-                      borderRadius: BorderRadius.circular(12),
+                      color: pc.panel,
+                      borderRadius: BorderRadius.circular(9),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(9),
                         onTap: () {
-                          setState(() {
-                            _daemonSettingsExpanded = !_daemonSettingsExpanded;
-                          });
                           HapticFeedback.lightImpact();
+                          _showDaemonSettingsSheet(state);
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _daemonSettingsExpanded
-                                  ? cs.primary.withValues(alpha: 0.50)
-                                  : cs.outlineVariant.withValues(alpha: 0.25),
-                              width: 1.0,
-                            ),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: pc.border, width: 1.0),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.tune_rounded,
-                                size: 14,
-                                color: _daemonSettingsExpanded
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
+                                size: 13.5,
+                                color: pc.accent,
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                'Daemon',
-                                style: TextStyle(
-                                  fontSize: 11.5,
+                                context.l10n.daemonSettings,
+                                style: CockpitMono.style(
+                                  context,
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
-                                  color: _daemonSettingsExpanded
-                                      ? cs.primary
-                                      : cs.onSurfaceVariant,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                              const SizedBox(width: 3),
-                              AnimatedRotation(
-                                turns: _daemonSettingsExpanded ? 0.5 : 0.0,
-                                duration: AppConstants.animationFast,
-                                child: Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 16,
-                                  color: _daemonSettingsExpanded
-                                      ? cs.primary
-                                      : cs.onSurfaceVariant,
+                                  color: cs.onSurface,
                                 ),
                               ),
                             ],
@@ -248,32 +224,10 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
               ],
             ),
           ),
-
-          // ── Daemon settings (collapsible, hidden by default) ───────────────
-          if (state != null)
-            AnimatedSize(
-              duration: AppConstants.animationNormal,
-              curve: Curves.easeOutCubic,
-              child: _daemonSettingsExpanded
-                  ? DaemonSettingsCard(
-                      state: state,
-                      onPickScreenOffProfile: () {
-                        ScreenOffProfileSheet.show(
-                          context,
-                          currentProfile: state.screenOffProfile,
-                          onProfileSelected: _setScreenOffProfile,
-                        );
-                      },
-                      onCommitDebounce: _commitDebounce,
-                    )
-                  : const SizedBox.shrink(),
-            ),
-
-          // ── Search bar ─────────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppConstants.spacing16,
-              AppConstants.spacing8,
+              AppConstants.spacing6,
               AppConstants.spacing16,
               AppConstants.spacing8,
             ),
@@ -284,9 +238,7 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
               onClear: () => setState(() => _searchQuery = ''),
             ),
           ),
-
-          // ── Filter chips ───────────────────────────────────────────────────
-          if (state != null) ...[
+          if (state != null)
             Builder(
               builder: (context) {
                 _updateFilterCache(state.appProfiles);
@@ -307,10 +259,55 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
                 );
               },
             ),
-          ],
-
-          Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.18)),
+          Divider(height: 1, color: pc.border),
         ],
+      ),
+    );
+  }
+
+  void _showDaemonSettingsSheet(AppProfileState initialState) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => Consumer(
+        builder: (context, sheetRef, _) {
+          final current =
+              sheetRef.watch(appProfileProvider).value ?? initialState;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppConstants.spacing16,
+                0,
+                AppConstants.spacing16,
+                AppConstants.spacing24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.daemonSettings,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: AppConstants.spacing14),
+                  DaemonSettingsCard(
+                    state: current,
+                    onPickScreenOffProfile: () {
+                      ScreenOffProfileSheet.show(
+                        context,
+                        currentProfile: current.screenOffProfile,
+                        onProfileSelected: _setScreenOffProfile,
+                      );
+                    },
+                    onCommitDebounce: _commitDebounce,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -342,7 +339,6 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
           AppConstants.spacing16,
           AppConstants.spacing80 + AppConstants.spacing16,
         ),
-        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
         itemCount: filteredApps.length,
         itemBuilder: (context, index) {
           final appProfile = filteredApps[index];
@@ -353,6 +349,8 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
             currentDirectives: appProfile.directives,
             isSystemApp: appProfile.appInfo.isSystemApp,
             hasHardwareBypass: hasHardwareBypass,
+            isFirst: index == 0,
+            isLast: index == filteredApps.length - 1,
             onProfileSelected: (profile, directives) => _setAppProfile(
               appProfile.appInfo.packageName,
               appProfile.appInfo.name,
@@ -366,16 +364,14 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
   }
 
   Widget _buildEmptyState() {
+    final pc = context.perfColors;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
+          RecessedInset(
+            radius: 20,
             padding: const EdgeInsets.all(AppConstants.spacing20),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainer,
-              shape: BoxShape.circle,
-            ),
             child: Icon(
               _searchQuery.isNotEmpty
                   ? Icons.search_off_rounded
@@ -389,7 +385,12 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
             _searchQuery.isNotEmpty
                 ? context.l10n.noSearchResults
                 : context.l10n.noAppsFound,
-            style: Theme.of(context).textTheme.titleMedium,
+            style: CockpitMono.style(
+              context,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: pc.navIdle,
+            ),
           ),
         ],
       ),

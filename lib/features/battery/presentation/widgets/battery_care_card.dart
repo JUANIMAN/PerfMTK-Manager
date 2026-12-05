@@ -11,6 +11,7 @@ class BatteryCareCard extends StatefulWidget {
   final bool isChanging;
   final ValueChanged<bool> onToggle;
   final ValueChanged<int> onLimitChanged;
+  final bool embedded;
 
   const BatteryCareCard({
     super.key,
@@ -21,257 +22,191 @@ class BatteryCareCard extends StatefulWidget {
     this.isChanging = false,
     required this.onToggle,
     required this.onLimitChanged,
+    this.embedded = false,
   });
 
   @override
   State<BatteryCareCard> createState() => _BatteryCareCardState();
 }
 
-class _BatteryCareCardState extends State<BatteryCareCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _expandAnim;
-
+class _BatteryCareCardState extends State<BatteryCareCard> {
   static const List<int> _presetLimits = [75, 80, 85, 90];
+  late int _draftLimitPct;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: AppConstants.animationNormal,
-      value: widget.isEnabled ? 1.0 : 0.0,
-    );
-    _expandAnim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
+    _draftLimitPct = widget.limitPct;
   }
 
   @override
   void didUpdateWidget(covariant BatteryCareCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isEnabled != oldWidget.isEnabled) {
-      if (widget.isEnabled) {
-        _ctrl.forward();
-      } else {
-        _ctrl.reverse();
-      }
+    if (widget.limitPct != oldWidget.limitPct) {
+      _draftLimitPct = widget.limitPct;
     }
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final pc = context.perfColors;
 
     final primaryColor = widget.isEnabled
-        ? (widget.isSuspended ? AppPalette.neonGreen : AppPalette.skyAccent)
+        ? (widget.isSuspended ? pc.live : pc.accent)
         : cs.onSurfaceVariant;
 
-    return AnimatedBuilder(
-      animation: _expandAnim,
-      builder: (context, child) {
-        return Container(
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHigh.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
-            border: Border.all(
-              color: widget.isEnabled
-                  ? primaryColor.withValues(alpha: 0.35)
-                  : cs.outlineVariant.withValues(alpha: 0.25),
-              width: 1,
-            ),
-          ),
-          padding: const EdgeInsets.all(AppConstants.spacing20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final content = Padding(
+      padding: const EdgeInsets.all(AppConstants.spacing14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              // ── Header Row ───────────────────────────────────────────────
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppConstants.spacing12),
-                    decoration: BoxDecoration(
-                      color: primaryColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(AppConstants.radiusLarge),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.batteryCareTitle,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    child: Icon(
-                      widget.isSuspended
-                          ? Icons.shield_rounded
-                          : Icons.health_and_safety_rounded,
-                      color: primaryColor,
-                      size: AppConstants.iconSizeLarge,
+                    const SizedBox(height: 2),
+                    Text(
+                      _getStatusSubtitle(context),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color:
+                            widget.isSuspended ? pc.live : cs.onSurfaceVariant,
+                        fontWeight: widget.isSuspended
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppConstants.spacing16),
-                  Expanded(
+                    const SizedBox(height: 2),
+                    Text(
+                      context.l10n.batteryCareDesc,
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppConstants.spacing10),
+              if (widget.isChanging)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                CockpitSwitch(
+                  value: widget.isEnabled,
+                  activeColor: primaryColor,
+                  semanticLabel: context.l10n.batteryCareTitle,
+                  onChanged: widget.onToggle,
+                ),
+            ],
+          ),
+
+          AnimatedSize(
+            duration: AppConstants.animationNormal,
+            curve: Curves.easeOutCubic,
+            child: widget.isEnabled
+                ? Padding(
+                    padding: const EdgeInsets.only(top: AppConstants.spacing12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          context.l10n.batteryCareTitle,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  activeTrackColor: primaryColor,
+                                  thumbColor: primaryColor,
+                                  inactiveTrackColor: pc.track,
+                                ),
+                                child: Slider(
+                                  value: _draftLimitPct
+                                      .toDouble()
+                                      .clamp(70.0, 95.0),
+                                  min: 70.0,
+                                  max: 95.0,
+                                  divisions: 25,
+                                  onChanged: !widget.isChanging
+                                      ? (v) => setState(
+                                            () => _draftLimitPct = v.round(),
+                                          )
+                                      : null,
+                                  onChangeEnd: !widget.isChanging
+                                      ? (v) {
+                                          HapticFeedback.selectionClick();
+                                          final rounded = v.round();
+                                          setState(
+                                            () => _draftLimitPct = rounded,
+                                          );
+                                          widget.onLimitChanged(rounded);
+                                        }
+                                      : null,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppConstants.spacing8),
+                            SizedBox(
+                              width: 42,
+                              child: Text(
+                                '$_draftLimitPct%',
+                                textAlign: TextAlign.right,
+                                style: CockpitMono.style(
+                                  context,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: primaryColor,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: AppConstants.spacing4),
-                        Text(
-                          _getStatusSubtitle(context),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: widget.isSuspended
-                                ? AppPalette.neonGreen
-                                : cs.onSurfaceVariant,
-                            fontWeight: widget.isSuspended
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                          ),
+                        const SizedBox(height: AppConstants.spacing6),
+                        Row(
+                          children: [
+                            for (var i = 0; i < _presetLimits.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 6),
+                              Expanded(
+                                child: _CarePresetButton(
+                                  label: '${_presetLimits[i]}%',
+                                  selected: _draftLimitPct == _presetLimits[i],
+                                  accent: primaryColor,
+                                  onTap: !widget.isChanging
+                                      ? () {
+                                          HapticFeedback.selectionClick();
+                                          setState(
+                                            () => _draftLimitPct =
+                                                _presetLimits[i],
+                                          );
+                                          widget.onLimitChanged(
+                                            _presetLimits[i],
+                                          );
+                                        }
+                                      : null,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: AppConstants.spacing8),
-                  if (widget.isChanging)
-                    const Padding(
-                      padding: EdgeInsets.all(8.0),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  else
-                    Switch(
-                      value: widget.isEnabled,
-                      activeThumbColor: primaryColor,
-                      onChanged: (val) {
-                        HapticFeedback.mediumImpact();
-                        widget.onToggle(val);
-                      },
-                    ),
-                ],
-              ),
-
-              // ── Description ───────────────────────────────────────────────
-              const SizedBox(height: AppConstants.spacing12),
-              Text(
-                context.l10n.batteryCareDesc,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-
-              // ── Expandable Slider & Preset Chips ──────────────────────────
-              ClipRect(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: _expandAnim.value,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: AppConstants.spacing20),
-                      const Divider(height: 1),
-                      const SizedBox(height: AppConstants.spacing16),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            context.l10n.batteryCareLimit,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: primaryColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${widget.limitPct}%',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: primaryColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppConstants.spacing8),
-
-                      // Slider
-                      SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: primaryColor,
-                          thumbColor: primaryColor,
-                          overlayColor: primaryColor.withValues(alpha: 0.2),
-                          trackHeight: 4,
-                        ),
-                        child: Slider(
-                          value: widget.limitPct.toDouble().clamp(70.0, 95.0),
-                          min: 70.0,
-                          max: 95.0,
-                          divisions: 25,
-                          onChanged: widget.isEnabled && !widget.isChanging
-                              ? (v) {
-                                  widget.onLimitChanged(v.round());
-                                }
-                              : null,
-                          onChangeEnd: (v) {
-                            HapticFeedback.selectionClick();
-                          },
-                        ),
-                      ),
-
-                      // Preset chips
-                      Wrap(
-                        spacing: AppConstants.spacing8,
-                        children: _presetLimits.map((preset) {
-                          final isSelected = widget.limitPct == preset;
-                          return ChoiceChip(
-                            label: Text(
-                              preset == 80
-                                  ? '$preset% ★'
-                                  : '$preset%',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: isSelected
-                                    ? cs.onPrimary
-                                    : cs.onSurface,
-                              ),
-                            ),
-                            selected: isSelected,
-                            selectedColor: primaryColor,
-                            backgroundColor: cs.surfaceContainerHighest,
-                            onSelected: widget.isEnabled && !widget.isChanging
-                                ? (_) {
-                                    HapticFeedback.selectionClick();
-                                    widget.onLimitChanged(preset);
-                                  }
-                                : null,
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+                  )
+                : const SizedBox.shrink(),
           ),
-        );
-      },
+        ],
+      ),
     );
+
+    if (widget.embedded) return content;
+    return MachinedPanel(radius: 20, child: content);
   }
 
   String _getStatusSubtitle(BuildContext context) {
@@ -285,5 +220,50 @@ class _BatteryCareCardState extends State<BatteryCareCard>
       return '${context.l10n.batteryCareSuspended}$capStr';
     }
     return '${context.l10n.batteryCareLimit}: ${widget.limitPct}%';
+  }
+}
+
+class _CarePresetButton extends StatelessWidget {
+  const _CarePresetButton({
+    required this.label,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppConstants.animationFast,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? accent : pc.inset,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? accent : pc.border,
+            width: 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: CockpitMono.style(
+            context,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : cs.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
   }
 }

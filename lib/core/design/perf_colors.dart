@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:manager/core/design/app_palette.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 
-/// Semantic, theme-aware colors for PerfMTK widgets.
-///
-/// Resolve once with `context.perfColors` instead of branching on
-/// `Brightness.dark` at every call site.
+/// Semantic, theme-aware hardware instrumentation tokens for PerfMTK V3
+/// ("OLED Machined" dark & "Ceramic Braun" light).
 @immutable
 class PerfColors extends ThemeExtension<PerfColors> {
   const PerfColors({
@@ -17,6 +14,14 @@ class PerfColors extends ThemeExtension<PerfColors> {
     required this.clusterLittle,
     required this.clusterMid,
     required this.clusterPrime,
+    required this.canvas,
+    required this.panel,
+    required this.inset,
+    required this.border,
+    required this.track,
+    required this.chip,
+    required this.specularLip,
+    required this.dotMatrix,
     required this.glassFill,
     required this.glassBorder,
     required this.navIdle,
@@ -31,26 +36,27 @@ class PerfColors extends ThemeExtension<PerfColors> {
     required this.powersavePlusEnd,
   });
 
-  /// Selected / informational blue.
   final Color accent;
-
-  /// Healthy telemetry (temps OK, live indicators).
   final Color live;
-
-  /// Warning tone (warm temps, bypass active).
   final Color warm;
-
-  /// Critical tone (hot temps).
   final Color hot;
-
-  /// Foreground-engine badge.
   final Color engine;
 
   final Color clusterLittle;
   final Color clusterMid;
   final Color clusterPrime;
 
-  /// Frosted floating bar (navigation, FAB) fill and border.
+  // V3 Machined Surfaces & Instrumentation
+  final Color canvas;
+  final Color panel;
+  final Color inset;
+  final Color border;
+  final Color track;
+  final Color chip;
+  final Color specularLip;
+  final Color dotMatrix;
+
+  /// Floating navigation dock fill & border.
   final Color glassFill;
   final Color glassBorder;
 
@@ -63,69 +69,89 @@ class PerfColors extends ThemeExtension<PerfColors> {
   final Color powersavePlus;
   final Color noProfile;
 
-  /// Gradient end tones (the start of each gradient is the profile color).
   final Color performanceEnd;
   final Color balancedEnd;
   final Color powersaveEnd;
   final Color powersavePlusEnd;
 
+  /// V3 "OLED Machined" (Dark Mode)
   static const PerfColors dark = PerfColors(
-    accent: AppPalette.sky400,
-    live: AppPalette.emerald500,
-    warm: AppPalette.amber500,
-    hot: AppPalette.red500,
-    engine: AppPalette.neonGreen,
-    clusterLittle: AppPalette.sky400,
-    clusterMid: AppPalette.blue400,
-    clusterPrime: AppPalette.indigo400,
-    glassFill: Color(0xA6161618), // ink900 @ 65%
-    glassBorder: Color(0x29FFFFFF), // white @ 16%
-    navIdle: Color(0x99A8AABC), // dark onSurfaceVariant @ 60%
-    performance: Color(0xFFFF6B35),
+    accent: Color(0xFF4A9EFF),
+    live: Color(0xFF22C55E),
+    warm: Color(0xFFF59E0B),
+    hot: Color(0xFFEF4444),
+    engine: Color(0xFF22C55E),
+    clusterLittle: Color(0xFF4A9EFF),
+    clusterMid: Color(0xFF8B5CF6),
+    clusterPrime: Color(0xFFFF5722),
+    canvas: Color(0xFF070709),
+    panel: Color(0xFF111114),
+    inset: Color(0xFF0C0C0F),
+    border: Color(0xFF24242B),
+    track: Color(0xFF1F1F26),
+    chip: Color(0xFF18181E),
+    specularLip: Color(0x11FFFFFF),
+    dotMatrix: Color(0x16FFFFFF),
+    glassFill: Color(0xFF131318),
+    glassBorder: Color(0xFF24242B),
+    navIdle: Color(0xFF8C8C96),
+    performance: Color(0xFFFF5722),
     balanced: Color(0xFF4A9EFF),
-    powersave: Color(0xFF34C77B),
-    powersavePlus: Color(0xFF00B4A6),
-    noProfile: Color(0xFF8E99A4),
-    performanceEnd: Color(0xFFFF3B00),
-    balancedEnd: Color(0xFF1A6FD4),
-    powersaveEnd: Color(0xFF1A9A58),
-    powersavePlusEnd: Color(0xFF007A70),
+    powersave: Color(0xFF22C55E),
+    powersavePlus: Color(0xFF14B8A6),
+    noProfile: Color(0xFF8C8C96),
+    performanceEnd: Color(0xFFD93B0E),
+    balancedEnd: Color(0xFF2563EB),
+    powersaveEnd: Color(0xFF15803D),
+    powersavePlusEnd: Color(0xFF0F766E),
   );
 
+  /// V3 "Ceramic Braun" (Light Mode)
   static const PerfColors light = PerfColors(
-    accent: AppPalette.blue600,
-    live: AppPalette.emerald600,
-    warm: AppPalette.amber600,
-    hot: AppPalette.red600,
-    engine: AppPalette.engineLight,
-    clusterLittle: AppPalette.sky600,
-    clusterMid: AppPalette.blue600,
-    clusterPrime: AppPalette.indigo600,
-    glassFill: Color(0xD9FFFFFF), // white @ 85%
-    glassBorder: Color(0x14000000), // black @ 8%
-    navIdle: Color(0xBF334155), // slate700 @ 75%
-    performance: Color(0xFFEA580C),
+    accent: Color(0xFF2563EB),
+    live: Color(0xFF16A34A),
+    warm: Color(0xFFD97706),
+    hot: Color(0xFFDC2626),
+    engine: Color(0xFF16A34A),
+    clusterLittle: Color(0xFF2563EB),
+    clusterMid: Color(0xFF4F46E5),
+    clusterPrime: Color(0xFFD93B0E),
+    canvas: Color(0xFFF2F2EE),
+    panel: Color(0xFFFFFFFF),
+    inset: Color(0xFFF7F7F4),
+    border: Color(0xFFDFDFD8),
+    track: Color(0xFFE5E5DE),
+    chip: Color(0xFFF0F0EB),
+    specularLip: Color(0xE6FFFFFF),
+    dotMatrix: Color(0x160F0F14),
+    glassFill: Color(0xFFFFFFFF),
+    glassBorder: Color(0xFFDFDFD8),
+    navIdle: Color(0xFF65656F),
+    performance: Color(0xFFD93B0E),
     balanced: Color(0xFF2563EB),
-    powersave: Color(0xFF16A34A),
-    powersavePlus: Color(0xFF0D9488),
-    noProfile: AppPalette.slate500,
-    performanceEnd: Color(0xFFEA580C),
-    balancedEnd: Color(0xFF2563EB),
-    powersaveEnd: Color(0xFF16A34A),
-    powersavePlusEnd: Color(0xFF0D9488),
+    powersave: Color(0xFF15803D),
+    powersavePlus: Color(0xFF0F766E),
+    noProfile: Color(0xFF65656F),
+    performanceEnd: Color(0xFFB92E07),
+    balancedEnd: Color(0xFF1D4ED8),
+    powersaveEnd: Color(0xFF166534),
+    powersavePlusEnd: Color(0xFF115E59),
   );
+
+  /// Calibrates the primary cockpit accent to the active performance profile.
+  PerfColors forProfile(ProfileType? activeProfile) => copyWith(
+        accent: profile(activeProfile ?? ProfileType.balanced),
+      );
 
   /// Accent color of a performance profile (`null` = no profile selected).
   Color profile(ProfileType? type) => switch (type) {
-    ProfileType.performance => performance,
-    ProfileType.balanced => balanced,
-    ProfileType.powersave => powersave,
-    ProfileType.powersavePlus => powersavePlus,
-    null => noProfile,
-  };
+        ProfileType.performance => performance,
+        ProfileType.balanced => balanced,
+        ProfileType.powersave => powersave,
+        ProfileType.powersavePlus => powersavePlus,
+        null => noProfile,
+      };
 
-  /// Two-stop gradient for a profile. Light theme fades the base color;
-  /// dark theme goes to a deeper tone.
   List<Color> profileGradient(ProfileType? type, {required bool isDark}) {
     final base = profile(type);
     if (!isDark) return [base, base.withValues(alpha: 0.85)];
@@ -138,12 +164,12 @@ class PerfColors extends ThemeExtension<PerfColors> {
     };
   }
 
-  /// CPU cluster color by index (little → mid → prime).
+  /// CPU cluster color by index (little -> mid -> prime).
   Color cluster(int index) => switch (index) {
-    0 => clusterLittle,
-    1 => clusterMid,
-    _ => clusterPrime,
-  };
+        0 => clusterLittle,
+        1 => clusterMid,
+        _ => clusterPrime,
+      };
 
   /// CPU cluster accent when a SoC exposes [total] clusters (2 or 3 usually).
   Color clusterAccent(int index, int total) {
@@ -152,14 +178,14 @@ class PerfColors extends ThemeExtension<PerfColors> {
     return accent;
   }
 
-  /// Temperature severity color (Â°C).
+  /// Temperature severity color (°C).
   Color tempColor(double celsius) {
     if (celsius >= 70.0) return hot;
     if (celsius >= 55.0) return warm;
     return live;
   }
 
-  /// Severity color for segment [index] of a thermal LED meter.
+  /// Severity color for segment [index] of a thermal meter.
   Color thermalSegment(int index) {
     if (index >= 5) return hot;
     if (index >= 3) return warm;
@@ -176,6 +202,14 @@ class PerfColors extends ThemeExtension<PerfColors> {
     Color? clusterLittle,
     Color? clusterMid,
     Color? clusterPrime,
+    Color? canvas,
+    Color? panel,
+    Color? inset,
+    Color? border,
+    Color? track,
+    Color? chip,
+    Color? specularLip,
+    Color? dotMatrix,
     Color? glassFill,
     Color? glassBorder,
     Color? navIdle,
@@ -198,6 +232,14 @@ class PerfColors extends ThemeExtension<PerfColors> {
       clusterLittle: clusterLittle ?? this.clusterLittle,
       clusterMid: clusterMid ?? this.clusterMid,
       clusterPrime: clusterPrime ?? this.clusterPrime,
+      canvas: canvas ?? this.canvas,
+      panel: panel ?? this.panel,
+      inset: inset ?? this.inset,
+      border: border ?? this.border,
+      track: track ?? this.track,
+      chip: chip ?? this.chip,
+      specularLip: specularLip ?? this.specularLip,
+      dotMatrix: dotMatrix ?? this.dotMatrix,
       glassFill: glassFill ?? this.glassFill,
       glassBorder: glassBorder ?? this.glassBorder,
       navIdle: navIdle ?? this.navIdle,
@@ -226,6 +268,14 @@ class PerfColors extends ThemeExtension<PerfColors> {
       clusterLittle: l(clusterLittle, other.clusterLittle),
       clusterMid: l(clusterMid, other.clusterMid),
       clusterPrime: l(clusterPrime, other.clusterPrime),
+      canvas: l(canvas, other.canvas),
+      panel: l(panel, other.panel),
+      inset: l(inset, other.inset),
+      border: l(border, other.border),
+      track: l(track, other.track),
+      chip: l(chip, other.chip),
+      specularLip: l(specularLip, other.specularLip),
+      dotMatrix: l(dotMatrix, other.dotMatrix),
       glassFill: l(glassFill, other.glassFill),
       glassBorder: l(glassBorder, other.glassBorder),
       navIdle: l(navIdle, other.navIdle),
@@ -243,7 +293,6 @@ class PerfColors extends ThemeExtension<PerfColors> {
 }
 
 extension PerfColorsContext on BuildContext {
-  /// Semantic colors for the active theme (falls back to dark/light by brightness).
   PerfColors get perfColors {
     final theme = Theme.of(this);
     return theme.extension<PerfColors>() ??

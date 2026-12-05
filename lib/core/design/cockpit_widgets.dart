@@ -1,0 +1,551 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:manager/core/design/perf_colors.dart';
+
+/// Helper for crisp monospace instrumentation typography with tabular figures.
+abstract final class CockpitMono {
+  static TextStyle style(
+    BuildContext context, {
+    double fontSize = 11,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+    double? letterSpacing,
+    double? height,
+  }) {
+    final base = Theme.of(context).textTheme.labelSmall;
+    return (base ?? const TextStyle()).copyWith(
+      fontFamily: 'monospace',
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      letterSpacing: letterSpacing,
+      height: height,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+}
+
+/// Calibrated 10px dot-matrix background texture matching hardware canvas.
+class DotMatrixPainter extends CustomPainter {
+  const DotMatrixPainter({
+    required this.color,
+    this.spacing = 10.0,
+    this.radius = 0.85,
+  });
+
+  final Color color;
+  final double spacing;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..isAntiAlias = true;
+
+    for (double y = spacing * 0.5; y < size.height; y += spacing) {
+      for (double x = spacing * 0.5; x < size.width; x += spacing) {
+        canvas.drawCircle(Offset(x, y), radius, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant DotMatrixPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.spacing != spacing ||
+      oldDelegate.radius != radius;
+}
+
+/// Lightweight dot-matrix backdrop layer wrapped in its own [RepaintBoundary].
+class DotMatrixLayer extends StatelessWidget {
+  const DotMatrixLayer({
+    super.key,
+    required this.child,
+    this.spacing = 10.0,
+  });
+
+  final Widget child;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: DotMatrixPainter(color: pc.dotMatrix, spacing: spacing),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Machined hardware panel with 1px hairline border, top specular highlight lip,
+/// and subtle depth shadow without generic neon glow.
+class MachinedPanel extends StatelessWidget {
+  const MachinedPanel({
+    super.key,
+    required this.child,
+    this.radius = 20.0,
+    this.color,
+    this.borderColor,
+    this.borderWidth = 1.0,
+    this.padding,
+    this.dotMatrix = false,
+  });
+
+  final Widget child;
+  final double radius;
+  final Color? color;
+  final Color? borderColor;
+  final double borderWidth;
+  final EdgeInsetsGeometry? padding;
+  final bool dotMatrix;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final isDark = context.isDarkMode;
+    final bg = color ?? pc.panel;
+    final border = borderColor ?? pc.border;
+
+    Widget content = child;
+    if (padding != null) {
+      content = Padding(padding: padding!, child: content);
+    }
+    if (dotMatrix) {
+      content = DotMatrixLayer(child: content);
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: border, width: borderWidth),
+        boxShadow: isDark
+            ? const [
+                BoxShadow(
+                  color: Color(0x59000000),
+                  blurRadius: 20,
+                  offset: Offset(0, 6),
+                ),
+              ]
+            : const [
+                BoxShadow(
+                  color: Color(0x0E0F0F14),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular((radius - borderWidth).clamp(0, radius)),
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 1.0,
+              child: ColoredBox(color: pc.specularLip),
+            ),
+            content,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Recessed instrument well inside a [MachinedPanel].
+class RecessedInset extends StatelessWidget {
+  const RecessedInset({
+    super.key,
+    required this.child,
+    this.radius = 12.0,
+    this.color,
+    this.borderColor,
+    this.padding,
+    this.dotMatrix = false,
+  });
+
+  final Widget child;
+  final double radius;
+  final Color? color;
+  final Color? borderColor;
+  final EdgeInsetsGeometry? padding;
+  final bool dotMatrix;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    Widget content = child;
+    if (padding != null) {
+      content = Padding(padding: padding!, child: content);
+    }
+    if (dotMatrix) {
+      content = DotMatrixLayer(child: content);
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: color ?? pc.inset,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor ?? pc.border, width: 1.0),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular((radius - 1).clamp(0, radius)),
+        child: content,
+      ),
+    );
+  }
+}
+
+/// Crisp rectangular-rounded hardware status chip with optional LED dot or icon.
+class CockpitChip extends StatelessWidget {
+  const CockpitChip({
+    super.key,
+    required this.label,
+    this.backgroundColor,
+    this.foregroundColor,
+    this.borderColor,
+    this.dotColor,
+    this.icon,
+    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+    this.radius = 8.0,
+    this.fontSize = 10.5,
+  });
+
+  final String label;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+  final Color? borderColor;
+  final Color? dotColor;
+  final IconData? icon;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    final fg = foregroundColor ?? cs.onSurface;
+
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? pc.chip,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor ?? pc.border, width: 1.0),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (dotColor != null) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ] else if (icon != null) ...[
+            Icon(icon, size: 12, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              style: CockpitMono.style(
+                context,
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Monospace uppercase section header with optional right-aligned status widget.
+class CockpitSectionHeader extends StatelessWidget {
+  const CockpitSectionHeader({
+    super.key,
+    required this.title,
+    this.color,
+    this.trailing,
+  });
+
+  final String title;
+  final Color? color;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Text(
+            title,
+            style: CockpitMono.style(
+              context,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: color ?? cs.onSurfaceVariant,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing!,
+        ],
+      ],
+    );
+  }
+}
+
+/// Tactile machined hardware rocker switch (44x24, radius 6) matching V3 spec.
+class CockpitSwitch extends StatelessWidget {
+  const CockpitSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.activeColor,
+    this.semanticLabel,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Color? activeColor;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final accent = activeColor ?? pc.accent;
+    final enabled = onChanged != null;
+
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      label: semanticLabel,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.45,
+        child: GestureDetector(
+          onTap: enabled
+              ? () {
+                  HapticFeedback.mediumImpact();
+                  onChanged!(!value);
+                }
+              : null,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              width: 44,
+              height: 24,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: value ? accent : pc.track,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: value ? accent : pc.border,
+                  width: 1.0,
+                ),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
+                alignment:
+                    value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x38000000),
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Vector 240-degree sweep arc gauge (EV / GPU tachometer).
+class ArcGauge extends StatelessWidget {
+  const ArcGauge({
+    super.key,
+    required this.ratio,
+    required this.activeColor,
+    this.trackColor,
+    this.strokeWidth = 6.0,
+    this.width = 64.0,
+    this.height = 56.0,
+    this.child,
+  });
+
+  final double ratio;
+  final Color activeColor;
+  final Color? trackColor;
+  final double strokeWidth;
+  final double width;
+  final double height;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    return RepaintBoundary(
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: CustomPaint(
+          painter: _ArcGaugePainter(
+            ratio: ratio.clamp(0.0, 1.0),
+            activeColor: activeColor,
+            trackColor: trackColor ?? pc.track,
+            strokeWidth: strokeWidth,
+          ),
+          child: child != null ? Center(child: child) : null,
+        ),
+      ),
+    );
+  }
+}
+
+class _ArcGaugePainter extends CustomPainter {
+  const _ArcGaugePainter({
+    required this.ratio,
+    required this.activeColor,
+    required this.trackColor,
+    required this.strokeWidth,
+  });
+
+  final double ratio;
+  final Color activeColor;
+  final Color trackColor;
+  final double strokeWidth;
+
+  static const double _startAngle = 150.0 * math.pi / 180.0;
+  static const double _sweepAngle = 240.0 * math.pi / 180.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height * 0.56);
+    final radius =
+        (math.min(size.width, size.height) - strokeWidth) * 0.48;
+    if (radius <= 0) return;
+
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(rect, _startAngle, _sweepAngle, false, trackPaint);
+
+    if (ratio > 0) {
+      final activePaint = Paint()
+        ..color = activeColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(
+        rect,
+        _startAngle,
+        _sweepAngle * ratio.clamp(0.02, 1.0),
+        false,
+        activePaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArcGaugePainter oldDelegate) =>
+      oldDelegate.ratio != ratio ||
+      oldDelegate.activeColor != activeColor ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.strokeWidth != strokeWidth;
+}
+
+/// Hardware Braun/TE tactile vertical fader thumb for Material [Slider].
+class HwFaderThumbShape extends SliderComponentShape {
+  const HwFaderThumbShape({
+    required this.ringColor,
+    this.width = 14.0,
+    this.height = 20.0,
+    this.radius = 4.0,
+  });
+
+  final Color ringColor;
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => Size(width, height);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    final rect = Rect.fromCenter(center: center, width: width, height: height);
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+
+    canvas.drawRRect(
+      rrect.shift(const Offset(0, 1.5)),
+      Paint()..color = const Color(0x52000000),
+    );
+
+    final fillColor = sliderTheme.thumbColor ?? const Color(0xFF4A9EFF);
+    canvas.drawRRect(rrect, Paint()..color = fillColor);
+
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..color = ringColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
+}

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/freq_slider.dart';
@@ -115,13 +114,11 @@ class DevfreqCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: turboQosOn,
-                activeThumbColor: color,
-                onChanged: (v) {
-                  HapticFeedback.lightImpact();
-                  onChanged(turboQos: v ? 1 : 0);
-                },
+                activeColor: color,
+                semanticLabel: context.l10n.dvfsrcTurboQosTitle,
+                onChanged: (v) => onChanged(turboQos: v ? 1 : 0),
               ),
             ],
           ),

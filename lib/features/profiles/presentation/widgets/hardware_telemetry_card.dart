@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:manager/core/design/design.dart';
@@ -192,10 +193,12 @@ class HardwareTelemetryCard extends StatelessWidget {
                             Expanded(
                               child: Align(
                                 alignment: Alignment.bottomCenter,
-                                child: FractionallySizedBox(
-                                  heightFactor:
-                                      coreEntries[i].ratio.clamp(0.18, 1.0),
-                                  widthFactor: 1.0,
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween<double>(
+                                    end: coreEntries[i].ratio.clamp(0.18, 1.0),
+                                  ),
+                                  duration: const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutCubic,
                                   child: AnimatedContainer(
                                     duration: AppConstants.animationFast,
                                     curve: Curves.easeOutCubic,
@@ -203,6 +206,12 @@ class HardwareTelemetryCard extends StatelessWidget {
                                       color: coreEntries[i].color,
                                       borderRadius: BorderRadius.circular(3),
                                     ),
+                                  ),
+                                  builder: (_, heightFactor, bar) =>
+                                      FractionallySizedBox(
+                                    heightFactor: heightFactor,
+                                    widthFactor: 1.0,
+                                    child: bar,
                                   ),
                                 ),
                               ),
@@ -313,6 +322,10 @@ class HardwareTelemetryCard extends StatelessWidget {
       if (samples.length >= 2 || state.thermalGuardianEnabled)
         'ΔT $sign${delta.toStringAsFixed(1)}°C',
       thermalEnabled ? 'Thermal OEM' : 'Thermal OFF',
+      if (state.thermalGuardianEnabled)
+        state.thermalGuardianClampStep > 0
+            ? 'TG L${state.thermalGuardianClampStep}/${state.thermalGuardianMaxSteps}'
+            : 'TG ${state.thermalGuardianTargetC}°C',
     ];
 
     final tempsToPlot =
@@ -399,6 +412,7 @@ class HardwareTelemetryCard extends StatelessWidget {
                     accent: tempAccent,
                     gridColor: cs.onSurface.withValues(alpha: 0.08),
                     loadColor: cs.onSurface.withValues(alpha: 0.35),
+                    dotRingColor: pc.inset,
                   ),
                 ),
               ),
@@ -554,8 +568,12 @@ class HardwareTelemetryCard extends StatelessWidget {
                       width: double.infinity,
                       color: pc.track,
                       alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: dramRatio.clamp(0.08, 1.0),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          end: dramRatio.clamp(0.08, 1.0),
+                        ),
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
                         child: AnimatedContainer(
                           duration: AppConstants.animationNormal,
                           curve: Curves.easeOutCubic,
@@ -563,6 +581,10 @@ class HardwareTelemetryCard extends StatelessWidget {
                             color: pc.accent,
                             borderRadius: BorderRadius.circular(999),
                           ),
+                        ),
+                        builder: (_, widthFactor, bar) => FractionallySizedBox(
+                          widthFactor: widthFactor,
+                          child: bar,
                         ),
                       ),
                     ),
@@ -606,11 +628,15 @@ class HardwareTelemetryCard extends StatelessWidget {
           : (state.batteryCapacityPct != null
               ? context.l10n.batteryPct(state.batteryCapacityPct.toString())
               : context.l10n.batteryOk);
-      final thermLabel =
-          state.thermalState == ThermalState.enabled
-              ? 'Thermal OEM'
-              : 'Thermal OFF';
-      detail = '$powerLabel · $thermLabel';
+      final powerW = state.chargePowerW;
+      final battTemp = state.batteryTempC;
+      final railParts = <String>[
+        powerLabel,
+        if (powerW != null && powerW.abs() >= 0.05)
+          '${powerW.abs().toStringAsFixed(1)}W',
+        if (battTemp != null) '$battTemp°C',
+      ];
+      detail = railParts.join(' · ');
     }
 
     return Padding(
@@ -818,6 +844,7 @@ class _OscilloscopePainter extends CustomPainter {
     required this.accent,
     required this.gridColor,
     required this.loadColor,
+    required this.dotRingColor,
   });
 
   final List<double> temps;
@@ -825,6 +852,7 @@ class _OscilloscopePainter extends CustomPainter {
   final Color accent;
   final Color gridColor;
   final Color loadColor;
+  final Color dotRingColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -845,27 +873,27 @@ class _OscilloscopePainter extends CustomPainter {
     );
 
     if (loads.length >= 2) {
-      final loadPath = _buildSeriesPath(
+      final loadSeries = _buildSeries(
         loads,
         size,
         minVal: 10.0,
         maxVal: 100.0,
       );
-      _drawDashedPath(canvas, loadPath, loadColor, strokeWidth: 1.2);
+      _drawDashedPath(canvas, loadSeries.path, loadColor, strokeWidth: 1.2);
     }
 
     if (temps.isNotEmpty) {
       final normalized =
           temps.length >= 2 ? temps : <double>[temps.first, temps.first];
-      final linePath = _buildSeriesPath(
+      final tempSeries = _buildSeries(
         normalized,
         size,
         minVal: 28.0,
         maxVal: 75.0,
       );
 
-      final fillPath = Path.from(linePath)
-        ..lineTo(size.width, size.height)
+      final fillPath = Path.from(tempSeries.path)
+        ..lineTo(tempSeries.last.dx, size.height)
         ..lineTo(0, size.height)
         ..close();
 
@@ -883,7 +911,7 @@ class _OscilloscopePainter extends CustomPainter {
       );
 
       canvas.drawPath(
-        linePath,
+        tempSeries.path,
         Paint()
           ..color = accent
           ..style = PaintingStyle.stroke
@@ -891,17 +919,32 @@ class _OscilloscopePainter extends CustomPainter {
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
       );
+
+      canvas.drawCircle(
+        tempSeries.last,
+        2.8,
+        Paint()..color = accent,
+      );
+      canvas.drawCircle(
+        tempSeries.last,
+        2.8,
+        Paint()
+          ..color = dotRingColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
     }
   }
 
-  Path _buildSeriesPath(
+  ({Path path, Offset last}) _buildSeries(
     List<double> values,
     Size size, {
     required double minVal,
     required double maxVal,
   }) {
-    final path = Path();
-    final step = size.width / (values.length - 1);
+    final points = <Offset>[];
+    final drawWidth = math.max(1.0, size.width - 3.0);
+    final step = drawWidth / (values.length - 1);
     final range = (maxVal - minVal).clamp(1.0, 200.0);
     for (var i = 0; i < values.length; i++) {
       final x = i * step;
@@ -909,13 +952,21 @@ class _OscilloscopePainter extends CustomPainter {
       final y = size.height -
           ((clamped - minVal) / range) * (size.height - 10) -
           5;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+      points.add(Offset(x, y));
     }
-    return path;
+
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    if (points.length == 2) {
+      path.lineTo(points.last.dx, points.last.dy);
+    } else {
+      for (var i = 1; i < points.length - 1; i++) {
+        final midX = (points[i].dx + points[i + 1].dx) / 2;
+        final midY = (points[i].dy + points[i + 1].dy) / 2;
+        path.quadraticBezierTo(points[i].dx, points[i].dy, midX, midY);
+      }
+      path.lineTo(points.last.dx, points.last.dy);
+    }
+    return (path: path, last: points.last);
   }
 
   void _drawDashedLine(
@@ -957,5 +1008,6 @@ class _OscilloscopePainter extends CustomPainter {
       oldDelegate.loads != loads ||
       oldDelegate.accent != accent ||
       oldDelegate.gridColor != gridColor ||
-      oldDelegate.loadColor != loadColor;
+      oldDelegate.loadColor != loadColor ||
+      oldDelegate.dotRingColor != dotRingColor;
 }

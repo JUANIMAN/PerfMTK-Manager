@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/section_card.dart';
@@ -57,13 +56,11 @@ class GbeCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: isEnabled,
-                activeThumbColor: color,
-                onChanged: (v) {
-                  HapticFeedback.lightImpact();
-                  onChanged(v ? 1 : 0, gbeThrmHdrm);
-                },
+                activeColor: color,
+                semanticLabel: context.l10n.gbeTitle,
+                onChanged: (v) => onChanged(v ? 1 : 0, gbeThrmHdrm),
               ),
             ],
           ),

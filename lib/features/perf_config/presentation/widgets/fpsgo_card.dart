@@ -179,11 +179,11 @@ class FpsgoCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: taOn,
-                activeThumbColor: color,
+                activeColor: color,
+                semanticLabel: context.l10n.taBoost,
                 onChanged: (v) {
-                  HapticFeedback.lightImpact();
                   onChanged(
                     forceOnOff: forceOnOff,
                     boostTa: v ? 1 : 0,
@@ -225,11 +225,11 @@ class FpsgoCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: rescueOn,
-                activeThumbColor: color,
+                activeColor: color,
+                semanticLabel: context.l10n.rescueEnable,
                 onChanged: (v) {
-                  HapticFeedback.lightImpact();
                   onChanged(
                     forceOnOff: forceOnOff,
                     boostTa: boostTa,
@@ -271,11 +271,11 @@ class FpsgoCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: ultraOn,
-                activeThumbColor: color,
+                activeColor: color,
+                semanticLabel: context.l10n.ultraRescue,
                 onChanged: (v) {
-                  HapticFeedback.lightImpact();
                   onChanged(
                     forceOnOff: forceOnOff,
                     boostTa: boostTa,
@@ -317,11 +317,11 @@ class FpsgoCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: downThrottleOn,
-                activeThumbColor: color,
+                activeColor: color,
+                semanticLabel: context.l10n.downThrottle,
                 onChanged: (v) {
-                  HapticFeedback.lightImpact();
                   onChanged(
                     forceOnOff: forceOnOff,
                     boostTa: boostTa,

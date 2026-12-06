@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/section_card.dart';
@@ -101,13 +100,11 @@ class TouchCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppConstants.spacing8),
-        Switch(
+        CockpitSwitch(
           value: value,
-          activeThumbColor: color,
-          onChanged: (v) {
-            HapticFeedback.lightImpact();
-            onChanged(v);
-          },
+          activeColor: color,
+          semanticLabel: title,
+          onChanged: onChanged,
         ),
       ],
     );

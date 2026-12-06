@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/freq_slider.dart';
@@ -100,11 +99,11 @@ class GpuCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: !isDvfs,
-                activeThumbColor: color,
+                activeColor: color,
+                semanticLabel: context.l10n.fixedFreq,
                 onChanged: (fixed) {
-                  HapticFeedback.lightImpact();
                   if (fixed) {
                     // Default to highest freq when enabling fixed mode
                     final defaultFreq = highestFreq;

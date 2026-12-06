@@ -46,6 +46,17 @@ abstract final class ProfileUtils {
     };
   }
 
+  static String cardSubtitleFor(BuildContext context, ProfileType profile) {
+    final l = context.l10n;
+    final raw = switch (profile) {
+      ProfileType.performance => l.performanceCard,
+      ProfileType.balanced => l.balancedCard,
+      ProfileType.powersave => l.powersaveCard,
+      ProfileType.powersavePlus => l.powersavePlusCard,
+    };
+    return raw.replaceFirst(RegExp(r'\.$'), '');
+  }
+
   // -- Color (resolved from the PerfColors theme extension) -----------------
   static Color colorFor(ProfileType? profile, {bool isDark = true}) =>
       (isDark ? PerfColors.dark : PerfColors.light).profile(profile);

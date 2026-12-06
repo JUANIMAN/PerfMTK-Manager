@@ -7,6 +7,7 @@ import 'package:manager/features/system/data/models/profile.dart';
 /// frequently used offline.
 abstract final class AppFonts {
   static const String family = 'Inter';
+  static const String monoFamily = 'JetBrainsMono';
 }
 
 /// V3 Hardware Instrumentation themes ("OLED Machined" Dark & "Ceramic Braun" Light),

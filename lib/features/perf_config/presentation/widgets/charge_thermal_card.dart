@@ -100,11 +100,13 @@ class ChargeThermalCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Switch(
+                CockpitSwitch(
                   value: bypassChargeThrottle,
-                  activeThumbColor: color,
+                  activeColor: color,
+                  semanticLabel: hasHardwareBypass
+                      ? context.l10n.hwChargeBypassTitle
+                      : context.l10n.smartFastChargeTitle,
                   onChanged: (v) {
-                    HapticFeedback.lightImpact();
                     onChanged(
                       bypassChargeThrottle: v,
                       unlockFpsThermal: unlockFpsThermal,
@@ -197,11 +199,11 @@ class ChargeThermalCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: unlockFpsThermal,
-                activeThumbColor: color,
+                activeColor: color,
+                semanticLabel: context.l10n.unlockFpsThermal,
                 onChanged: (v) {
-                  HapticFeedback.lightImpact();
                   onChanged(
                     bypassChargeThrottle: bypassChargeThrottle,
                     unlockFpsThermal: v,
@@ -244,11 +246,11 @@ class ChargeThermalCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: disableThermalServices,
-                activeThumbColor: color,
+                activeColor: color,
+                semanticLabel: context.l10n.disableThermalServices,
                 onChanged: (v) {
-                  HapticFeedback.lightImpact();
                   onChanged(
                     bypassChargeThrottle: bypassChargeThrottle,
                     unlockFpsThermal: unlockFpsThermal,

@@ -15,13 +15,15 @@ abstract final class CockpitMono {
   }) {
     final base = Theme.of(context).textTheme.labelSmall;
     return (base ?? const TextStyle()).copyWith(
-      fontFamily: 'monospace',
+      fontFamily: 'JetBrainsMono',
+      fontFamilyFallback: const ['monospace'],
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
       letterSpacing: letterSpacing,
       height: height,
       fontFeatures: const [FontFeature.tabularFigures()],
+      fontVariations: [FontVariation('wght', fontWeight.value.toDouble())],
     );
   }
 }
@@ -398,7 +400,7 @@ class CockpitSwitch extends StatelessWidget {
   }
 }
 
-/// Vector 240-degree sweep arc gauge (EV / GPU tachometer).
+/// Vector 240-degree sweep arc gauge (EV / GPU tachometer) with optional calibrated threshold notch.
 class ArcGauge extends StatelessWidget {
   const ArcGauge({
     super.key,
@@ -408,6 +410,9 @@ class ArcGauge extends StatelessWidget {
     this.strokeWidth = 6.0,
     this.width = 64.0,
     this.height = 56.0,
+    this.markerRatio,
+    this.markerColor,
+    this.markerHaloColor,
     this.child,
   });
 
@@ -417,6 +422,9 @@ class ArcGauge extends StatelessWidget {
   final double strokeWidth;
   final double width;
   final double height;
+  final double? markerRatio;
+  final Color? markerColor;
+  final Color? markerHaloColor;
   final Widget? child;
 
   @override
@@ -426,14 +434,23 @@ class ArcGauge extends StatelessWidget {
       child: SizedBox(
         width: width,
         height: height,
-        child: CustomPaint(
-          painter: _ArcGaugePainter(
-            ratio: ratio.clamp(0.0, 1.0),
-            activeColor: activeColor,
-            trackColor: trackColor ?? pc.track,
-            strokeWidth: strokeWidth,
-          ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: ratio.clamp(0.0, 1.0)),
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
           child: child != null ? Center(child: child) : null,
+          builder: (_, animatedRatio, builtChild) => CustomPaint(
+            painter: _ArcGaugePainter(
+              ratio: animatedRatio,
+              activeColor: activeColor,
+              trackColor: trackColor ?? pc.track,
+              strokeWidth: strokeWidth,
+              markerRatio: markerRatio?.clamp(0.0, 1.0),
+              markerColor: markerColor,
+              markerHaloColor: markerHaloColor,
+            ),
+            child: builtChild,
+          ),
         ),
       ),
     );
@@ -446,12 +463,18 @@ class _ArcGaugePainter extends CustomPainter {
     required this.activeColor,
     required this.trackColor,
     required this.strokeWidth,
+    this.markerRatio,
+    this.markerColor,
+    this.markerHaloColor,
   });
 
   final double ratio;
   final Color activeColor;
   final Color trackColor;
   final double strokeWidth;
+  final double? markerRatio;
+  final Color? markerColor;
+  final Color? markerHaloColor;
 
   static const double _startAngle = 150.0 * math.pi / 180.0;
   static const double _sweepAngle = 240.0 * math.pi / 180.0;
@@ -486,6 +509,38 @@ class _ArcGaugePainter extends CustomPainter {
         activePaint,
       );
     }
+
+    if (markerRatio != null) {
+      final angle = _startAngle + _sweepAngle * markerRatio!.clamp(0.0, 1.0);
+      final cosA = math.cos(angle);
+      final sinA = math.sin(angle);
+      final inner = Offset(
+        center.dx + (radius - strokeWidth * 0.72) * cosA,
+        center.dy + (radius - strokeWidth * 0.72) * sinA,
+      );
+      final outer = Offset(
+        center.dx + (radius + strokeWidth * 0.72) * cosA,
+        center.dy + (radius + strokeWidth * 0.72) * sinA,
+      );
+      canvas.drawLine(
+        inner,
+        outer,
+        Paint()
+          ..color = markerHaloColor ?? const Color(0x88000000)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.2
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawLine(
+        inner,
+        outer,
+        Paint()
+          ..color = markerColor ?? Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
   }
 
   @override
@@ -493,7 +548,58 @@ class _ArcGaugePainter extends CustomPainter {
       oldDelegate.ratio != ratio ||
       oldDelegate.activeColor != activeColor ||
       oldDelegate.trackColor != trackColor ||
-      oldDelegate.strokeWidth != strokeWidth;
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.markerRatio != markerRatio ||
+      oldDelegate.markerColor != markerColor ||
+      oldDelegate.markerHaloColor != markerHaloColor;
+}
+
+/// Machined square 34x34 bordered icon button matching V3 cockpit app bar chrome.
+class CockpitIconButton extends StatelessWidget {
+  const CockpitIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Opacity(
+        opacity: onPressed != null ? 1.0 : 0.4,
+        child: Material(
+          color: pc.panel,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(9),
+            side: BorderSide(color: pc.border, width: 1.0),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              width: 34,
+              height: 34,
+              child: Icon(
+                icon,
+                size: 17,
+                color: iconColor ?? cs.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Hardware Braun/TE tactile vertical fader thumb for Material [Slider].

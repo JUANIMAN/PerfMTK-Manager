@@ -137,7 +137,10 @@ class _ProfileButtonState extends State<ProfileButton> {
                       const SizedBox(height: 2),
                       Text(
                         widget.subtitle ??
-                            ProfileUtils.nameFor(context, widget.profile),
+                            ProfileUtils.cardSubtitleFor(
+                              context,
+                              widget.profile,
+                            ),
                         style: CockpitMono.style(
                           context,
                           fontSize: 10.5,

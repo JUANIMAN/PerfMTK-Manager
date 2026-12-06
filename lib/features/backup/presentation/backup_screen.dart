@@ -23,13 +23,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError
-            ? Theme.of(context).colorScheme.error
-            : Theme.of(context).colorScheme.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        ),
+        backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
       ),
     );
   }
@@ -140,39 +134,47 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.backupManager),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            Navigator.of(context).pop();
-          },
-          tooltip: context.l10n.back,
+        leading: Center(
+          child: CockpitIconButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: context.l10n.back,
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context).pop();
+            },
+          ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: isPerformingAction
-                ? null
-                : () {
-                    HapticFeedback.lightImpact();
-                    ref.read(backupListProvider.notifier).refresh();
-                  },
-            tooltip: context.l10n.refresh,
+          Center(
+            child: CockpitIconButton(
+              icon: Icons.refresh_rounded,
+              tooltip: context.l10n.refresh,
+              onPressed: isPerformingAction
+                  ? null
+                  : () {
+                      HapticFeedback.lightImpact();
+                      ref.read(backupListProvider.notifier).refresh();
+                    },
+            ),
           ),
           backupsAsync.maybeWhen(
             data: (list) => list.isNotEmpty
-                ? IconButton(
-                    icon: Icon(
-                      Icons.delete_sweep_rounded,
-                      color: pc.hot.withValues(alpha: isPerformingAction ? 0.4 : 0.9),
+                ? Padding(
+                    padding: const EdgeInsets.only(left: AppConstants.spacing6),
+                    child: Center(
+                      child: CockpitIconButton(
+                        icon: Icons.delete_sweep_rounded,
+                        iconColor: pc.hot.withValues(alpha: 0.9),
+                        tooltip: context.l10n.deleteAllBackupsTitle,
+                        onPressed:
+                            isPerformingAction ? null : _confirmDeleteAll,
+                      ),
                     ),
-                    onPressed: isPerformingAction ? null : _confirmDeleteAll,
-                    tooltip: context.l10n.deleteAllBackupsTitle,
                   )
                 : const SizedBox.shrink(),
             orElse: () => const SizedBox.shrink(),
           ),
-          const SizedBox(width: AppConstants.spacing8),
+          const SizedBox(width: AppConstants.spacing12),
         ],
       ),
       body: RefreshIndicator(

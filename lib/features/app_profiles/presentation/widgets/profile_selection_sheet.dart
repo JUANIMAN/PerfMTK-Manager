@@ -5,7 +5,6 @@ import 'package:manager/core/design/design.dart';
 import 'package:manager/features/app_profiles/data/app_profile.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/app_icon_image.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/directives_draft.dart';
-import 'package:manager/features/app_profiles/presentation/widgets/sheet_animated_item.dart';
 import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/l10n/l10n.dart';
@@ -67,7 +66,6 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final pc = context.perfColors;
-    final profiles = _buildProfiles(context);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -163,35 +161,8 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
             Divider(height: 1, color: pc.border),
             const SizedBox(height: 10),
 
-            // Profile selector tiles
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              itemCount: profiles.length,
-              itemBuilder: (context, index) {
-                final p = profiles[index];
-                final isSelected = _selectedProfile == p.profileType;
-                return AnimatedSheetItem(
-                  index: index,
-                  child: _buildProfileCard(
-                    context: context,
-                    profileType: p.profileType,
-                    name: p.name,
-                    description: p.description,
-                    isSelected: isSelected,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _selectedProfile = p.profileType);
-                      _apply(p.profileType);
-                      if (p.profileType == null) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                );
-              },
-            ),
+            // Profile selector deck (V3 2x2 tiles + compact Default reset)
+            _buildProfileDeck(context),
 
             // Directives collapsible section
             if (_selectedProfile != null) ...[
@@ -513,33 +484,183 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     );
   }
 
-  Widget _buildProfileCard({
-    required BuildContext context,
-    required ProfileType? profileType,
-    required String name,
-    required String description,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    final pc = context.perfColors;
-    final color = ProfileUtils.colorForContext(context, profileType);
-    final icon = ProfileUtils.iconFor(profileType);
-
+  Widget _buildProfileDeck(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3.5),
+      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacing16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildCompactProfileTile(
+                  context,
+                  ProfileType.performance,
+                ),
+              ),
+              const SizedBox(width: AppConstants.spacing8),
+              Expanded(
+                child: _buildCompactProfileTile(
+                  context,
+                  ProfileType.balanced,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppConstants.spacing8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildCompactProfileTile(
+                  context,
+                  ProfileType.powersave,
+                ),
+              ),
+              const SizedBox(width: AppConstants.spacing8),
+              Expanded(
+                child: _buildCompactProfileTile(
+                  context,
+                  ProfileType.powersavePlus,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppConstants.spacing8),
+          _buildDefaultProfileTile(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompactProfileTile(BuildContext context, ProfileType profile) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+    final color = ProfileUtils.colorForContext(context, profile);
+    final isSelected = _selectedProfile == profile;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: ProfileUtils.nameFor(context, profile),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _selectedProfile = profile);
+            _apply(profile);
+          },
+          borderRadius: BorderRadius.circular(isSelected ? 16 : 12),
+          splashColor: color.withValues(alpha: 0.12),
+          highlightColor: color.withValues(alpha: 0.05),
+          child: AnimatedContainer(
+            duration: AppConstants.animationFast,
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 72),
+            padding: const EdgeInsets.all(AppConstants.spacing10),
+            decoration: BoxDecoration(
+              color: isSelected ? color.withValues(alpha: 0.09) : pc.inset,
+              borderRadius: BorderRadius.circular(isSelected ? 16 : 12),
+              border: Border.all(
+                color: isSelected ? color : pc.border,
+                width: isSelected ? 1.5 : 1.0,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    AnimatedContainer(
+                      duration: AppConstants.animationFast,
+                      width: 20,
+                      height: 3.5,
+                      decoration: BoxDecoration(
+                        color: isSelected ? color : pc.track,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        ProfileUtils.tagFor(context, profile).toUpperCase(),
+                        style: CockpitMono.style(
+                          context,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected ? color : cs.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppConstants.spacing8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ProfileUtils.cardNameFor(context, profile),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: cs.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 1.5),
+                    Text(
+                      ProfileUtils.cardSubtitleFor(context, profile),
+                      style: CockpitMono.style(
+                        context,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDefaultProfileTile(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final pc = context.perfColors;
+    final color = ProfileUtils.colorForContext(context, null);
+    final isSelected = _selectedProfile == null;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: context.l10n.defaultProfile,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _selectedProfile = null);
+            _apply(null);
+            Navigator.of(context).pop();
+          },
+          borderRadius: BorderRadius.circular(12),
           splashColor: color.withValues(alpha: 0.12),
           highlightColor: color.withValues(alpha: 0.05),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: isSelected ? color.withValues(alpha: 0.10) : pc.inset,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isSelected ? color : pc.border,
                 width: isSelected ? 1.4 : 1.0,
@@ -548,49 +669,52 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 30,
+                  height: 30,
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: isSelected ? 0.18 : 0.10),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: color.withValues(alpha: isSelected ? 0.45 : 0.25),
                       width: 1.0,
                     ),
                   ),
-                  child: Icon(icon, color: color, size: 19),
+                  child: Icon(
+                    ProfileUtils.iconFor(null),
+                    color: color,
+                    size: 16,
+                  ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name,
+                        context.l10n.defaultProfile,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight:
-                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                              isSelected ? FontWeight.w800 : FontWeight.w700,
                           color: isSelected ? color : cs.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 1.5),
                       Text(
-                        description,
+                        context.l10n.defaultProfileDesc,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 11,
                           color: cs.onSurfaceVariant,
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Container(
-                  width: 22,
-                  height: 22,
+                  width: 20,
+                  height: 20,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isSelected ? color : Colors.transparent,
@@ -602,7 +726,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                   child: isSelected
                       ? const Icon(
                           Icons.check_rounded,
-                          size: 14,
+                          size: 13,
                           color: Colors.white,
                         )
                       : null,
@@ -760,33 +884,4 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
     );
   }
 
-  List<SheetProfileData> _buildProfiles(BuildContext context) {
-    return [
-      SheetProfileData(
-        profileType: null,
-        name: context.l10n.defaultProfile,
-        description: context.l10n.defaultProfileDesc,
-      ),
-      SheetProfileData(
-        profileType: ProfileType.performance,
-        name: ProfileUtils.nameFor(context, ProfileType.performance),
-        description: context.l10n.performanceDesc,
-      ),
-      SheetProfileData(
-        profileType: ProfileType.balanced,
-        name: ProfileUtils.nameFor(context, ProfileType.balanced),
-        description: context.l10n.balancedDesc,
-      ),
-      SheetProfileData(
-        profileType: ProfileType.powersave,
-        name: ProfileUtils.nameFor(context, ProfileType.powersave),
-        description: context.l10n.powersaveDesc,
-      ),
-      SheetProfileData(
-        profileType: ProfileType.powersavePlus,
-        name: ProfileUtils.nameFor(context, ProfileType.powersavePlus),
-        description: context.l10n.powersavePlusDesc,
-      ),
-    ];
-  }
 }

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
@@ -107,6 +108,11 @@ class LiveBatteryHeroCard extends StatelessWidget {
                     strokeWidth: 8.0,
                     ratio: (capacity / 100.0).clamp(0.03, 1.0),
                     activeColor: primaryColor,
+                    markerRatio: state.batteryCareEnabled
+                        ? (state.batteryCareLimitPct / 100.0).clamp(0.1, 0.99)
+                        : null,
+                    markerColor: isCareSuspended ? pc.live : cs.onSurface,
+                    markerHaloColor: pc.panel,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 10, left: 10, right: 10),
                       child: Column(
@@ -447,18 +453,45 @@ class _PowerSparklinePainter extends CustomPainter {
       maxV = minV + 2.0;
     }
 
-    final path = Path();
-    final step = size.width / (series.length - 1);
+    final points = <Offset>[];
+    final drawWidth = math.max(1.0, size.width - 4.0);
+    final step = drawWidth / (series.length - 1);
     for (var i = 0; i < series.length; i++) {
       final x = i * step;
       final ratio = ((series[i] - minV) / (maxV - minV)).clamp(0.0, 1.0);
       final y = size.height - ratio * (size.height - 6) - 3;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+      points.add(Offset(x, y));
     }
+
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    if (points.length == 2) {
+      path.lineTo(points.last.dx, points.last.dy);
+    } else {
+      for (var i = 1; i < points.length - 1; i++) {
+        final midX = (points[i].dx + points[i + 1].dx) / 2;
+        final midY = (points[i].dy + points[i + 1].dy) / 2;
+        path.quadraticBezierTo(points[i].dx, points[i].dy, midX, midY);
+      }
+      path.lineTo(points.last.dx, points.last.dy);
+    }
+
+    final fillPath = Path.from(path)
+      ..lineTo(points.last.dx, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          Offset(0, size.height),
+          [
+            color.withValues(alpha: 0.18),
+            color.withValues(alpha: 0.01),
+          ],
+        ),
+    );
 
     canvas.drawPath(
       path,
@@ -468,6 +501,12 @@ class _PowerSparklinePainter extends CustomPainter {
         ..strokeWidth = 1.8
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
+    );
+
+    canvas.drawCircle(
+      points.last,
+      2.5,
+      Paint()..color = color,
     );
   }
 

@@ -29,89 +29,141 @@ class ProfileSaveFab extends ConsumerWidget {
     final pc = context.perfColors;
     final cs = theme.colorScheme;
     final isSaving = editorState.isSaving;
+    final isDark = context.isDarkMode;
     final fgOnSave =
         ThemeData.estimateBrightnessForColor(color) == Brightness.dark
             ? Colors.white
             : const Color(0xFF121215);
+    final dockShadow = isDark
+        ? const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 16,
+              offset: Offset(0, 5),
+            ),
+          ]
+        : const [
+            BoxShadow(
+              color: Color(0x140F0F14),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ];
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Undo button
-        FloatingActionButton.small(
-          heroTag: 'revert_${profile.value}',
-          backgroundColor: pc.panel,
-          foregroundColor: cs.onSurface,
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
-            side: BorderSide(color: pc.border, width: 1.0),
+        // Undo machined square button (44x44, radius 12)
+        Tooltip(
+          message: context.l10n.revertChanges,
+          child: Opacity(
+            opacity: isSaving ? 0.45 : 1.0,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: pc.panel,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: pc.border, width: 1.0),
+                boxShadow: dockShadow,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: isSaving
+                      ? null
+                      : () {
+                          HapticFeedback.lightImpact();
+                          ref
+                              .read(profileEditorProvider(profile).notifier)
+                              .revert(savedConfig);
+                        },
+                  child: Center(
+                    child: Icon(
+                      Icons.undo_rounded,
+                      size: 18,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          onPressed: isSaving
-              ? null
-              : () {
-                  HapticFeedback.lightImpact();
-                  ref
-                      .read(profileEditorProvider(profile).notifier)
-                      .revert(savedConfig);
-                },
-          tooltip: context.l10n.revertChanges,
-          child: const Icon(Icons.undo_rounded, size: 18),
         ),
         const SizedBox(width: AppConstants.spacing8),
 
-        // Save button
-        FloatingActionButton.extended(
-          heroTag: 'save_${profile.value}',
-          backgroundColor: isSaving ? color.withValues(alpha: 0.6) : color,
-          foregroundColor: fgOnSave,
-          elevation: isSaving ? 0 : 3,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
+        // Save machined rectangular button (height 44, radius 12)
+        Container(
+          height: 44,
+          decoration: BoxDecoration(
+            color: isSaving ? color.withValues(alpha: 0.65) : color,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: color, width: 1.0),
+            boxShadow: isSaving ? null : dockShadow,
           ),
-          onPressed: isSaving
-              ? null
-              : () async {
-                  unawaited(HapticFeedback.mediumImpact());
-                  final ok = await ref
-                      .read(profileEditorProvider(profile).notifier)
-                      .save();
-                  if (context.mounted) {
-                    final saveError = ref
-                        .read(profileEditorProvider(profile))
-                        .errorMessage;
-                    ScaffoldMessenger.of(context).clearSnackBars();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok
-                              ? context.l10n.configSaved
-                              : (saveError ??
-                                    context.l10n.configSaveError),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: isSaving
+                  ? null
+                  : () async {
+                      unawaited(HapticFeedback.mediumImpact());
+                      final ok = await ref
+                          .read(profileEditorProvider(profile).notifier)
+                          .save();
+                      if (context.mounted) {
+                        final saveError = ref
+                            .read(profileEditorProvider(profile))
+                            .errorMessage;
+                        ScaffoldMessenger.of(context).clearSnackBars();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              ok
+                                  ? context.l10n.configSaved
+                                  : (saveError ??
+                                        context.l10n.configSaveError),
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                            backgroundColor:
+                                ok ? null : theme.colorScheme.error,
+                          ),
+                        );
+                      }
+                    },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isSaving)
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: fgOnSave.withValues(alpha: 0.85),
                         ),
-                        behavior: SnackBarBehavior.floating,
-                        backgroundColor: ok ? null : theme.colorScheme.error,
+                      )
+                    else
+                      Icon(Icons.save_rounded, size: 18, color: fgOnSave),
+                    const SizedBox(width: 8),
+                    Text(
+                      isSaving
+                          ? context.l10n.savingConfig
+                          : context.l10n.saveChanges,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: fgOnSave,
+                        fontWeight: FontWeight.w800,
                       ),
-                    );
-                  }
-                },
-          icon: isSaving
-              ? SizedBox(
-                  width: 17,
-                  height: 17,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    color: fgOnSave.withValues(alpha: 0.8),
-                  ),
-                )
-              : const Icon(Icons.save_rounded, size: 18),
-          label: Text(
-            isSaving
-                ? context.l10n.savingConfig
-                : context.l10n.saveChanges,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: fgOnSave,
-              fontWeight: FontWeight.w800,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

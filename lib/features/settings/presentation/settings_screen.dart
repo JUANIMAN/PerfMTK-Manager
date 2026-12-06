@@ -77,13 +77,15 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.settings),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            Navigator.of(context).pop();
-          },
-          tooltip: context.l10n.back,
+        leading: Center(
+          child: CockpitIconButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: context.l10n.back,
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context).pop();
+            },
+          ),
         ),
       ),
       body: ListView(

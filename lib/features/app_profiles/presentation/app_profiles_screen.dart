@@ -130,14 +130,60 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
       floatingActionButton: ValueListenableBuilder<bool>(
         valueListenable: _showBackToTopButton,
         builder: (context, show, child) {
-          if (!show) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 70),
-            child: FloatingActionButton.small(
-              heroTag: 'app_profiles_top',
-              onPressed: _scrollToTop,
-              child: const Icon(Icons.arrow_upward_rounded),
+          final pc = context.perfColors;
+          final cs = Theme.of(context).colorScheme;
+          final isDark = context.isDarkMode;
+          return AnimatedSwitcher(
+            duration: AppConstants.animationFast,
+            transitionBuilder: (child, anim) => ScaleTransition(
+              scale: anim,
+              child: FadeTransition(opacity: anim, child: child),
             ),
+            child: show
+                ? Padding(
+                    key: const ValueKey('back_to_top'),
+                    padding: const EdgeInsets.only(bottom: 70),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: pc.panel,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: pc.border, width: 1.0),
+                        boxShadow: isDark
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x66000000),
+                                  blurRadius: 16,
+                                  offset: Offset(0, 5),
+                                ),
+                              ]
+                            : const [
+                                BoxShadow(
+                                  color: Color(0x120F0F14),
+                                  blurRadius: 12,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: _scrollToTop,
+                          child: Center(
+                            child: Icon(
+                              Icons.arrow_upward_rounded,
+                              size: 19,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           );
         },
       ),

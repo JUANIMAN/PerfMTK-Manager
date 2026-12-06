@@ -118,7 +118,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
           const SizedBox(width: AppConstants.spacing6),
         ],
         if (tab == NavTab.perfConfig) ...[
-          _HeaderIconButton(
+          CockpitIconButton(
             icon: Icons.backup_rounded,
             tooltip: l.backupManager,
             onPressed: () {
@@ -128,7 +128,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
           const SizedBox(width: AppConstants.spacing6),
         ],
-        _HeaderIconButton(
+        CockpitIconButton(
           icon: Icons.settings_rounded,
           tooltip: l.settings,
           onPressed: () {
@@ -138,43 +138,6 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
         ),
         const SizedBox(width: AppConstants.spacing12),
       ],
-    );
-  }
-}
-
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final pc = context.perfColors;
-    final cs = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: pc.panel,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-          side: BorderSide(color: pc.border, width: 1.0),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox(
-            width: 34,
-            height: 34,
-            child: Icon(icon, size: 17, color: cs.onSurface),
-          ),
-        ),
-      ),
     );
   }
 }

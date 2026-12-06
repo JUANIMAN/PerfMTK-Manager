@@ -63,24 +63,55 @@ class FloatingNavBar extends ConsumerWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Row(
-                    children: [
-                      for (final tab in tabs)
-                        Expanded(
-                          flex: tab == selected ? 17 : 9,
-                          child: _NavItem(
-                            tab: tab,
-                            isSelected: tab == selected,
-                            onTap: () {
-                              if (tab == selected) return;
-                              HapticFeedback.lightImpact();
-                              ref
-                                  .read(selectedNavTabProvider.notifier)
-                                  .select(tab);
-                            },
-                          ),
-                        ),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const activeFlex = 17.0;
+                      const idleFlex = 9.0;
+                      final totalFlex = tabs.isEmpty
+                          ? 1.0
+                          : activeFlex + (tabs.length - 1) * idleFlex;
+                      var usedWidth = 0.0;
+
+                      return Row(
+                        children: [
+                          for (var i = 0; i < tabs.length; i++)
+                            Builder(
+                              builder: (context) {
+                                final tab = tabs[i];
+                                final isSelected = tab == selected;
+                                final targetWidth = i == tabs.length - 1
+                                    ? (constraints.maxWidth - usedWidth)
+                                        .clamp(0.0, constraints.maxWidth)
+                                    : (constraints.maxWidth *
+                                            (isSelected
+                                                ? activeFlex
+                                                : idleFlex) /
+                                            totalFlex)
+                                        .floorToDouble();
+                                usedWidth += targetWidth;
+
+                                return AnimatedContainer(
+                                  duration: const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutCubic,
+                                  width: targetWidth,
+                                  height: double.infinity,
+                                  child: _NavItem(
+                                    tab: tab,
+                                    isSelected: isSelected,
+                                    onTap: () {
+                                      if (isSelected) return;
+                                      HapticFeedback.lightImpact();
+                                      ref
+                                          .read(selectedNavTabProvider.notifier)
+                                          .select(tab);
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -133,14 +164,18 @@ class _NavItem extends StatelessWidget {
             if (isSelected) ...[
               const SizedBox(width: 6),
               Flexible(
-                child: Text(
-                  tab.label(context.l10n),
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: accent,
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: AnimatedOpacity(
+                  opacity: isSelected ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Text(
+                    tab.label(context.l10n),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: accent,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],

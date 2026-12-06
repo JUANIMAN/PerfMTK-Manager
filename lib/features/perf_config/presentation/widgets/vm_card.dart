@@ -164,13 +164,11 @@ class VmCard extends StatelessWidget {
             ],
           ),
         ),
-        Switch(
+        CockpitSwitch(
           value: value,
-          activeThumbColor: color,
-          onChanged: (v) {
-            HapticFeedback.lightImpact();
-            onChanged(v);
-          },
+          activeColor: color,
+          semanticLabel: title,
+          onChanged: onChanged,
         ),
       ],
     );

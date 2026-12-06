@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/governor_dropdown.dart';
@@ -76,13 +75,11 @@ class UfsCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              CockpitSwitch(
                 value: clkOn,
-                activeThumbColor: color,
-                onChanged: (v) {
-                  HapticFeedback.lightImpact();
-                  onChanged(ufsGovernor, v ? 1 : 0);
-                },
+                activeColor: color,
+                semanticLabel: context.l10n.ufsClkEnable,
+                onChanged: (v) => onChanged(ufsGovernor, v ? 1 : 0),
               ),
             ],
           ),

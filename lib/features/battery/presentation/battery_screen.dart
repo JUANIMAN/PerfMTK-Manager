@@ -65,6 +65,7 @@ class _BatteryScreenState extends ConsumerState<BatteryScreen> {
         embedded: true,
         currentLimitMa: state.chargeCurrentLimitMa ?? 0,
         liveCurrentMa: state.chargeCurrentNowMa,
+        isCharging: state.chargeStatus.toLowerCase() == 'charging',
         isChanging: isChangingSpeed,
         onLimitChanged: (ma) {
           _run(

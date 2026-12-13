@@ -8,6 +8,7 @@ import 'package:manager/l10n/l10n.dart';
 class ChargeSpeedCard extends StatefulWidget {
   final int currentLimitMa;
   final int? liveCurrentMa;
+  final bool? isCharging;
   final bool isChanging;
   final ValueChanged<int> onLimitChanged;
   final bool embedded;
@@ -16,6 +17,7 @@ class ChargeSpeedCard extends StatefulWidget {
     super.key,
     required this.currentLimitMa,
     this.liveCurrentMa,
+    this.isCharging,
     this.isChanging = false,
     required this.onLimitChanged,
     this.embedded = false,
@@ -110,10 +112,12 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
             overflow: TextOverflow.ellipsis,
           ),
 
-          if (widget.liveCurrentMa != null && widget.liveCurrentMa! > 0) ...[
+          if (widget.liveCurrentMa != null &&
+              widget.liveCurrentMa != 0 &&
+              (widget.isCharging ?? widget.liveCurrentMa! > 0)) ...[
             const SizedBox(height: AppConstants.spacing8),
             CockpitChip(
-              label: context.l10n.liveCurrentLabel(widget.liveCurrentMa!),
+              label: context.l10n.liveCurrentLabel(widget.liveCurrentMa!.abs()),
             ),
           ],
 

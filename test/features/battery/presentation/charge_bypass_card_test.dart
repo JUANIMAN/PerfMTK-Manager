@@ -6,6 +6,7 @@ import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/battery/presentation/widgets/battery_health_card.dart';
 import 'package:manager/features/battery/presentation/widgets/live_battery_hero_card.dart';
 import 'package:manager/features/battery/presentation/widgets/charge_bypass_card.dart';
+import 'package:manager/features/battery/presentation/widgets/charge_speed_card.dart';
 import 'package:manager/features/battery/presentation/widgets/thermal_switch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -208,6 +209,44 @@ void main() {
       expect(find.text('Diseño'), findsNothing);
       expect(find.textContaining('Excelente estado'), findsNothing);
       expect(find.textContaining('Protección Térmica Activa'), findsNothing);
+    });
+  });
+
+  group('ChargeSpeedCard Live Current Sign Handling', () {
+    testWidgets('shows absolute live current when charging with negative kernel current_now', (tester) async {
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          ChargeSpeedCard(
+            currentLimitMa: 0,
+            liveCurrentMa: -6500,
+            isCharging: true,
+            onLimitChanged: (_) {},
+          ),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = tester.element(find.byType(ChargeSpeedCard)).l10n;
+      expect(find.text(l10n.liveCurrentLabel(6500)), findsOneWidget);
+    });
+
+    testWidgets('hides live charging chip while discharging even with positive current_now', (tester) async {
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          ChargeSpeedCard(
+            currentLimitMa: 0,
+            liveCurrentMa: 1500,
+            isCharging: false,
+            onLimitChanged: (_) {},
+          ),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = tester.element(find.byType(ChargeSpeedCard)).l10n;
+      expect(find.text(l10n.liveCurrentLabel(1500)), findsNothing);
     });
   });
 }

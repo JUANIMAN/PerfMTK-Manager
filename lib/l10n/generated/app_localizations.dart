@@ -419,19 +419,19 @@ abstract class AppLocalizations {
   /// No description provided for @allApps.
   ///
   /// In en, this message translates to:
-  /// **'All Apps'**
+  /// **'All'**
   String get allApps;
 
   /// No description provided for @configuredApps.
   ///
   /// In en, this message translates to:
-  /// **'Configured'**
+  /// **'Active'**
   String get configuredApps;
 
   /// No description provided for @notConfiguredApps.
   ///
   /// In en, this message translates to:
-  /// **'Not Configured'**
+  /// **'Default'**
   String get notConfiguredApps;
 
   /// No description provided for @noSearchResults.
@@ -1055,7 +1055,7 @@ abstract class AppLocalizations {
   /// No description provided for @ufsClkEnable.
   ///
   /// In en, this message translates to:
-  /// **'UFS_CLK_ENABLE'**
+  /// **'UFS Clock Scaling'**
   String get ufsClkEnable;
 
   /// No description provided for @clockEnabled.
@@ -1091,7 +1091,7 @@ abstract class AppLocalizations {
   /// No description provided for @forceOnOff.
   ///
   /// In en, this message translates to:
-  /// **'FORCE_ONOFF'**
+  /// **'FPSGO Engine Mode'**
   String get forceOnOff;
 
   /// No description provided for @offOption.
@@ -1115,7 +1115,7 @@ abstract class AppLocalizations {
   /// No description provided for @taBoost.
   ///
   /// In en, this message translates to:
-  /// **'BOOST_TA'**
+  /// **'Top-App Boost'**
   String get taBoost;
 
   /// No description provided for @taBoostEnabled.
@@ -2635,6 +2635,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Live: {ma} mA'**
   String liveCurrentLabel(int ma);
+
+  /// No description provided for @daemonSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen off: {profile} · Delay: {delay}'**
+  String daemonSummary(String profile, String delay);
+
+  /// No description provided for @appOverridesClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get appOverridesClear;
+
+  /// No description provided for @appOverridesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'App Overrides'**
+  String get appOverridesShort;
+
+  /// No description provided for @appSheetApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get appSheetApply;
+
+  /// No description provided for @appSheetCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get appSheetCancel;
+
+  /// No description provided for @defaultShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get defaultShort;
+
+  /// No description provided for @fineAdjustStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine adjust ±0.25s'**
+  String get fineAdjustStep;
+
+  /// No description provided for @activeRulesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Rules'**
+  String get activeRulesHeader;
+
+  /// No description provided for @otherAppsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Apps'**
+  String get otherAppsHeader;
+
+  /// No description provided for @specGpuTurbo.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU Turbo'**
+  String get specGpuTurbo;
+
+  /// No description provided for @specTouchPolling.
+  ///
+  /// In en, this message translates to:
+  /// **'480Hz Polling'**
+  String get specTouchPolling;
+
+  /// No description provided for @specRenderPin.
+  ///
+  /// In en, this message translates to:
+  /// **'UI & Render Pin'**
+  String get specRenderPin;
+
+  /// No description provided for @specThermalOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No Throttling'**
+  String get specThermalOff;
+
+  /// No description provided for @specDirectAc.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct AC Power'**
+  String get specDirectAc;
+
+  /// No description provided for @specFastCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaming Fast Charge'**
+  String get specFastCharge;
+
+  /// No description provided for @selectProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a profile above to enable per-app hardware overrides.'**
+  String get selectProfileHint;
+
+  /// No description provided for @perfDisplaySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance & Display'**
+  String get perfDisplaySection;
+
+  /// No description provided for @powerChargingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Power & Charging'**
+  String get powerChargingSection;
+
+  /// No description provided for @fpsgoAutoOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get fpsgoAutoOption;
+
+  /// No description provided for @mglruMinTtl.
+  ///
+  /// In en, this message translates to:
+  /// **'MGLRU Min TTL'**
+  String get mglruMinTtl;
+
+  /// No description provided for @mglruMinTtlDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum page lifetime (ms) protected from fast reclaim'**
+  String get mglruMinTtlDesc;
+
+  /// No description provided for @vfsCachePressure.
+  ///
+  /// In en, this message translates to:
+  /// **'VFS Cache Pressure'**
+  String get vfsCachePressure;
+
+  /// No description provided for @vfsCachePressureDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower retains directory/inode cache; higher reclaims aggressively'**
+  String get vfsCachePressureDesc;
+
+  /// No description provided for @ufsClkScaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'UFS Dynamic Clock Scaling'**
+  String get ufsClkScaleTitle;
+
+  /// No description provided for @ufsClkScaleMaxDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked at max UFS frequency for lowest streaming latency'**
+  String get ufsClkScaleMaxDesc;
+
+  /// No description provided for @ufsClkScaleDynamicDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic UFS clock scaling enabled for battery efficiency'**
+  String get ufsClkScaleDynamicDesc;
+
+  /// No description provided for @ufsClkGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'UFS Clock Gating'**
+  String get ufsClkGateTitle;
+
+  /// No description provided for @ufsClkGateDisabledDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock stays active on idle to eliminate I/O wakeup spikes'**
+  String get ufsClkGateDisabledDesc;
+
+  /// No description provided for @ufsClkGateEnabledDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Gates UFS controller clock after idle timeout to save power'**
+  String get ufsClkGateEnabledDesc;
+
+  /// No description provided for @ufsClkGateDelayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock Gating Delay'**
+  String get ufsClkGateDelayTitle;
+
+  /// No description provided for @ufsWriteBoosterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'UFS WriteBooster'**
+  String get ufsWriteBoosterTitle;
+
+  /// No description provided for @ufsWriteBoosterDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Accelerates sustained flash writes using SLC cache'**
+  String get ufsWriteBoosterDesc;
+
+  /// No description provided for @touchSensorBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor HAL Boost'**
+  String get touchSensorBoost;
+
+  /// No description provided for @touchSensorBoostDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pins gyro/accelerometer threads across cores with elevated priority'**
+  String get touchSensorBoostDesc;
+
+  /// No description provided for @powerhookActive.
+  ///
+  /// In en, this message translates to:
+  /// **'PowerHook Active'**
+  String get powerhookActive;
+
+  /// No description provided for @powerhookPassthrough.
+  ///
+  /// In en, this message translates to:
+  /// **'PowerHook Passthrough'**
+  String get powerhookPassthrough;
+
+  /// No description provided for @powerhookInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'PowerHook Off'**
+  String get powerhookInactive;
+
+  /// No description provided for @chargeSuspendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge Suspend (Input Cut-off)'**
+  String get chargeSuspendTitle;
+
+  /// No description provided for @chargeSuspendActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended (Battery Powered)'**
+  String get chargeSuspendActive;
+
+  /// No description provided for @chargeSuspendInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive (Normal Charging)'**
+  String get chargeSuspendInactive;
+
+  /// No description provided for @chargeSuspendDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuts charging input power to cool battery while gaming (device runs on battery).'**
+  String get chargeSuspendDesc;
 }
 
 class _AppLocalizationsDelegate

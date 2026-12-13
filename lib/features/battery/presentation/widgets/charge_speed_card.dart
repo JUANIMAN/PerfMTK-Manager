@@ -70,23 +70,13 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.chargeSpeedRegulator,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      context.l10n.chargeSpeedDesc,
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                child: Text(
+                  context.l10n.chargeSpeedRegulator,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: AppConstants.spacing8),
@@ -102,7 +92,7 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
               else
                 CockpitChip(
                   label: isUnlimited
-                      ? context.l10n.unlimitedTurbo
+                      ? context.l10n.chargePresetTurboSub
                       : '$_activeLimitMa mA',
                   backgroundColor:
                       isUnlimited ? pc.chip : accent.withValues(alpha: 0.14),
@@ -111,6 +101,13 @@ class _ChargeSpeedCardState extends State<ChargeSpeedCard> {
                   foregroundColor: isUnlimited ? cs.onSurface : accent,
                 ),
             ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.l10n.chargeSpeedDesc,
+            style: theme.textTheme.bodySmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
 
           if (widget.liveCurrentMa != null && widget.liveCurrentMa! > 0) ...[
@@ -245,7 +242,7 @@ class _DetentButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: AppConstants.animationFast,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? accent : pc.inset,
@@ -255,16 +252,18 @@ class _DetentButton extends StatelessWidget {
             width: 1.0,
           ),
         ),
-        child: Text(
-          label,
-          style: CockpitMono.style(
-            context,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : cs.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: CockpitMono.style(
+              context,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: selected ? Colors.white : cs.onSurfaceVariant,
+            ),
+            maxLines: 1,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
       ),
     );

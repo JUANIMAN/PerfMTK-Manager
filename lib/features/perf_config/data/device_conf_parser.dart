@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:manager/features/perf_config/data/device_config.dart';
 
 /// Pure Dart parser for PerfMTK device.conf hardware definition.
@@ -34,32 +36,40 @@ class DeviceConfParser {
       );
     }
 
-    // ── GPU freqs: prefer GPU_OPP_TABLE (new, KHz), fall back to GPU_FREQS (Hz)
+    // ── GPU freqs: prefer GPU_OPP_TABLE (KHz), or GPU_FREQS (Hz on legacy, KHz on modern)
     List<int> gpuFreqs;
     bool gpuFreqInKHz;
 
     final oppTable = vars['GPU_OPP_TABLE'];
     if (oppTable != null && oppTable.isNotEmpty) {
-      // Format: "0:1400000 1:1383000 ..."  values are in KHz
+      // Format: "0:1400000 1:1383000 ..." values are in KHz
       gpuFreqs = parseOppTable(oppTable);
       gpuFreqInKHz = true;
     } else {
-      // Legacy: "1400000000 1383000000 ..."  values are in Hz → convert to KHz
-      final hzFreqs = parseIntList(vars['GPU_FREQS']);
-      gpuFreqs = hzFreqs.map((hz) => hz ~/ 1000).toList();
-      gpuFreqInKHz = false;
+      final rawFreqs = parseIntList(vars['GPU_FREQS']);
+      final isLegacyHz = rawFreqs.any((f) => f > 10000000);
+      if (isLegacyHz) {
+        gpuFreqs = rawFreqs.map((hz) => hz ~/ 1000).toList();
+        gpuFreqInKHz = false;
+      } else {
+        gpuFreqs = List<int>.from(rawFreqs);
+        gpuFreqInKHz = true;
+      }
+      gpuFreqs.sort((a, b) => b.compareTo(a)); // descending
     }
 
     final dvfFreqs = parseIntList(vars['DVF_FREQS']);
+    final positiveDram = dvfFreqs.where((f) => f > 0);
+    final positiveGpu = gpuFreqs.where((f) => f > 0);
     final minDram = int.tryParse(vars['MIN_DRAM_FREQ'] ?? '') ??
-        (dvfFreqs.isNotEmpty ? dvfFreqs.first : 0);
+        (positiveDram.isNotEmpty ? positiveDram.reduce(math.min) : 0);
     final maxDram = int.tryParse(vars['MAX_DRAM_FREQ'] ?? '') ??
-        (dvfFreqs.isNotEmpty ? dvfFreqs.last : 0);
+        (positiveDram.isNotEmpty ? positiveDram.reduce(math.max) : 0);
 
     final minGpu = int.tryParse(vars['MIN_GPU_FREQ_KHZ'] ?? '') ??
-        (gpuFreqs.isNotEmpty ? gpuFreqs.last : 0);
+        (positiveGpu.isNotEmpty ? positiveGpu.reduce(math.min) : 0);
     final maxGpu = int.tryParse(vars['MAX_GPU_FREQ_KHZ'] ?? '') ??
-        (gpuFreqs.isNotEmpty ? gpuFreqs.first : 0);
+        (positiveGpu.isNotEmpty ? positiveGpu.reduce(math.max) : 0);
 
     return DeviceConfig(
       socName: vars['SOC_NAME'] ?? 'Unknown',
@@ -79,12 +89,14 @@ class DeviceConfParser {
       hasEas: vars['EAS_SUPPORT']?.toLowerCase() == 'true',
       hasUclamp: vars['UCLAMP_SUPPORT']?.toLowerCase() != 'false',
       hasGbe: vars['GBE_PATH'] != null && vars['GBE_PATH'] != 'none' && vars['GBE_PATH']!.isNotEmpty,
+      hasFpsgo: vars['FPSGO_PATH'] != null && vars['FPSGO_PATH'] != 'none' && vars['FPSGO_PATH']!.isNotEmpty,
       hasChargeBypass: (vars['CHARGER_COOLING_DEV'] != null &&
               vars['CHARGER_COOLING_DEV'] != 'none' &&
               vars['CHARGER_COOLING_DEV']!.isNotEmpty) ||
           vars['HAS_CHARGE_BYPASS']?.toLowerCase() == 'true' ||
           vars['HAS_CHARGE_SUSPEND']?.toLowerCase() == 'true',
       hasHardwareBypass: vars['HAS_CHARGE_BYPASS']?.toLowerCase() == 'true',
+      hasChargeSuspend: vars['HAS_CHARGE_SUSPEND']?.toLowerCase() == 'true',
       hasSmartFastCharge: vars['CHARGER_COOLING_DEV'] != null &&
           vars['CHARGER_COOLING_DEV'] != 'none' &&
           vars['CHARGER_COOLING_DEV']!.isNotEmpty,
@@ -92,6 +104,8 @@ class DeviceConfParser {
               vars['CHARGER_COOLING_DEV'] != 'none' &&
               vars['CHARGER_COOLING_DEV']!.isNotEmpty) ||
           (vars['BATTERY_PS_PATH'] != null && vars['BATTERY_PS_PATH'] != 'none'),
+      hasDvfsrcHelper: vars['HAS_DVFSRC_HELPER']?.toLowerCase() == 'true',
+      totalRamMb: int.tryParse(vars['TOTAL_RAM_MB'] ?? '') ?? 0,
       maxDisplayFps: int.tryParse(vars['MAX_DISPLAY_FPS'] ?? '') ?? 120,
       minDramFreq: minDram,
       maxDramFreq: maxDram,

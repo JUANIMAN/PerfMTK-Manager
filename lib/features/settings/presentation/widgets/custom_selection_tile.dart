@@ -71,7 +71,14 @@ class SelectionTile extends StatelessWidget {
                             )
                           : Text(
                               iconText!,
-                              style: const TextStyle(fontSize: 18),
+                              style: CockpitMono.style(
+                                context,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: isSelected
+                                    ? accent
+                                    : cs.onSurfaceVariant,
+                              ),
                             ),
                     ),
                   ),

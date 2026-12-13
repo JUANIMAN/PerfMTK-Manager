@@ -114,7 +114,8 @@ class LiveBatteryHeroCard extends StatelessWidget {
                     markerColor: isCareSuspended ? pc.live : cs.onSurface,
                     markerHaloColor: pc.panel,
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 10, left: 10, right: 10),
+                      padding:
+                          const EdgeInsets.only(top: 10, left: 16, right: 16),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -149,7 +150,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
                             statusBadgeText,
                             style: CockpitMono.style(
                               context,
-                              fontSize: 9.5,
+                              fontSize: 9.0,
                               fontWeight: FontWeight.w800,
                               color: primaryColor,
                             ),
@@ -201,26 +202,31 @@ class LiveBatteryHeroCard extends StatelessWidget {
                         if (est.$1.isNotEmpty)
                           Text(
                             est.$1,
-                            style: CockpitMono.style(
-                              context,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurface,
-                            ),
-                            maxLines: 2,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  fontSize: 12,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface,
+                                ),
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
                         if (est.$2 != null) ...[
                           const SizedBox(height: 2),
                           Text(
                             est.$2!,
-                            style: CockpitMono.style(
-                              context,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],

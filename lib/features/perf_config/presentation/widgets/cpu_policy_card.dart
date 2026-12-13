@@ -147,137 +147,82 @@ class _CoresStepper extends StatelessWidget {
     final cs = theme.colorScheme;
     final pc = context.perfColors;
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: AppConstants.spacing6),
-              Row(
-                children: List.generate(totalCores, (i) {
-                  final active = i < currentOnline;
-                  return GestureDetector(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      if (currentOnline == i + 1) {
-                        onChanged(i);
-                      } else {
-                        onChanged(i + 1);
-                      }
-                    },
-                    child: AnimatedContainer(
-                      duration: AppConstants.animationFast,
-                      margin: const EdgeInsets.only(right: 6),
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: active ? color : pc.inset,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: active ? color : pc.border,
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '${i + 1}',
-                          style: CockpitMono.style(
-                            context,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: active
-                                ? Colors.white
-                                : cs.onSurfaceVariant.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ],
-          ),
-        ),
-        _StepButton(
-          icon: Icons.remove_rounded,
-          color: color,
-          enabled: currentOnline > 0,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onChanged((currentOnline - 1).clamp(0, totalCores));
-          },
-        ),
-        const SizedBox(width: AppConstants.spacing6),
-        CockpitChip(
-          label: '$currentOnline/$totalCores',
-          backgroundColor: color.withValues(alpha: 0.14),
-          borderColor: color.withValues(alpha: 0.40),
-          foregroundColor: color,
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          radius: 6,
-          fontSize: 11,
-        ),
-        const SizedBox(width: AppConstants.spacing6),
-        _StepButton(
-          icon: Icons.add_rounded,
-          color: color,
-          enabled: currentOnline < totalCores,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onChanged((currentOnline + 1).clamp(0, totalCores));
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _StepButton extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  const _StepButton({
-    required this.icon,
-    required this.color,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedOpacity(
-      duration: AppConstants.animationFast,
-      opacity: enabled ? 1.0 : AppConstants.opacityDisabled,
-      child: Material(
-        color: color.withValues(alpha: isDark ? 0.12 : 0.08),
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: color.withValues(alpha: isDark ? 0.30 : 0.40),
-                width: 0.8,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            child: Icon(icon, color: color, size: 17),
-          ),
+            CockpitChip(
+              label: '$currentOnline/$totalCores',
+              backgroundColor: color.withValues(alpha: 0.14),
+              borderColor: color.withValues(alpha: 0.40),
+              foregroundColor: color,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              radius: 7,
+              fontSize: 11,
+            ),
+          ],
         ),
-      ),
+        const SizedBox(height: AppConstants.spacing8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: List.generate(totalCores, (i) {
+            final active = i < currentOnline;
+            return Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  if (currentOnline == i + 1) {
+                    onChanged(i);
+                  } else {
+                    onChanged(i + 1);
+                  }
+                },
+                borderRadius: BorderRadius.circular(8),
+                splashColor: color.withValues(alpha: 0.16),
+                highlightColor: color.withValues(alpha: 0.06),
+                child: AnimatedContainer(
+                  duration: AppConstants.animationFast,
+                  curve: Curves.easeOutCubic,
+                  width: 36,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: active ? color : pc.inset,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: active ? color : pc.border,
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${i + 1}',
+                      style: CockpitMono.style(
+                        context,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: active
+                            ? Colors.white
+                            : cs.onSurfaceVariant.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
     );
   }
 }

@@ -1,21 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/section_card.dart';
 
-/// FPSGO configuration card — FORCE_ONOFF segmented control + BOOST_TA & rescue toggles.
+/// FPSGO configuration card — FORCE_ONOFF, FSTB quantile, rescue, and down-throttle.
 class FpsgoCard extends StatelessWidget {
   /// 0 = off, 1 = on, 2 = free.
   final int forceOnOff;
 
-  /// 0 = disabled, 1 = enabled.
-  final int boostTa;
-
-  /// 0 = disabled, 1 = enabled.
+  /// -1 = auto/native, 0 = disabled, 1 = enabled.
   final int rescueEnable;
 
-  /// 0 = disabled, 1 = enabled.
+  /// -1 = auto/native, 0 = disabled, 1 = enabled.
   final int ultraRescue;
 
   /// 0 = standard, 1 = down-throttle suppressed.
@@ -28,7 +24,6 @@ class FpsgoCard extends StatelessWidget {
 
   final void Function({
     required int forceOnOff,
-    required int boostTa,
     required int rescueEnable,
     required int ultraRescue,
     required int downThrottle,
@@ -38,22 +33,22 @@ class FpsgoCard extends StatelessWidget {
   const FpsgoCard({
     super.key,
     required this.forceOnOff,
-    required this.boostTa,
-    this.rescueEnable = 0,
-    this.ultraRescue = 0,
+    this.rescueEnable = -1,
+    this.ultraRescue = -1,
     this.downThrottle = 0,
     this.fstbTuneQuantile = 50,
     required this.color,
     required this.onChanged,
   });
 
+  static int _normalizeTriState(int v) => v < 0 ? -1 : (v > 0 ? 1 : 0);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final taOn = boostTa == 1;
-    final rescueOn = rescueEnable == 1;
-    final ultraOn = ultraRescue == 1;
+    final normRescue = _normalizeTriState(rescueEnable);
+    final normUltra = _normalizeTriState(ultraRescue);
     final downThrottleOn = downThrottle == 1;
 
     return SectionCard(
@@ -64,15 +59,12 @@ class FpsgoCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── FORCE_ONOFF ──────────────────────────────────────────────────
-          Text(
-            context.l10n.forceOnOff,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
+          CockpitKernelTitle(
+            title: context.l10n.forceOnOff,
+            kernelKey: 'FORCE_ONOFF',
           ),
           const SizedBox(height: AppConstants.spacing8),
-          _SegmentedOption(
+          CockpitSegmentedRow<int>(
             options: [
               (
                 value: 0,
@@ -94,7 +86,6 @@ class FpsgoCard extends StatelessWidget {
             color: color,
             onChanged: (v) => onChanged(
               forceOnOff: v,
-              boostTa: boostTa,
               rescueEnable: rescueEnable,
               ultraRescue: ultraRescue,
               downThrottle: downThrottle,
@@ -105,12 +96,9 @@ class FpsgoCard extends StatelessWidget {
           const SizedBox(height: AppConstants.spacing20),
 
           // ── FSTB_TUNE_QUANTILE ───────────────────────────────────────────
-          Text(
-            context.l10n.fstbTuneQuantileTitle,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
+          CockpitKernelTitle(
+            title: context.l10n.fstbTuneQuantileTitle,
+            kernelKey: 'FSTB_TUNE_QUANTILE',
           ),
           const SizedBox(height: AppConstants.spacing4),
           Text(
@@ -121,7 +109,7 @@ class FpsgoCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppConstants.spacing8),
-          _SegmentedOption(
+          CockpitSegmentedRow<int>(
             options: [
               (
                 value: 50,
@@ -143,7 +131,6 @@ class FpsgoCard extends StatelessWidget {
             color: color,
             onChanged: (v) => onChanged(
               forceOnOff: forceOnOff,
-              boostTa: boostTa,
               rescueEnable: rescueEnable,
               ultraRescue: ultraRescue,
               downThrottle: downThrottle,
@@ -151,142 +138,96 @@ class FpsgoCard extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: AppConstants.spacing20),
+          const SizedBox(height: AppConstants.spacing16),
+          Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
+          const SizedBox(height: AppConstants.spacing8),
 
-          // ── BOOST_TA toggle ──────────────────────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.taBoost,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      taOn
-                          ? context.l10n.taBoostEnabled
-                          : context.l10n.taBoostDisabled,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: taOn ? color : cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+          // ── RESCUE_ENABLE (Tri-state: Auto=-1 / Off=0 / On=1) ────────────
+          CockpitKernelTitle(
+            title: context.l10n.rescueEnable,
+            kernelKey: 'RESCUE_ENABLE',
+          ),
+          const SizedBox(height: AppConstants.spacing4),
+          Text(
+            context.l10n.rescueEnableDesc,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppConstants.spacing8),
+          CockpitSegmentedRow<int>(
+            options: [
+              (
+                value: -1,
+                label: context.l10n.fpsgoAutoOption,
+                icon: Icons.auto_mode_rounded,
               ),
-              CockpitSwitch(
-                value: taOn,
-                activeColor: color,
-                semanticLabel: context.l10n.taBoost,
-                onChanged: (v) {
-                  onChanged(
-                    forceOnOff: forceOnOff,
-                    boostTa: v ? 1 : 0,
-                    rescueEnable: rescueEnable,
-                    ultraRescue: ultraRescue,
-                    downThrottle: downThrottle,
-                    fstbTuneQuantile: fstbTuneQuantile,
-                  );
-                },
+              (
+                value: 0,
+                label: context.l10n.offOption,
+                icon: Icons.block_rounded,
+              ),
+              (
+                value: 1,
+                label: context.l10n.onOption,
+                icon: Icons.check_circle_rounded,
               ),
             ],
+            selectedValue: normRescue,
+            color: color,
+            onChanged: (v) => onChanged(
+              forceOnOff: forceOnOff,
+              rescueEnable: v,
+              ultraRescue: ultraRescue,
+              downThrottle: downThrottle,
+              fstbTuneQuantile: fstbTuneQuantile,
+            ),
           ),
 
           const SizedBox(height: AppConstants.spacing16),
           Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
           const SizedBox(height: AppConstants.spacing8),
 
-          // ── RESCUE_ENABLE toggle ─────────────────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.rescueEnable,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      context.l10n.rescueEnableDesc,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: rescueOn ? color : cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              CockpitSwitch(
-                value: rescueOn,
-                activeColor: color,
-                semanticLabel: context.l10n.rescueEnable,
-                onChanged: (v) {
-                  onChanged(
-                    forceOnOff: forceOnOff,
-                    boostTa: boostTa,
-                    rescueEnable: v ? 1 : 0,
-                    ultraRescue: ultraRescue,
-                    downThrottle: downThrottle,
-                    fstbTuneQuantile: fstbTuneQuantile,
-                  );
-                },
-              ),
-            ],
+          // ── ULTRA_RESCUE (Tri-state: Auto=-1 / Off=0 / On=1) ─────────────
+          CockpitKernelTitle(
+            title: context.l10n.ultraRescue,
+            kernelKey: 'ULTRA_RESCUE',
           ),
-
-          const SizedBox(height: AppConstants.spacing16),
-          Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
+          const SizedBox(height: AppConstants.spacing4),
+          Text(
+            context.l10n.ultraRescueDesc,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: AppConstants.spacing8),
-
-          // ── ULTRA_RESCUE toggle ──────────────────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.ultraRescue,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      context.l10n.ultraRescueDesc,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: ultraOn ? color : cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+          CockpitSegmentedRow<int>(
+            options: [
+              (
+                value: -1,
+                label: context.l10n.fpsgoAutoOption,
+                icon: Icons.auto_mode_rounded,
               ),
-              CockpitSwitch(
-                value: ultraOn,
-                activeColor: color,
-                semanticLabel: context.l10n.ultraRescue,
-                onChanged: (v) {
-                  onChanged(
-                    forceOnOff: forceOnOff,
-                    boostTa: boostTa,
-                    rescueEnable: rescueEnable,
-                    ultraRescue: v ? 1 : 0,
-                    downThrottle: downThrottle,
-                    fstbTuneQuantile: fstbTuneQuantile,
-                  );
-                },
+              (
+                value: 0,
+                label: context.l10n.offOption,
+                icon: Icons.block_rounded,
+              ),
+              (
+                value: 1,
+                label: context.l10n.onOption,
+                icon: Icons.check_circle_rounded,
               ),
             ],
+            selectedValue: normUltra,
+            color: color,
+            onChanged: (v) => onChanged(
+              forceOnOff: forceOnOff,
+              rescueEnable: rescueEnable,
+              ultraRescue: v,
+              downThrottle: downThrottle,
+              fstbTuneQuantile: fstbTuneQuantile,
+            ),
           ),
 
           const SizedBox(height: AppConstants.spacing16),
@@ -300,12 +241,9 @@ class FpsgoCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      context.l10n.downThrottle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface,
-                      ),
+                    CockpitKernelTitle(
+                      title: context.l10n.downThrottle,
+                      kernelKey: 'DOWN_THROTTLE',
                     ),
                     const SizedBox(height: AppConstants.spacing4),
                     Text(
@@ -324,7 +262,6 @@ class FpsgoCard extends StatelessWidget {
                 onChanged: (v) {
                   onChanged(
                     forceOnOff: forceOnOff,
-                    boostTa: boostTa,
                     rescueEnable: rescueEnable,
                     ultraRescue: ultraRescue,
                     downThrottle: v ? 1 : 0,
@@ -336,88 +273,6 @@ class FpsgoCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-// ── Segmented option row ──────────────────────────────────────────────────────
-
-class _SegmentedOption extends StatelessWidget {
-  final List<({int value, String label, IconData icon})> options;
-  final int selectedValue;
-  final Color color;
-  final ValueChanged<int> onChanged;
-
-  const _SegmentedOption({
-    required this.options,
-    required this.selectedValue,
-    required this.color,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    return Row(
-      children: options.map((opt) {
-        final selected = opt.value == selectedValue;
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(right: AppConstants.spacing6),
-            child: AnimatedContainer(
-              duration: AppConstants.animationFast,
-              decoration: BoxDecoration(
-                color: selected
-                    ? color.withValues(alpha: 0.15)
-                    : cs.surfaceContainerHighest,
-                borderRadius:
-                    BorderRadius.circular(AppConstants.radiusMedium),
-                border: Border.all(
-                  color: selected ? color : cs.outlineVariant,
-                  width: selected ? 1.5 : 1,
-                ),
-              ),
-              child: InkWell(
-                onTap: () {
-                  if (opt.value != selectedValue) {
-                    HapticFeedback.selectionClick();
-                  }
-                  onChanged(opt.value);
-                },
-                borderRadius:
-                    BorderRadius.circular(AppConstants.radiusMedium),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppConstants.spacing10,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        opt.icon,
-                        size: 18,
-                        color: selected ? color : cs.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: AppConstants.spacing4),
-                      Text(
-                        opt.label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: selected ? color : cs.onSurfaceVariant,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      }).toList(),
     );
   }
 }

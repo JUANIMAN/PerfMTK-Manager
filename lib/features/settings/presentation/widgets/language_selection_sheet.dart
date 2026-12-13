@@ -22,14 +22,14 @@ class LanguageSelectionSheet extends StatelessWidget {
     final languages = [
       (
         code: 'en',
-        iconText: '🇬🇧',
+        iconText: 'EN',
         color: pc.live,
         title: 'English',
         subtitle: 'English',
       ),
       (
         code: 'es',
-        iconText: '🇪🇸',
+        iconText: 'ES',
         color: pc.warm,
         title: 'Español',
         subtitle: 'Spanish',

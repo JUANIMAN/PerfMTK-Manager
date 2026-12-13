@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/core/design/design.dart';
+import 'package:manager/l10n/l10n.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+/// V3 machined instrumentation About dialog for PerfMTK Manager.
 class CustomAboutDialog extends StatefulWidget {
   const CustomAboutDialog({super.key});
 
@@ -14,13 +15,13 @@ class CustomAboutDialog extends StatefulWidget {
 
 class _CustomAboutDialogState extends State<CustomAboutDialog>
     with SingleTickerProviderStateMixin, EntryAnimationMixin {
-  late String version = '';
+  String _version = '';
 
   @override
   void initState() {
     super.initState();
     _getInfo();
-    initEntryAnimation(duration: AppConstants.animationSlow);
+    initEntryAnimation(duration: AppConstants.animationNormal);
   }
 
   @override
@@ -31,88 +32,135 @@ class _CustomAboutDialogState extends State<CustomAboutDialog>
 
   Future<void> _getInfo() async {
     final packageInfo = await PackageInfo.fromPlatform();
+    if (!mounted) return;
     setState(() {
-      version = packageInfo.version;
+      _version = packageInfo.version;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
 
     return buildWithEntryAnimation(
       Dialog(
+        backgroundColor: pc.panel,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusXLarge),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: pc.border, width: 1.0),
         ),
-        elevation: AppConstants.elevationLarge,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(context, isDarkMode, primaryColor),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppConstants.spacing24,
-                AppConstants.spacing24,
-                AppConstants.spacing24,
-                AppConstants.spacing16,
+            DotMatrixLayer(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: pc.inset,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: pc.border, width: 1.0),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/icon/icon.png',
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'PerfMTK Manager',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (_version.isNotEmpty)
+                      CockpitChip(
+                        label: context.l10n.appVersionLabel(_version),
+                        backgroundColor: pc.accent.withValues(alpha: 0.14),
+                        borderColor: pc.accent.withValues(alpha: 0.40),
+                        foregroundColor: pc.accent,
+                      ),
+                  ],
+                ),
               ),
+            ),
+            Divider(height: 1, color: pc.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
               child: Column(
                 children: [
                   Text(
                     context.l10n.aboutDescription,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      height: 1.5,
-                      letterSpacing: 0.2,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                      height: 1.45,
+                      fontSize: 12.5,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: AppConstants.spacing24),
-                  _buildInfoRow(
+                  const SizedBox(height: 16),
+                  _buildMetaRow(
                     context,
-                    Icons.memory,
+                    Icons.memory_rounded,
                     context.l10n.compDevices,
                     'MediaTek™',
                   ),
-                  const SizedBox(height: AppConstants.spacing16),
-                  _buildInfoRow(
+                  const SizedBox(height: 8),
+                  _buildMetaRow(
                     context,
-                    Icons.developer_mode,
+                    Icons.code_rounded,
                     context.l10n.developer,
                     'JUANIMAN',
                   ),
                 ],
               ),
             ),
-            const Divider(),
+            Divider(height: 1, color: pc.border),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppConstants.spacing24,
-                AppConstants.spacing16,
-                AppConstants.spacing24,
-                AppConstants.spacing24,
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildSocialButton(
-                    context,
-                    'GitHub',
-                    Icons.code,
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      launchUrlString('https://github.com/JUANIMAN/PerfMTK-Manager');
-                    },
+                  Expanded(
+                    child: _buildActionButton(
+                      context,
+                      'GitHub',
+                      Icons.code_rounded,
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        launchUrlString(
+                          'https://github.com/JUANIMAN/PerfMTK-Manager',
+                        );
+                      },
+                    ),
                   ),
-                  _buildSocialButton(
-                    context,
-                    'Telegram',
-                    Icons.telegram,
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      launchUrlString('https://t.me/RePerfMTK');
-                    },
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildActionButton(
+                      context,
+                      'Telegram',
+                      Icons.telegram_rounded,
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        launchUrlString('https://t.me/RePerfMTK');
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -123,159 +171,78 @@ class _CustomAboutDialogState extends State<CustomAboutDialog>
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isDarkMode, Color primaryColor) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: AppConstants.spacing32),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            primaryColor,
-            primaryColor.withValues(alpha: 0.8),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppConstants.radiusXLarge),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: primaryColor.border,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
+  Widget _buildMetaRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+
+    return RecessedInset(
+      radius: 10,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
         children: [
-          _buildAppIcon(),
-          const SizedBox(height: AppConstants.spacing20),
-          Text(
-            'PerfMTK Manager',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: AppConstants.spacing6),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.spacing12,
-              vertical: AppConstants.spacing4,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white.border,
-              borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-            ),
+          Icon(icon, size: 17, color: pc.accent),
+          const SizedBox(width: 10),
+          Expanded(
             child: Text(
-              context.l10n.appVersionLabel(version),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.white.withValues(alpha: 0.9),
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
+          Text(
+            value,
+            style: CockpitMono.style(
+              context,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: cs.onSurface,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildAppIcon() {
-    return Container(
-      padding: const EdgeInsets.all(AppConstants.spacing4),
-      decoration: BoxDecoration(
-        color: Colors.white.border,
-        shape: BoxShape.circle,
-      ),
-      child: ClipOval(
-        child: Image.asset(
-          'assets/icon/icon.png',
-          width: 100,
-          height: 100,
-          fit: BoxFit.cover,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(
-      BuildContext context,
-      IconData icon,
-      String title,
-      String value,
-      ) {
-    return Row(
-      children: [
-        IconContainer(
-          icon: icon,
-          color: Theme.of(context).colorScheme.primary,
-          size: AppConstants.spacing12,
-          iconSize: AppConstants.iconSizeMedium,
-        ),
-        const SizedBox(width: AppConstants.spacing16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).textTheme.bodySmall?.color,
-              ),
-            ),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSocialButton(
-      BuildContext context,
-      String label,
-      IconData icon, {
-        required VoidCallback onTap,
-      }) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+  Widget _buildActionButton(
+    BuildContext context,
+    String label,
+    IconData icon, {
+    required VoidCallback onTap,
+  }) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
 
     return Material(
-      color: Colors.transparent,
+      color: pc.inset,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: pc.border, width: 1.0),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppConstants.radiusSmall),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppConstants.spacing20,
-            vertical: AppConstants.spacing12,
-          ),
-          decoration: BoxDecoration(
-            color: primaryColor.light,
-            borderRadius: BorderRadius.circular(AppConstants.radiusSmall),
-            border: Border.all(
-              color: primaryColor.border,
-              width: 1,
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: AppConstants.iconSizeSmall,
-                color: primaryColor,
-              ),
-              const SizedBox(width: AppConstants.spacing12),
+              Icon(icon, size: 17, color: pc.accent),
+              const SizedBox(width: 7),
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: primaryColor,
-                  fontWeight: FontWeight.w600,
+                style: CockpitMono.style(
+                  context,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface,
                 ),
               ),
             ],

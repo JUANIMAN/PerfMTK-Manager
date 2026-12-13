@@ -37,6 +37,10 @@ class AppSearchBar extends StatelessWidget {
           size: 18,
           color: pc.accent,
         ),
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 40,
+          minHeight: 44,
+        ),
         suffixIcon: searchQuery.isNotEmpty
             ? IconButton(
                 icon: Icon(
@@ -51,6 +55,10 @@ class AppSearchBar extends StatelessWidget {
                 },
               )
             : null,
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 38,
+          minHeight: 44,
+        ),
         filled: true,
         isDense: true,
         fillColor: pc.panel,

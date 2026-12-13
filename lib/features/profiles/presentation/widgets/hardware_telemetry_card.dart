@@ -75,7 +75,7 @@ class HardwareTelemetryCard extends StatelessWidget {
         ? 'SILICON DIE · ${archSummary.toUpperCase()}'
         : context.l10n.cpuClustersHeader.toUpperCase();
     final rightReadout = state.uclamp.isNotEmpty
-        ? state.uclamp
+        ? _formatUclamp(state.uclamp)
         : (state.socName.isNotEmpty ? state.socName.toUpperCase() : '');
 
     return Padding(
@@ -181,7 +181,7 @@ class HardwareTelemetryCard extends StatelessWidget {
                   if (i > 0) const SizedBox(width: 5),
                   Expanded(
                     child: SizedBox(
-                      height: 50,
+                      height: 72,
                       child: RecessedInset(
                         radius: 8,
                         padding: const EdgeInsets.symmetric(
@@ -191,11 +191,16 @@ class HardwareTelemetryCard extends StatelessWidget {
                         child: Column(
                           children: [
                             Expanded(
-                              child: Align(
+                              child: Container(
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: pc.track.withValues(alpha: 0.45),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
                                 alignment: Alignment.bottomCenter,
                                 child: TweenAnimationBuilder<double>(
                                   tween: Tween<double>(
-                                    end: coreEntries[i].ratio.clamp(0.18, 1.0),
+                                    end: coreEntries[i].ratio.clamp(0.08, 1.0),
                                   ),
                                   duration: const Duration(milliseconds: 240),
                                   curve: Curves.easeOutCubic,
@@ -311,21 +316,17 @@ class HardwareTelemetryCard extends StatelessWidget {
     }
 
     final samples = history?.socTemps ?? const <double>[];
-    final double delta;
+    final String? thermalSummary;
     if (samples.length >= 2) {
-      delta = samples.last - samples[samples.length - 2];
+      final minT = samples.reduce(math.min);
+      final maxT = samples.reduce(math.max);
+      thermalSummary = 'MIN ${minT.round()}° · PEAK ${maxT.round()}°';
     } else {
-      delta = state.thermalGuardianTrend;
+      thermalSummary = null;
     }
-    final sign = delta >= 0 ? '+' : '';
     final subParts = <String>[
-      if (samples.length >= 2 || state.thermalGuardianEnabled)
-        'ΔT $sign${delta.toStringAsFixed(1)}°C',
+      ?thermalSummary,
       thermalEnabled ? 'Thermal OEM' : 'Thermal OFF',
-      if (state.thermalGuardianEnabled)
-        state.thermalGuardianClampStep > 0
-            ? 'TG L${state.thermalGuardianClampStep}/${state.thermalGuardianMaxSteps}'
-            : 'TG ${state.thermalGuardianTargetC}°C',
     ];
 
     final tempsToPlot =
@@ -467,9 +468,7 @@ class HardwareTelemetryCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          state.gpuType.isNotEmpty
-                              ? 'GPU · ${state.gpuType}'
-                              : context.l10n.gpuCore.toUpperCase(),
+                          context.l10n.gpuCore.toUpperCase(),
                           style: CockpitMono.style(
                             context,
                             fontSize: 10,
@@ -602,6 +601,11 @@ class HardwareTelemetryCard extends StatelessWidget {
     final pc = context.perfColors;
     final cs = Theme.of(context).colorScheme;
     final hasVip = state.backgroundJailed || state.pinnedThreads.isNotEmpty;
+    final phText = state.powerhookActive
+        ? context.l10n.powerhookActive
+        : (state.powerhookWrapped
+            ? context.l10n.powerhookPassthrough
+            : context.l10n.powerhookInactive);
 
     final Color ledColor;
     final String title;
@@ -614,6 +618,7 @@ class HardwareTelemetryCard extends StatelessWidget {
         if (state.backgroundJailed) 'BG Jailed',
         if (state.pinnedThreads.isNotEmpty)
           '${state.pinnedThreads.length} threads',
+        phText,
       ];
       detail = parts.join(' · ');
     } else {
@@ -635,6 +640,7 @@ class HardwareTelemetryCard extends StatelessWidget {
         if (powerW != null && powerW.abs() >= 0.05)
           '${powerW.abs().toStringAsFixed(1)}W',
         if (battTemp != null) '$battTemp°C',
+        phText,
       ];
       detail = railParts.join(' · ');
     }
@@ -687,6 +693,30 @@ class HardwareTelemetryCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _formatUclamp(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final minMatch = RegExp(
+      r'min:\s*([0-9.]+|max)',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    final maxMatch = RegExp(
+      r'max:\s*([0-9.]+|max)',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (minMatch == null || maxMatch == null) return trimmed;
+
+    int? parsePct(String token) {
+      if (token.toLowerCase() == 'max') return 100;
+      return double.tryParse(token)?.round().clamp(0, 100);
+    }
+
+    final minPct = parsePct(minMatch.group(1)!);
+    final maxPct = parsePct(maxMatch.group(1)!);
+    if (minPct == null || maxPct == null) return trimmed;
+    return 'uClamp $minPct–$maxPct%';
   }
 
   // ── Helper Math & Formatters ───────────────────────────────────────────────
@@ -744,7 +774,7 @@ class HardwareTelemetryCard extends StatelessWidget {
         final minMhz = p.minFreq / 1000.0;
         final maxMhz = p.maxFreq / 1000.0;
         final r = (mhz - minMhz) / (maxMhz - minMhz);
-        return r.clamp(0.1, 1.0);
+        return r.clamp(0.08, 1.0);
       }
     }
     final (minMhz, maxMhz) = switch (index) {
@@ -755,7 +785,7 @@ class HardwareTelemetryCard extends StatelessWidget {
     };
     if (maxMhz <= minMhz) return 0.5;
     final r = (mhz - minMhz) / (maxMhz - minMhz);
-    return r.clamp(0.1, 1.0);
+    return r.clamp(0.08, 1.0);
   }
 
   double _calcGpuRatio(String raw) {

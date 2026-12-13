@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/freq_slider.dart';
@@ -72,56 +73,55 @@ class GpuCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── DVFS / Fixed toggle ──────────────────────────────────────────
+          // ── DVFS / Fixed segmented selector ──────────────────────────────
+          Text(
+            context.l10n.freqMode,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: cs.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppConstants.spacing8),
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.freqMode,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spacing4),
-                    Text(
-                      isDvfs
-                          ? context.l10n.dvfsAuto
-                          : context.l10n.fixedFreq,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                child: _FreqModeOption(
+                  icon: Icons.auto_mode_rounded,
+                  label: context.l10n.dvfsAuto,
+                  selected: isDvfs,
+                  color: color,
+                  onTap: isDvfs
+                      ? null
+                      : () {
+                          HapticFeedback.selectionClick();
+                          onChanged(
+                            freq: -1,
+                            governor: gpuGovernor,
+                            minFreq: gpuMinFreq,
+                            maxFreq: gpuMaxFreq,
+                          );
+                        },
                 ),
               ),
-              CockpitSwitch(
-                value: !isDvfs,
-                activeColor: color,
-                semanticLabel: context.l10n.fixedFreq,
-                onChanged: (fixed) {
-                  if (fixed) {
-                    // Default to highest freq when enabling fixed mode
-                    final defaultFreq = highestFreq;
-                    onChanged(
-                      freq: defaultFreq,
-                      governor: gpuGovernor,
-                      minFreq: gpuMinFreq,
-                      maxFreq: gpuMaxFreq,
-                    );
-                  } else {
-                    onChanged(
-                      freq: -1,
-                      governor: gpuGovernor,
-                      minFreq: gpuMinFreq,
-                      maxFreq: gpuMaxFreq,
-                    );
-                  }
-                },
+              const SizedBox(width: AppConstants.spacing8),
+              Expanded(
+                child: _FreqModeOption(
+                  icon: Icons.lock_clock_rounded,
+                  label: context.l10n.fixedFreq,
+                  selected: !isDvfs,
+                  color: color,
+                  onTap: !isDvfs
+                      ? null
+                      : () {
+                          HapticFeedback.selectionClick();
+                          onChanged(
+                            freq: highestFreq,
+                            governor: gpuGovernor,
+                            minFreq: gpuMinFreq,
+                            maxFreq: gpuMaxFreq,
+                          );
+                        },
+                ),
               ),
             ],
           ),
@@ -209,6 +209,80 @@ class GpuCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _FreqModeOption extends StatelessWidget {
+  const _FreqModeOption({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          splashColor: color.withValues(alpha: 0.12),
+          highlightColor: color.withValues(alpha: 0.05),
+          child: AnimatedContainer(
+            duration: AppConstants.animationFast,
+            curve: Curves.easeOutCubic,
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: selected ? color.withValues(alpha: 0.14) : pc.panel,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: selected ? color : pc.border,
+                width: selected ? 1.4 : 1.0,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 15,
+                    color: selected ? color : cs.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontSize: 12,
+                          fontWeight:
+                              selected ? FontWeight.w800 : FontWeight.w600,
+                          color: selected ? color : cs.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

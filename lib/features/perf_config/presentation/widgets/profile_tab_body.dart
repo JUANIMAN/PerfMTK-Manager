@@ -378,11 +378,9 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
       );
     }
 
-    sections.add(const SizedBox(height: AppConstants.spacing20));
+    sections.add(const SizedBox(height: AppConstants.spacing16));
 
     // ── GPU ──────────────────────────────────────────────────────────────
-    sections.add(SectionLabel(label: 'GPU', color: profileColor));
-    sections.add(const SizedBox(height: AppConstants.spacing8));
     sections.add(
       GpuCard(
         gpuFreq: config.gpu.gpuFreq,
@@ -410,14 +408,7 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     );
 
     // ── DISPLAY ──────────────────────────────────────────────────────────
-    sections.add(const SizedBox(height: AppConstants.spacing20));
-    sections.add(
-      SectionLabel(
-        label: context.l10n.displayTitle,
-        color: profileColor,
-      ),
-    );
-    sections.add(const SizedBox(height: AppConstants.spacing8));
+    sections.add(const SizedBox(height: AppConstants.spacing12));
     sections.add(
       DisplayCard(
         refreshRate: config.refreshRate,
@@ -431,9 +422,7 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
 
     // ── DEVFREQ ──────────────────────────────────────────────────────────
     if (device.dvfAvailable && device.dvfFreqs.isNotEmpty) {
-      sections.add(const SizedBox(height: AppConstants.spacing20));
-      sections.add(SectionLabel(label: 'DRAM DVFS', color: profileColor));
-      sections.add(const SizedBox(height: AppConstants.spacing8));
+      sections.add(const SizedBox(height: AppConstants.spacing12));
       sections.add(
         DevfreqCard(
           dvfGovernor: config.devfreq.dvfGovernor,
@@ -461,19 +450,32 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
 
     // ── UFS ──────────────────────────────────────────────────────────────
     if (device.ufsAvailable) {
-      sections.add(const SizedBox(height: AppConstants.spacing20));
-      sections.add(SectionLabel(label: 'UFS', color: profileColor));
-      sections.add(const SizedBox(height: AppConstants.spacing8));
+      sections.add(const SizedBox(height: AppConstants.spacing12));
       sections.add(
         UfsCard(
           ufsGovernor: config.ufs.ufsGovernor,
           ufsClkEnable: config.ufs.ufsClkEnable,
+          clkgateEnable: config.ufs.clkgateEnable,
+          clkgateDelayMs: config.ufs.clkgateDelayMs,
+          writeBooster: config.ufs.writeBooster,
           availableGovernors: device.ufsGovernors,
           color: profileColor,
-          onChanged: (gov, clk) {
+          onChanged: ({
+            String? governor,
+            int? clkEnable,
+            int? clkgateEnable,
+            int? clkgateDelayMs,
+            int? writeBooster,
+          }) {
             notifier.update(
               config.copyWith(
-                ufs: config.ufs.copyWith(ufsGovernor: gov, ufsClkEnable: clk),
+                ufs: config.ufs.copyWith(
+                  ufsGovernor: governor ?? config.ufs.ufsGovernor,
+                  ufsClkEnable: clkEnable ?? config.ufs.ufsClkEnable,
+                  clkgateEnable: clkgateEnable ?? config.ufs.clkgateEnable,
+                  clkgateDelayMs: clkgateDelayMs ?? config.ufs.clkgateDelayMs,
+                  writeBooster: writeBooster ?? config.ufs.writeBooster,
+                ),
               ),
             );
           },
@@ -483,13 +485,10 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
 
     // ── FPSGO ────────────────────────────────────────────────────────────
     if (device.hasFpsgo) {
-      sections.add(const SizedBox(height: AppConstants.spacing20));
-      sections.add(SectionLabel(label: 'FPSGO', color: profileColor));
-      sections.add(const SizedBox(height: AppConstants.spacing8));
+      sections.add(const SizedBox(height: AppConstants.spacing12));
       sections.add(
         FpsgoCard(
           forceOnOff: config.fpsgo.forceOnOff,
-          boostTa: config.fpsgo.boostTa,
           rescueEnable: config.fpsgo.rescueEnable,
           ultraRescue: config.fpsgo.ultraRescue,
           downThrottle: config.fpsgo.downThrottle,
@@ -497,7 +496,6 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
           color: profileColor,
           onChanged: ({
             required forceOnOff,
-            required boostTa,
             required rescueEnable,
             required ultraRescue,
             required downThrottle,
@@ -507,7 +505,6 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
               config.copyWith(
                 fpsgo: config.fpsgo.copyWith(
                   forceOnOff: forceOnOff,
-                  boostTa: boostTa,
                   rescueEnable: rescueEnable,
                   ultraRescue: ultraRescue,
                   downThrottle: downThrottle,
@@ -522,9 +519,7 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
 
     // ── GBE (Game Turbo) ──────────────────────────────────────────────────
     if (device.hasGbe) {
-      sections.add(const SizedBox(height: AppConstants.spacing20));
-      sections.add(SectionLabel(label: 'Game Turbo', color: profileColor));
-      sections.add(const SizedBox(height: AppConstants.spacing8));
+      sections.add(const SizedBox(height: AppConstants.spacing12));
       sections.add(
         GbeCard(
           gbeEnable: config.gbe.gbeEnable,
@@ -545,29 +540,24 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     }
 
     // ── VIRTUAL MEMORY (VM) ───────────────────────────────────────────────
-    sections.add(const SizedBox(height: AppConstants.spacing20));
-    sections.add(
-      SectionLabel(
-        label: context.l10n.vmTitle,
-        color: profileColor,
-      ),
-    );
-    sections.add(const SizedBox(height: AppConstants.spacing8));
+    sections.add(const SizedBox(height: AppConstants.spacing12));
     sections.add(
       VmCard(
         swappiness: config.vm.swappiness,
         mglru: config.vm.mglru,
+        mglruMinTtlMs: config.vm.mglruMinTtlMs,
         watermarkScaleFactor: config.vm.watermarkScaleFactor,
         compactionProactiveness: config.vm.compactionProactiveness,
-        compactOnLaunch: config.vm.compactOnLaunch,
+        vfsCachePressure: config.vm.vfsCachePressure,
         statInterval: config.vm.statInterval,
         color: profileColor,
         onChanged: ({
           swappiness,
           mglru,
+          mglruMinTtlMs,
           watermarkScaleFactor,
           compactionProactiveness,
-          compactOnLaunch,
+          vfsCachePressure,
           statInterval,
         }) {
           notifier.update(
@@ -575,12 +565,14 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
               vm: config.vm.copyWith(
                 swappiness: swappiness ?? config.vm.swappiness,
                 mglru: mglru ?? config.vm.mglru,
+                mglruMinTtlMs: mglruMinTtlMs ?? config.vm.mglruMinTtlMs,
                 watermarkScaleFactor:
                     watermarkScaleFactor ?? config.vm.watermarkScaleFactor,
                 compactionProactiveness:
                     compactionProactiveness ??
                     config.vm.compactionProactiveness,
-                compactOnLaunch: compactOnLaunch ?? config.vm.compactOnLaunch,
+                vfsCachePressure:
+                    vfsCachePressure ?? config.vm.vfsCachePressure,
                 statInterval: statInterval ?? config.vm.statInterval,
               ),
             ),
@@ -590,16 +582,7 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     );
 
     // ── THERMAL & CHARGING ────────────────────────────────────────────────
-    sections.add(const SizedBox(height: AppConstants.spacing20));
-    sections.add(
-      SectionLabel(
-        label: device.hasHardwareBypass
-            ? context.l10n.thermalChargeTitle
-            : context.l10n.thermalFastChargeTitle,
-        color: profileColor,
-      ),
-    );
-    sections.add(const SizedBox(height: AppConstants.spacing8));
+    sections.add(const SizedBox(height: AppConstants.spacing12));
     sections.add(
       ChargeThermalCard(
         bypassChargeThrottle: device.hasHardwareBypass
@@ -643,28 +626,24 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     );
 
     // ── TOUCH & DIGITIZER BOOSTER ─────────────────────────────────────────
-    sections.add(const SizedBox(height: AppConstants.spacing20));
-    sections.add(
-      SectionLabel(
-        label: context.l10n.touchBoosterTitle,
-        color: profileColor,
-      ),
-    );
-    sections.add(const SizedBox(height: AppConstants.spacing8));
+    sections.add(const SizedBox(height: AppConstants.spacing12));
     sections.add(
       TouchCard(
         gameMode: config.touch.gameMode,
         thpSmooth: config.touch.thpSmooth,
+        sensorBoost: config.touch.sensorBoost,
         color: profileColor,
         onChanged: ({
           required bool gameMode,
           required bool thpSmooth,
+          required bool sensorBoost,
         }) {
           notifier.update(
             config.copyWith(
               touch: config.touch.copyWith(
                 gameMode: gameMode,
                 thpSmooth: thpSmooth,
+                sensorBoost: sensorBoost,
               ),
             ),
           );

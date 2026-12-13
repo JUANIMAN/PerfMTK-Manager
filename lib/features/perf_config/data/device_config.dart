@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Represents a single CPU frequency policy (cluster).
 class CpuPolicy {
   final int index;
@@ -87,8 +89,11 @@ class DeviceConfig {
   final bool hasFpsgo;
   final bool hasChargeBypass;
   final bool hasHardwareBypass;
+  final bool hasChargeSuspend;
   final bool hasSmartFastCharge;
   final bool hasBatteryCare;
+  final bool hasDvfsrcHelper;
+  final int totalRamMb;
 
   /// Maximum detected display refresh rate (e.g. 60, 90, 120, 144).
   final int maxDisplayFps;
@@ -122,8 +127,11 @@ class DeviceConfig {
     this.hasFpsgo = false,
     this.hasChargeBypass = false,
     this.hasHardwareBypass = false,
+    this.hasChargeSuspend = false,
     this.hasSmartFastCharge = false,
     this.hasBatteryCare = false,
+    this.hasDvfsrcHelper = false,
+    this.totalRamMb = 0,
     this.maxDisplayFps = 120,
     this.minDramFreq = 0,
     this.maxDramFreq = 0,
@@ -199,6 +207,13 @@ class DeviceConfig {
             .toList() ??
         [];
 
+    final positiveDramFreqs = dramFreqs.where((f) => f > 0);
+    final positiveGpuFreqs = gpuFreqs.where((f) => f > 0);
+    final resolvedMinDram = (dram['min_freq'] as num?)?.toInt() ?? 0;
+    final resolvedMaxDram = (dram['max_freq'] as num?)?.toInt() ?? 0;
+    final resolvedMinGpu = (gpu['min_freq_khz'] as num?)?.toInt() ?? 0;
+    final resolvedMaxGpu = (gpu['max_freq_khz'] as num?)?.toInt() ?? 0;
+
     return DeviceConfig(
       socName: soc['name']?.toString() ?? 'Unknown',
       archType: soc['arch']?.toString() ?? 'Unknown',
@@ -227,22 +242,37 @@ class DeviceConfig {
           (features['smart_fast_charge'] as bool? ?? false) ||
           (features['charge_suspend'] as bool? ?? false),
       hasHardwareBypass: features['charge_bypass'] as bool? ?? false,
+      hasChargeSuspend: features['charge_suspend'] as bool? ?? false,
       hasSmartFastCharge: features['smart_fast_charge'] as bool? ?? true,
       hasBatteryCare: features['battery_care'] as bool? ?? false,
+      hasDvfsrcHelper: features['dvfsrc_helper'] as bool? ?? false,
+      totalRamMb: (soc['total_ram_mb'] as num?)?.toInt() ?? 0,
       maxDisplayFps: (display['max_fps'] as num?)?.toInt() ??
           (display['max_display_fps'] as num?)?.toInt() ??
           (soc['max_display_fps'] as num?)?.toInt() ??
           (features['max_display_fps'] as num?)?.toInt() ??
           (json['max_display_fps'] as num?)?.toInt() ??
           120,
-      minDramFreq: (dram['min_freq'] as num?)?.toInt() ??
-          (dramFreqs.isNotEmpty ? dramFreqs.first : 0),
-      maxDramFreq: (dram['max_freq'] as num?)?.toInt() ??
-          (dramFreqs.isNotEmpty ? dramFreqs.last : 0),
-      minGpuFreqKhz: (gpu['min_freq_khz'] as num?)?.toInt() ??
-          (gpuFreqs.isNotEmpty ? gpuFreqs.last : 0),
-      maxGpuFreqKhz: (gpu['max_freq_khz'] as num?)?.toInt() ??
-          (gpuFreqs.isNotEmpty ? gpuFreqs.first : 0),
+      minDramFreq: resolvedMinDram > 0
+          ? resolvedMinDram
+          : (positiveDramFreqs.isNotEmpty
+              ? positiveDramFreqs.reduce(math.min)
+              : 0),
+      maxDramFreq: resolvedMaxDram > 0
+          ? resolvedMaxDram
+          : (positiveDramFreqs.isNotEmpty
+              ? positiveDramFreqs.reduce(math.max)
+              : 0),
+      minGpuFreqKhz: resolvedMinGpu > 0
+          ? resolvedMinGpu
+          : (positiveGpuFreqs.isNotEmpty
+              ? positiveGpuFreqs.reduce(math.min)
+              : 0),
+      maxGpuFreqKhz: resolvedMaxGpu > 0
+          ? resolvedMaxGpu
+          : (positiveGpuFreqs.isNotEmpty
+              ? positiveGpuFreqs.reduce(math.max)
+              : 0),
     );
   }
 

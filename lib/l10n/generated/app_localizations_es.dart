@@ -174,13 +174,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Configura perfiles de rendimiento para aplicaciones individuales';
 
   @override
-  String get allApps => 'Todas las Apps';
+  String get allApps => 'Todas';
 
   @override
-  String get configuredApps => 'Configuradas';
+  String get configuredApps => 'Activas';
 
   @override
-  String get notConfiguredApps => 'Sin Configurar';
+  String get notConfiguredApps => 'Sin perfil';
 
   @override
   String get noSearchResults => 'No se encontraron apps para tu búsqueda';
@@ -518,7 +518,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get minFreqDram => 'Frecuencia Mínima (DVFSRC)';
 
   @override
-  String get ufsClkEnable => 'UFS_CLK_ENABLE';
+  String get ufsClkEnable => 'Escalado de Reloj UFS';
 
   @override
   String get clockEnabled => 'Reloj habilitado';
@@ -536,7 +536,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get upRateLimit => 'UP (µs)';
 
   @override
-  String get forceOnOff => 'FORCE_ONOFF';
+  String get forceOnOff => 'Modo del Motor FPSGO';
 
   @override
   String get offOption => 'Apagado';
@@ -548,7 +548,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get freeOption => 'Libre';
 
   @override
-  String get taBoost => 'BOOST_TA';
+  String get taBoost => 'Impulso Top-App';
 
   @override
   String get taBoostEnabled => 'TA boost activado';
@@ -1398,4 +1398,139 @@ class AppLocalizationsEs extends AppLocalizations {
   String liveCurrentLabel(int ma) {
     return 'En vivo: $ma mA';
   }
+
+  @override
+  String daemonSummary(String profile, String delay) {
+    return 'Pantalla apagada: $profile · Retardo: $delay';
+  }
+
+  @override
+  String get appOverridesClear => 'Limpiar';
+
+  @override
+  String get appOverridesShort => 'Sobrescrituras';
+
+  @override
+  String get appSheetApply => 'Aplicar';
+
+  @override
+  String get appSheetCancel => 'Cancelar';
+
+  @override
+  String get defaultShort => 'Default';
+
+  @override
+  String get fineAdjustStep => 'Ajuste fino ±0.25s';
+
+  @override
+  String get activeRulesHeader => 'Reglas Activas';
+
+  @override
+  String get otherAppsHeader => 'Otras Apps';
+
+  @override
+  String get specGpuTurbo => 'GPU Turbo';
+
+  @override
+  String get specTouchPolling => 'Táctil 480Hz';
+
+  @override
+  String get specRenderPin => 'Hilos UI/Render';
+
+  @override
+  String get specThermalOff => 'Sin Throttling';
+
+  @override
+  String get specDirectAc => 'Corriente Directa';
+
+  @override
+  String get specFastCharge => 'Carga Rápida';
+
+  @override
+  String get selectProfileHint =>
+      'Selecciona un perfil arriba para habilitar sobrescrituras de hardware.';
+
+  @override
+  String get perfDisplaySection => 'Rendimiento y Pantalla';
+
+  @override
+  String get powerChargingSection => 'Energía y Carga';
+
+  @override
+  String get fpsgoAutoOption => 'Auto';
+
+  @override
+  String get mglruMinTtl => 'TTL Mínimo MGLRU';
+
+  @override
+  String get mglruMinTtlDesc =>
+      'Tiempo mínimo (ms) que MGLRU protege páginas activas de reclamo';
+
+  @override
+  String get vfsCachePressure => 'Presión Caché VFS';
+
+  @override
+  String get vfsCachePressureDesc =>
+      'Menor valor retiene caché de archivos/directorios; mayor libera antes';
+
+  @override
+  String get ufsClkScaleTitle => 'Escalado Dinámico UFS';
+
+  @override
+  String get ufsClkScaleMaxDesc =>
+      'Bloqueado a frecuencia máxima UFS para mínima latencia de carga';
+
+  @override
+  String get ufsClkScaleDynamicDesc =>
+      'Escalado dinámico UFS activo para ahorrar energía';
+
+  @override
+  String get ufsClkGateTitle => 'Clock Gating UFS';
+
+  @override
+  String get ufsClkGateDisabledDesc =>
+      'Reloj siempre activo en reposo para evitar micro-pausas de lectura';
+
+  @override
+  String get ufsClkGateEnabledDesc =>
+      'Apaga el reloj del controlador UFS tras inactividad para ahorrar batería';
+
+  @override
+  String get ufsClkGateDelayTitle => 'Retardo de Clock Gating';
+
+  @override
+  String get ufsWriteBoosterTitle => 'UFS WriteBooster';
+
+  @override
+  String get ufsWriteBoosterDesc =>
+      'Acelera escrituras sostenidas usando el búfer SLC del almacenamiento';
+
+  @override
+  String get touchSensorBoost => 'Boost de Sensores (HAL)';
+
+  @override
+  String get touchSensorBoostDesc =>
+      'Eleva la prioridad de giroscopio y acelerómetro para menor latencia';
+
+  @override
+  String get powerhookActive => 'PowerHook Activo';
+
+  @override
+  String get powerhookPassthrough => 'PowerHook Passthrough';
+
+  @override
+  String get powerhookInactive => 'PowerHook Inactivo';
+
+  @override
+  String get chargeSuspendTitle => 'Suspensión de Carga (Corte)';
+
+  @override
+  String get chargeSuspendActive => 'Suspendida (Usando Batería)';
+
+  @override
+  String get chargeSuspendInactive => 'Inactiva (Carga Normal)';
+
+  @override
+  String get chargeSuspendDesc =>
+      'Corta la alimentación del cargador para reducir calor al jugar (usa batería).';
 }

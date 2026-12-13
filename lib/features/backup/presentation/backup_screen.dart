@@ -442,53 +442,85 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                   const SizedBox(height: AppConstants.spacing12),
                                   Row(
                                     children: [
-                                      CockpitChip(
-                                        icon: Icons.inventory_2_outlined,
-                                        label: entry.formattedSize,
-                                        foregroundColor: cs.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(width: AppConstants.spacing6),
-                                      CockpitChip(
-                                        icon: Icons.tune_rounded,
-                                        label: context.l10n.backupProfilesCount,
-                                        foregroundColor: cs.onSurfaceVariant,
-                                      ),
-                                      const Spacer(),
-                                      IconButton(
-                                        icon: Icon(
-                                          Icons.delete_outline_rounded,
-                                          size: 20,
-                                          color: pc.hot.withValues(
-                                            alpha: isPerformingAction ? 0.3 : 0.85,
-                                          ),
+                                      Expanded(
+                                        child: Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
+                                          children: [
+                                            CockpitChip(
+                                              icon: Icons.inventory_2_outlined,
+                                              label: entry.formattedSize,
+                                              foregroundColor:
+                                                  cs.onSurfaceVariant,
+                                            ),
+                                            CockpitChip(
+                                              icon: Icons.tune_rounded,
+                                              label: '4 .conf',
+                                              foregroundColor:
+                                                  cs.onSurfaceVariant,
+                                            ),
+                                          ],
                                         ),
-                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      const SizedBox(width: AppConstants.spacing8),
+                                      CockpitIconButton(
+                                        icon: Icons.delete_outline_rounded,
+                                        iconColor:
+                                            pc.hot.withValues(alpha: 0.9),
                                         tooltip: context.l10n.delete,
-                                        onPressed:
-                                            isPerformingAction ? null : () => _confirmDelete(entry),
+                                        onPressed: isPerformingAction
+                                            ? null
+                                            : () => _confirmDelete(entry),
                                       ),
-                                      const SizedBox(width: AppConstants.spacing4),
-                                      FilledButton.tonalIcon(
-                                        style: FilledButton.styleFrom(
-                                          visualDensity: VisualDensity.compact,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: AppConstants.spacing12,
-                                            vertical: AppConstants.spacing6,
+                                      const SizedBox(width: 6),
+                                      Opacity(
+                                        opacity: isPerformingAction ? 0.4 : 1.0,
+                                        child: Material(
+                                          color: pc.live.withValues(alpha: 0.14),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(9),
+                                            side: BorderSide(
+                                              color: pc.live
+                                                  .withValues(alpha: 0.45),
+                                              width: 1.0,
+                                            ),
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: InkWell(
+                                            onTap: isPerformingAction
+                                                ? null
+                                                : () => _confirmRestore(entry),
+                                            child: Container(
+                                              height: 34,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons
+                                                        .settings_backup_restore_rounded,
+                                                    size: 15,
+                                                    color: pc.live,
+                                                  ),
+                                                  const SizedBox(width: 5),
+                                                  Text(
+                                                    context.l10n.restoreBackup,
+                                                    style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 11.5,
+                                                      color: pc.live,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                        icon: const Icon(
-                                          Icons.settings_backup_restore_rounded,
-                                          size: 16,
-                                        ),
-                                        label: Text(
-                                          context.l10n.restoreBackup,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                        onPressed:
-                                            isPerformingAction ? null : () => _confirmRestore(entry),
                                       ),
                                     ],
                                   ),

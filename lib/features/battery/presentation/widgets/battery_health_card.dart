@@ -76,7 +76,7 @@ class _BatteryHealthCardState extends State<BatteryHealthCard> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Flexible(
+                      Expanded(
                         child: Text(
                           l10n.batteryHealthTitle.toUpperCase(),
                           style: CockpitMono.style(
@@ -90,35 +90,50 @@ class _BatteryHealthCardState extends State<BatteryHealthCard> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            cycles > 0
-                                ? '$soh% SOH · $cycles cycles'
-                                : '$soh% SOH',
-                            style: CockpitMono.style(
-                              context,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: cs.onSurface,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          AnimatedRotation(
-                            turns: _expanded ? 0.5 : 0.0,
-                            duration: AppConstants.animationFast,
-                            child: Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 18,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(width: 8),
+                      AnimatedRotation(
+                        turns: _expanded ? 0.5 : 0.0,
+                        duration: AppConstants.animationFast,
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 18,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppConstants.spacing10),
+                  const SizedBox(height: AppConstants.spacing6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          cycles > 0
+                              ? '$soh% SOH · $cycles cycles'
+                              : '$soh% SOH',
+                          style: CockpitMono.style(
+                            context,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: cs.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$fullMah / $designMah mAh',
+                        style: CockpitMono.style(
+                          context,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppConstants.spacing8),
                   // 10-Segment BMS Longevity Bar
                   Row(
                     children: [
@@ -142,33 +157,15 @@ class _BatteryHealthCardState extends State<BatteryHealthCard> {
                     ],
                   ),
                   const SizedBox(height: AppConstants.spacing8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '$healthStatusText ($soh%)',
-                          style: CockpitMono.style(
-                            context,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: healthColor,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  Text(
+                    '$healthStatusText ($soh%)',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: healthColor,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '$fullMah / $designMah mAh',
-                        style: CockpitMono.style(
-                          context,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -195,9 +192,8 @@ class _BatteryHealthCardState extends State<BatteryHealthCard> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: _BmsStatCell(
-                                label: l10n.batteryDesignCapacity,
+                                label: l10n.batteryDesignBadge,
                                 value: '$designMah mAh',
-                                badge: l10n.batteryDesignBadge,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -235,12 +231,10 @@ class _BmsStatCell extends StatelessWidget {
   const _BmsStatCell({
     required this.label,
     required this.value,
-    this.badge,
   });
 
   final String label;
   final String value;
-  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -251,34 +245,15 @@ class _BmsStatCell extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: CockpitMono.style(
-                    context,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant,
                 ),
-              ),
-              if (badge != null) ...[
-                const SizedBox(width: 4),
-                Text(
-                  badge!,
-                  style: CockpitMono.style(
-                    context,
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),
           Text(

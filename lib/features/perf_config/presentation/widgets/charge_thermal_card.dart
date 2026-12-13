@@ -131,12 +131,17 @@ class ChargeThermalCard extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  Text(
-                    '$bypassMinBattPct%',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w700,
+                  CockpitChip(
+                    label: '$bypassMinBattPct%',
+                    backgroundColor: color.withValues(alpha: 0.12),
+                    borderColor: color.withValues(alpha: 0.40),
+                    foregroundColor: color,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
+                    radius: 7,
+                    fontSize: 11,
                   ),
                 ],
               ),
@@ -287,67 +292,85 @@ class ChargeThermalCard extends StatelessWidget {
               ),
               const SizedBox(height: AppConstants.spacing8),
               Row(
-                children: gentleOptions.map((ma) {
-                  final selected = gentleChargeMa == ma;
-                  final label = ma == 0
-                      ? context.l10n.gentleChargeDisabled
-                      : '${ma}mA';
-                  return Expanded(
-                    child: Padding(
-                      padding:
-                          const EdgeInsets.only(right: AppConstants.spacing6),
-                      child: AnimatedContainer(
-                        duration: AppConstants.animationFast,
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? color.withValues(alpha: 0.15)
-                              : cs.surfaceContainerHighest,
-                          borderRadius:
-                              BorderRadius.circular(AppConstants.radiusMedium),
-                          border: Border.all(
-                            color: selected ? color : cs.outlineVariant,
-                            width: selected ? 1.5 : 1,
-                          ),
-                        ),
-                        child: InkWell(
-                          onTap: () {
-                            if (gentleChargeMa != ma) {
-                              HapticFeedback.selectionClick();
-                            }
-                            onChanged(
-                              bypassChargeThrottle: bypassChargeThrottle,
-                              unlockFpsThermal: unlockFpsThermal,
-                              batteryTempLimit: batteryTempLimit,
-                              disableThermalServices: disableThermalServices,
-                              gentleChargeMa: ma,
-                              bypassMinBattPct: bypassMinBattPct,
-                            );
-                          },
-                          borderRadius:
-                              BorderRadius.circular(AppConstants.radiusMedium),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppConstants.spacing8,
-                              horizontal: AppConstants.spacing4,
-                            ),
-                            child: Text(
-                              label,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: selected ? color : cs.onSurfaceVariant,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
+                children: [
+                  for (var i = 0; i < gentleOptions.length; i++) ...[
+                    if (i > 0) const SizedBox(width: AppConstants.spacing6),
+                    Expanded(
+                      child: Builder(
+                        builder: (context) {
+                          final ma = gentleOptions[i];
+                          final selected = gentleChargeMa == ma;
+                          final label =
+                              ma == 0 ? context.l10n.offOption : '${ma}mA';
+                          final pc = context.perfColors;
+
+                          return Semantics(
+                            button: true,
+                            selected: selected,
+                            label: label,
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () {
+                                  if (gentleChargeMa != ma) {
+                                    HapticFeedback.selectionClick();
+                                  }
+                                  onChanged(
+                                    bypassChargeThrottle: bypassChargeThrottle,
+                                    unlockFpsThermal: unlockFpsThermal,
+                                    batteryTempLimit: batteryTempLimit,
+                                    disableThermalServices:
+                                        disableThermalServices,
+                                    gentleChargeMa: ma,
+                                    bypassMinBattPct: bypassMinBattPct,
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(8),
+                                splashColor: color.withValues(alpha: 0.12),
+                                highlightColor: color.withValues(alpha: 0.05),
+                                child: AnimatedContainer(
+                                  duration: AppConstants.animationFast,
+                                  curve: Curves.easeOutCubic,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: AppConstants.spacing8,
+                                    horizontal: AppConstants.spacing4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? color.withValues(alpha: 0.14)
+                                        : pc.panel,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: selected ? color : pc.border,
+                                      width: selected ? 1.3 : 1.0,
+                                    ),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      label,
+                                      style: CockpitMono.style(
+                                        context,
+                                        fontSize: 11,
+                                        fontWeight: selected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: selected
+                                            ? color
+                                            : cs.onSurfaceVariant,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                        ),
+                          );
+                        },
                       ),
                     ),
-                  );
-                }).toList(),
+                  ],
+                ],
               ),
             ],
           ),
@@ -366,12 +389,15 @@ class ChargeThermalCard extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              Text(
-                '$batteryTempLimit°C',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                ),
+              CockpitChip(
+                label: '$batteryTempLimit°C',
+                backgroundColor: color.withValues(alpha: 0.12),
+                borderColor: color.withValues(alpha: 0.40),
+                foregroundColor: color,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                radius: 7,
+                fontSize: 11,
               ),
             ],
           ),

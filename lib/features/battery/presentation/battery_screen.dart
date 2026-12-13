@@ -44,8 +44,11 @@ class _BatteryScreenState extends ConsumerState<BatteryScreen> {
     final powerHistory = ref.watch(
       telemetryHistoryProvider.select((h) => h.powerWatts),
     );
-    final hasHardwareBypass =
-        ref.watch(deviceConfigProvider).value?.hasHardwareBypass ?? false;
+    final device = ref.watch(deviceConfigProvider).value;
+    final hasHardwareBypass = device?.hasHardwareBypass ?? false;
+    final hasChargeBypass = device?.hasChargeBypass ?? true;
+    final hasChargeSuspend = device?.hasChargeSuspend ?? false;
+    final hasBatteryCare = device?.hasBatteryCare ?? true;
     final safetyLimitC = ref
             .watch(profileConfigProvider(state.currentProfile))
             .value
@@ -56,6 +59,86 @@ class _BatteryScreenState extends ConsumerState<BatteryScreen> {
     final isChangingCare = ref.watch(isChangingBatteryCareProvider);
     final isChangingSpeed = ref.watch(isChangingChargeCurrentLimitProvider);
     final isChangingThermal = ref.watch(isChangingThermalProvider);
+
+    final controlCards = <Widget>[
+      ChargeSpeedCard(
+        embedded: true,
+        currentLimitMa: state.chargeCurrentLimitMa ?? 0,
+        liveCurrentMa: state.chargeCurrentNowMa,
+        isChanging: isChangingSpeed,
+        onLimitChanged: (ma) {
+          _run(
+            () => ref
+                .read(systemStateProvider.notifier)
+                .setChargeCurrentLimit(ma),
+          );
+        },
+      ),
+      if (hasBatteryCare)
+        BatteryCareCard(
+          key: const ValueKey('battery_screen_care_card'),
+          embedded: true,
+          isEnabled: state.batteryCareEnabled,
+          limitPct: state.batteryCareLimitPct,
+          isSuspended: state.batteryCareSuspended,
+          currentCapacity: state.batteryCapacityPct,
+          isChanging: isChangingCare,
+          onToggle: (enabled) {
+            _run(
+              () => ref
+                  .read(systemStateProvider.notifier)
+                  .setBatteryCare(
+                    enabled,
+                    state.batteryCareLimitPct,
+                  ),
+            );
+          },
+          onLimitChanged: (limit) {
+            _run(
+              () => ref
+                  .read(systemStateProvider.notifier)
+                  .setBatteryCare(
+                    state.batteryCareEnabled,
+                    limit,
+                  ),
+            );
+          },
+        ),
+      if (hasChargeBypass)
+        ChargeBypassCard(
+          key: const ValueKey('battery_screen_bypass_card'),
+          embedded: true,
+          isEnabled: state.chargeBypass,
+          hasHardwareBypass: hasHardwareBypass,
+          hasChargeSuspend: hasChargeSuspend,
+          batteryTempC: state.batteryTempC,
+          safetyLimitC: safetyLimitC,
+          isChanging: isChangingBypass,
+          onChanged: (enabled) {
+            _run(
+              () => ref
+                  .read(systemStateProvider.notifier)
+                  .setChargeBypass(enabled),
+            );
+          },
+        ),
+      ThermalSwitch(
+        key: const ValueKey('battery_screen_thermal_switch'),
+        embedded: true,
+        isEnabled: state.thermalState == ThermalState.enabled,
+        isChanging: isChangingThermal,
+        onChanged: (enabled) {
+          final target = enabled
+              ? ThermalState.enabled
+              : ThermalState.disabled;
+          _run(
+            () => ref
+                .read(systemStateProvider.notifier)
+                .setThermalState(target),
+          );
+        },
+      ),
+    ];
 
     return RefreshIndicator(
       onRefresh: () => ref.read(systemStateProvider.notifier).refresh(),
@@ -89,83 +172,10 @@ class _BatteryScreenState extends ConsumerState<BatteryScreen> {
                     radius: 20,
                     child: Column(
                       children: [
-                        ChargeSpeedCard(
-                          embedded: true,
-                          currentLimitMa: state.chargeCurrentLimitMa ?? 0,
-                          liveCurrentMa: state.chargeCurrentNowMa,
-                          isChanging: isChangingSpeed,
-                          onLimitChanged: (ma) {
-                            _run(
-                              () => ref
-                                  .read(systemStateProvider.notifier)
-                                  .setChargeCurrentLimit(ma),
-                            );
-                          },
-                        ),
-                        Divider(height: 1, color: pc.border),
-                        BatteryCareCard(
-                          key: const ValueKey('battery_screen_care_card'),
-                          embedded: true,
-                          isEnabled: state.batteryCareEnabled,
-                          limitPct: state.batteryCareLimitPct,
-                          isSuspended: state.batteryCareSuspended,
-                          currentCapacity: state.batteryCapacityPct,
-                          isChanging: isChangingCare,
-                          onToggle: (enabled) {
-                            _run(
-                              () => ref
-                                  .read(systemStateProvider.notifier)
-                                  .setBatteryCare(
-                                    enabled,
-                                    state.batteryCareLimitPct,
-                                  ),
-                            );
-                          },
-                          onLimitChanged: (limit) {
-                            _run(
-                              () => ref
-                                  .read(systemStateProvider.notifier)
-                                  .setBatteryCare(
-                                    state.batteryCareEnabled,
-                                    limit,
-                                  ),
-                            );
-                          },
-                        ),
-                        Divider(height: 1, color: pc.border),
-                        ChargeBypassCard(
-                          key: const ValueKey('battery_screen_bypass_card'),
-                          embedded: true,
-                          isEnabled: state.chargeBypass,
-                          hasHardwareBypass: hasHardwareBypass,
-                          batteryTempC: state.batteryTempC,
-                          safetyLimitC: safetyLimitC,
-                          isChanging: isChangingBypass,
-                          onChanged: (enabled) {
-                            _run(
-                              () => ref
-                                  .read(systemStateProvider.notifier)
-                                  .setChargeBypass(enabled),
-                            );
-                          },
-                        ),
-                        Divider(height: 1, color: pc.border),
-                        ThermalSwitch(
-                          key: const ValueKey('battery_screen_thermal_switch'),
-                          embedded: true,
-                          isEnabled: state.thermalState == ThermalState.enabled,
-                          isChanging: isChangingThermal,
-                          onChanged: (enabled) {
-                            final target = enabled
-                                ? ThermalState.enabled
-                                : ThermalState.disabled;
-                            _run(
-                              () => ref
-                                  .read(systemStateProvider.notifier)
-                                  .setThermalState(target),
-                            );
-                          },
-                        ),
+                        for (var i = 0; i < controlCards.length; i++) ...[
+                          if (i > 0) Divider(height: 1, color: pc.border),
+                          controlCards[i],
+                        ],
                       ],
                     ),
                   ),

@@ -71,19 +71,21 @@ class GbeCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  context.l10n.gbeThermalHeadroom,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
+                CockpitKernelTitle(
+                  title: context.l10n.gbeThermalHeadroom,
+                  kernelKey: 'GBE_THRM_HDRM',
                 ),
-                Text(
-                  '$gbeThrmHdrm°C',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
+                CockpitChip(
+                  label: '$gbeThrmHdrm',
+                  backgroundColor: color.withValues(alpha: 0.12),
+                  borderColor: color.withValues(alpha: 0.40),
+                  foregroundColor: color,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
                   ),
+                  radius: 7,
+                  fontSize: 11,
                 ),
               ],
             ),

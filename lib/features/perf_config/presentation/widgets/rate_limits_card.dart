@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/features/perf_config/data/device_config.dart';
-import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/section_card.dart';
+import 'package:manager/l10n/l10n.dart';
 
 /// Card for configuring scheduler CPU frequency transition rate limits.
 class RateLimitsCard extends StatelessWidget {
@@ -22,10 +22,17 @@ class RateLimitsCard extends StatelessWidget {
     required this.onChanged,
   });
 
+  static const _presets = <({int up, int down, String label})>[
+    (up: 500, down: 2000, label: '↑0.5 ↓2ms'),
+    (up: 500, down: 5000, label: '↑0.5 ↓5ms'),
+    (up: 1000, down: 10000, label: '↑1 ↓10ms'),
+    (up: 2000, down: 20000, label: '↑2 ↓20ms'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
+    final cs = Theme.of(context).colorScheme;
+    final pc = context.perfColors;
 
     final count = policies.isNotEmpty
         ? policies.length
@@ -50,75 +57,158 @@ class RateLimitsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (var i = 0; i < count; i++) ...[
-            if (i < policies.length)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppConstants.spacing8),
-                child: Row(
+            if (i > 0) Divider(height: 24, color: pc.border),
+            Builder(
+              builder: (context) {
+                final clusterColor = pc.clusterAccent(i, count);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppConstants.spacing8,
-                        vertical: AppConstants.spacing4,
+                    if (i < policies.length) ...[
+                      Row(
+                        children: [
+                          CockpitChip(
+                            label: policies[i].clusterName.toUpperCase(),
+                            backgroundColor:
+                                clusterColor.withValues(alpha: 0.12),
+                            borderColor:
+                                clusterColor.withValues(alpha: 0.35),
+                            foregroundColor: clusterColor,
+                            radius: 7,
+                            fontSize: 10,
+                          ),
+                          const SizedBox(width: AppConstants.spacing8),
+                          Text(
+                            policies[i].cpuLabel,
+                            style: CockpitMono.style(
+                              context,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(
-                          AppConstants.spacing8,
+                      const SizedBox(height: AppConstants.spacing10),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: RateField(
+                            label: context.l10n.downRateLimit,
+                            hint: '10000',
+                            value: downs[i],
+                            color: clusterColor,
+                            onChanged: (v) {
+                              final nd = List<int>.from(downs)..[i] = v;
+                              onChanged(nd, ups);
+                            },
+                          ),
                         ),
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.30),
+                        const SizedBox(width: AppConstants.spacing10),
+                        Expanded(
+                          child: RateField(
+                            label: context.l10n.upRateLimit,
+                            hint: '1000',
+                            value: ups[i],
+                            color: clusterColor,
+                            onChanged: (v) {
+                              final nu = List<int>.from(ups)..[i] = v;
+                              onChanged(downs, nu);
+                            },
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        policies[i].clusterName,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: AppConstants.spacing8),
-                    Text(
-                      policies[i].cpuLabel,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
+                    const SizedBox(height: AppConstants.spacing8),
+                    Row(
+                      children: [
+                        for (var p = 0; p < _presets.length; p++) ...[
+                          if (p > 0) const SizedBox(width: 6),
+                          Expanded(
+                            child: _RatePresetChip(
+                              label: _presets[p].label,
+                              selected: ups[i] == _presets[p].up &&
+                                  downs[i] == _presets[p].down,
+                              color: clusterColor,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                final nd = List<int>.from(downs)
+                                  ..[i] = _presets[p].down;
+                                final nu = List<int>.from(ups)
+                                  ..[i] = _presets[p].up;
+                                onChanged(nd, nu);
+                              },
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
-                ),
-              ),
-            Row(
-              children: [
-                Expanded(
-                  child: RateField(
-                    label: context.l10n.downRateLimit,
-                    hint: '10000',
-                    value: downs[i],
-                    color: color,
-                    onChanged: (v) {
-                      final nd = List<int>.from(downs)..[i] = v;
-                      onChanged(nd, ups);
-                    },
-                  ),
-                ),
-                const SizedBox(width: AppConstants.spacing12),
-                Expanded(
-                  child: RateField(
-                    label: context.l10n.upRateLimit,
-                    hint: '1000',
-                    value: ups[i],
-                    color: color,
-                    onChanged: (v) {
-                      final nu = List<int>.from(ups)..[i] = v;
-                      onChanged(downs, nu);
-                    },
-                  ),
-                ),
-              ],
+                );
+              },
             ),
-            if (i < count - 1) const SizedBox(height: AppConstants.spacing16),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _RatePresetChip extends StatelessWidget {
+  const _RatePresetChip({
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = context.perfColors;
+    final cs = Theme.of(context).colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          splashColor: color.withValues(alpha: 0.12),
+          highlightColor: color.withValues(alpha: 0.05),
+          child: AnimatedContainer(
+            duration: AppConstants.animationFast,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? color.withValues(alpha: 0.14) : pc.panel,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: selected ? color : pc.border,
+                width: selected ? 1.3 : 1.0,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: CockpitMono.style(
+                  context,
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? color : cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -182,40 +272,70 @@ class _RateFieldState extends State<RateField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final pc = context.perfColors;
 
-    return TextField(
-      controller: _ctrl,
-      focusNode: _focus,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: theme.textTheme.bodyMedium,
-      decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: widget.hint,
-        suffixText: 'µs',
-        filled: true,
-        fillColor: widget.color.withValues(alpha: 0.06),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppConstants.spacing12,
-          vertical: AppConstants.spacing10,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: cs.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-          borderSide: BorderSide(color: widget.color.withValues(alpha: 0.3)),
+        const SizedBox(height: 5),
+        TextField(
+          controller: _ctrl,
+          focusNode: _focus,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: CockpitMono.style(
+            context,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: cs.onSurface,
+          ),
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            hintStyle: CockpitMono.style(
+              context,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant.withValues(alpha: 0.5),
+            ),
+            suffixText: 'µs',
+            suffixStyle: CockpitMono.style(
+              context,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: cs.onSurfaceVariant,
+            ),
+            filled: true,
+            isDense: true,
+            fillColor: pc.inset,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.spacing10,
+              vertical: 10,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: pc.border, width: 1.0),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: pc.border, width: 1.0),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: widget.color, width: 1.4),
+            ),
+          ),
+          onSubmitted: (_) => _commit(),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-          borderSide: BorderSide(color: widget.color.withValues(alpha: 0.3)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-          borderSide: BorderSide(color: widget.color, width: 1.5),
-        ),
-        labelStyle: theme.textTheme.labelMedium?.copyWith(
-          color: cs.onSurfaceVariant,
-        ),
-      ),
-      onSubmitted: (_) => _commit(),
+      ],
     );
   }
 }

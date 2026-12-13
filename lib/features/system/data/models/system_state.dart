@@ -50,12 +50,11 @@ class SystemState {
   final bool batteryCareEnabled;
   final int batteryCareLimitPct;
   final bool batteryCareSuspended;
-  final bool thermalGuardianEnabled;
-  final String thermalGuardianStatus;
-  final int thermalGuardianTargetC;
-  final int thermalGuardianClampStep;
-  final int thermalGuardianMaxSteps;
-  final double thermalGuardianTrend;
+  final bool powerhookWrapped;
+  final bool powerhookActive;
+  final int? powerhookHalPid;
+  final int? powerhookAbiVersion;
+  final int? cpuDmaLatencyUs;
   final bool backgroundJailed;
   final List<Map<String, dynamic>> pinnedThreads;
 
@@ -95,12 +94,11 @@ class SystemState {
     this.batteryCareEnabled = false,
     this.batteryCareLimitPct = 80,
     this.batteryCareSuspended = false,
-    this.thermalGuardianEnabled = false,
-    this.thermalGuardianStatus = 'disabled',
-    this.thermalGuardianTargetC = 75,
-    this.thermalGuardianClampStep = 0,
-    this.thermalGuardianMaxSteps = 2,
-    this.thermalGuardianTrend = 0.0,
+    this.powerhookWrapped = false,
+    this.powerhookActive = false,
+    this.powerhookHalPid,
+    this.powerhookAbiVersion,
+    this.cpuDmaLatencyUs,
     this.backgroundJailed = false,
     this.pinnedThreads = const [],
   });
@@ -151,16 +149,15 @@ class SystemState {
     final int careLimit = (batteryCare?['limit_pct'] as num?)?.toInt() ?? 80;
     final bool careSuspended = batteryCare?['suspended'] as bool? ?? false;
 
-    final tg =
-        json['thermal_guardian'] is Map
-            ? json['thermal_guardian'] as Map<String, dynamic>
+    final powerhook =
+        json['powerhook'] is Map
+            ? json['powerhook'] as Map<String, dynamic>
             : null;
-    final bool tgEnabled = tg?['enabled'] as bool? ?? false;
-    final String tgStatus = tg?['status'] as String? ?? 'disabled';
-    final int tgTarget = (tg?['target_temp_c'] as num?)?.toInt() ?? 75;
-    final int tgStep = (tg?['clamp_step'] as num?)?.toInt() ?? 0;
-    final int tgMaxSteps = (tg?['max_steps'] as num?)?.toInt() ?? 2;
-    final double tgTrend = (tg?['trend_c_s'] as num?)?.toDouble() ?? 0.0;
+    final bool phWrapped = powerhook?['wrapped'] as bool? ?? false;
+    final bool phActive = powerhook?['active'] as bool? ?? false;
+    final int? phHalPid = (powerhook?['hal_pid'] as num?)?.toInt();
+    final int? phAbiVersion = (powerhook?['abi_version'] as num?)?.toInt();
+    final int? cpuDmaLat = (json['cpu_dma_latency_us'] as num?)?.toInt();
 
     final String chgMode = charge?['mode'] as String? ??
         ((charge?['bypass'] as bool? ?? false) ? 'bypass' : 'normal');
@@ -212,12 +209,12 @@ class SystemState {
       batteryCareEnabled: careEnabled,
       batteryCareLimitPct: careLimit,
       batteryCareSuspended: careSuspended,
-      thermalGuardianEnabled: tgEnabled,
-      thermalGuardianStatus: tgStatus,
-      thermalGuardianTargetC: tgTarget,
-      thermalGuardianClampStep: tgStep,
-      thermalGuardianMaxSteps: tgMaxSteps,
-      thermalGuardianTrend: tgTrend,
+      powerhookWrapped: phWrapped,
+      powerhookActive: phActive,
+      powerhookHalPid: (phHalPid != null && phHalPid > 0) ? phHalPid : null,
+      powerhookAbiVersion:
+          (phAbiVersion != null && phAbiVersion > 0) ? phAbiVersion : null,
+      cpuDmaLatencyUs: cpuDmaLat,
       backgroundJailed: bgJailed,
       pinnedThreads: threads,
     );
@@ -259,12 +256,11 @@ class SystemState {
     bool? batteryCareEnabled,
     int? batteryCareLimitPct,
     bool? batteryCareSuspended,
-    bool? thermalGuardianEnabled,
-    String? thermalGuardianStatus,
-    int? thermalGuardianTargetC,
-    int? thermalGuardianClampStep,
-    int? thermalGuardianMaxSteps,
-    double? thermalGuardianTrend,
+    bool? powerhookWrapped,
+    bool? powerhookActive,
+    int? powerhookHalPid,
+    int? powerhookAbiVersion,
+    int? cpuDmaLatencyUs,
     bool? backgroundJailed,
     List<Map<String, dynamic>>? pinnedThreads,
   }) {
@@ -304,18 +300,11 @@ class SystemState {
       batteryCareEnabled: batteryCareEnabled ?? this.batteryCareEnabled,
       batteryCareLimitPct: batteryCareLimitPct ?? this.batteryCareLimitPct,
       batteryCareSuspended: batteryCareSuspended ?? this.batteryCareSuspended,
-      thermalGuardianEnabled:
-          thermalGuardianEnabled ?? this.thermalGuardianEnabled,
-      thermalGuardianStatus:
-          thermalGuardianStatus ?? this.thermalGuardianStatus,
-      thermalGuardianTargetC:
-          thermalGuardianTargetC ?? this.thermalGuardianTargetC,
-      thermalGuardianClampStep:
-          thermalGuardianClampStep ?? this.thermalGuardianClampStep,
-      thermalGuardianMaxSteps:
-          thermalGuardianMaxSteps ?? this.thermalGuardianMaxSteps,
-      thermalGuardianTrend:
-          thermalGuardianTrend ?? this.thermalGuardianTrend,
+      powerhookWrapped: powerhookWrapped ?? this.powerhookWrapped,
+      powerhookActive: powerhookActive ?? this.powerhookActive,
+      powerhookHalPid: powerhookHalPid ?? this.powerhookHalPid,
+      powerhookAbiVersion: powerhookAbiVersion ?? this.powerhookAbiVersion,
+      cpuDmaLatencyUs: cpuDmaLatencyUs ?? this.cpuDmaLatencyUs,
       backgroundJailed: backgroundJailed ?? this.backgroundJailed,
       pinnedThreads: pinnedThreads ?? this.pinnedThreads,
     );

@@ -7,16 +7,19 @@ import 'package:manager/features/app_profiles/presentation/widgets/app_icon_imag
 import 'package:manager/features/app_profiles/presentation/widgets/profile_selection_sheet.dart';
 import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
 import 'package:manager/features/system/data/models/profile.dart';
-import 'package:manager/l10n/l10n.dart';
 
-/// Unified machined matrix row for per-application profile & directive overrides.
-/// Visually joins into one continuous container when [isFirst] / [isLast] are passed.
+/// Dual-mode V3 row for per-application performance rules:
+/// - Configured apps render as standalone gradient-washed rule cards with quiet
+///   monochrome override metadata.
+/// - Unconfigured apps render as compact joined catalog rows with a `+` icon.
 class AppProfileItem extends StatelessWidget {
   final AppInfo app;
   final ProfileType? currentProfile;
   final AppDirectives? currentDirectives;
   final bool isSystemApp;
   final bool hasHardwareBypass;
+  final int maxDisplayFps;
+  final bool hasGbe;
   final bool isFirst;
   final bool isLast;
   final void Function(ProfileType? profile, AppDirectives? directives)
@@ -29,6 +32,8 @@ class AppProfileItem extends StatelessWidget {
     this.currentDirectives,
     this.isSystemApp = false,
     this.hasHardwareBypass = false,
+    this.maxDisplayFps = 120,
+    this.hasGbe = true,
     this.isFirst = true,
     this.isLast = true,
     required this.onProfileSelected,
@@ -36,22 +41,157 @@ class AppProfileItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final profile = currentProfile;
+    if (profile != null) {
+      return _buildRuleCard(context, profile);
+    }
+    return _buildCatalogRow(context);
+  }
+
+  Widget _buildRuleCard(BuildContext context, ProfileType profile) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final pc = context.perfColors;
-    final color = ProfileUtils.colorForContext(context, currentProfile);
-    final isConfigured = currentProfile != null;
+    final color = ProfileUtils.colorForContext(context, profile);
+    final badgeLabel = ProfileUtils.shortNameFor(context, profile);
+    final directivesSummary = _formatDirectivesSummary();
+
+    return RepaintBoundary(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: pc.panel,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: pc.border, width: 1.0),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(17),
+          child: Stack(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: const [0.0, 0.42],
+                    colors: [
+                      color.withValues(alpha: 0.09),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _showProfileSelectionBottomSheet(context),
+                    splashColor: color.withValues(alpha: 0.10),
+                    highlightColor: color.withValues(alpha: 0.04),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 3.5,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          _buildAppIcon(context, size: 42, radius: 10),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  app.name,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 1.5),
+                                Text(
+                                  app.packageName,
+                                  style: CockpitMono.style(
+                                    context,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (directivesSummary != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    directivesSummary,
+                                    style: CockpitMono.style(
+                                      context,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: cs.onSurfaceVariant.withValues(
+                                        alpha: 0.88,
+                                      ),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          CockpitChip(
+                            icon: ProfileUtils.iconFor(profile),
+                            label: badgeLabel,
+                            backgroundColor: color.withValues(alpha: 0.12),
+                            borderColor: color.withValues(alpha: 0.38),
+                            foregroundColor: color,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            radius: 9,
+                            fontSize: 10.5,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(height: 1.0, color: pc.specularLip),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCatalogRow(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
 
     final borderRadius = BorderRadius.vertical(
       top: Radius.circular(isFirst ? 20.0 : 0.0),
       bottom: Radius.circular(isLast ? 20.0 : 0.0),
     );
-
-    final badgeLabel = isConfigured
-        ? ProfileUtils.shortNameFor(context, currentProfile!)
-        : context.l10n.defaultProfile;
-
-    final directiveTags = _collectDirectiveTags();
 
     return RepaintBoundary(
       child: Container(
@@ -69,143 +209,112 @@ class AppProfileItem extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: borderRadius,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _showProfileSelectionBottomSheet(context),
-              splashColor: color.withValues(alpha: 0.10),
-              highlightColor: color.withValues(alpha: 0.04),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    // Profile Indicator Bar (3.5x32)
-                    Container(
-                      width: 3.5,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: isConfigured ? color : pc.track,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
+          child: Stack(
+            children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _showProfileSelectionBottomSheet(context),
+                  splashColor: pc.accent.withValues(alpha: 0.08),
+                  highlightColor: pc.accent.withValues(alpha: 0.03),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
                     ),
-                    const SizedBox(width: AppConstants.spacing10),
-
-                    // Rounded-10 App Icon
-                    _buildAppIcon(context),
-                    const SizedBox(width: AppConstants.spacing12),
-
-                    // Name, Monospace Package ID & Compact Directive Tags
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            app.name,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      children: [
+                        _buildAppIcon(context, size: 36, radius: 9),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                app.name,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                app.packageName,
+                                style: CockpitMono.style(
+                                  context,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 1.5),
-                          Text(
-                            app.packageName,
-                            style: CockpitMono.style(
-                              context,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w500,
-                              color: cs.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (directiveTags.isNotEmpty) ...[
-                            const SizedBox(height: 5),
-                            Wrap(
-                              spacing: 4,
-                              runSpacing: 4,
-                              children: directiveTags
-                                  .map(
-                                    (tag) => CockpitChip(
-                                      label: tag,
-                                      foregroundColor: cs.onSurfaceVariant,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      radius: 6,
-                                      fontSize: 9.5,
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                          ],
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 10),
+                        Icon(
+                          Icons.add_rounded,
+                          size: 18,
+                          color: cs.onSurfaceVariant.withValues(alpha: 0.65),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppConstants.spacing8),
-
-                    // Right Bordered Profile Mono Badge
-                    CockpitChip(
-                      label: badgeLabel,
-                      backgroundColor: isConfigured
-                          ? color.withValues(alpha: 0.11)
-                          : pc.chip,
-                      borderColor: isConfigured
-                          ? color.withValues(alpha: 0.40)
-                          : pc.border,
-                      foregroundColor:
-                          isConfigured ? color : cs.onSurfaceVariant,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      radius: 8,
-                      fontSize: 10.5,
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              if (isFirst)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: Container(height: 1.0, color: pc.specularLip),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  List<String> _collectDirectiveTags() {
+  String? _formatDirectivesSummary() {
     final dirs = currentDirectives;
-    if (dirs == null) return const [];
-    final all = <String>[
+    if (dirs == null) return null;
+    final tags = <String>[
       if (dirs.fps != null) '${dirs.fps} FPS',
       if (dirs.gbe == 1) 'GBE',
       if (dirs.renderBoost == 1) 'VIP',
       if (dirs.touchGameMode == true) 'Touch',
+      if (dirs.disableThermal == true) 'Thermal OFF',
       if (dirs.chargeBypass == true)
         (hasHardwareBypass ? 'HW Bypass' : 'Fast Chg'),
-      if (dirs.disableThermal == true) 'Thermal OFF',
       if (dirs.gentleCharge != null && dirs.gentleCharge! > 0)
         'Gentle ${dirs.gentleCharge}mA',
     ];
-    if (all.length <= 3) return all;
-    return [...all.take(3), '+${all.length - 3}'];
+    if (tags.isEmpty) return null;
+    if (tags.length <= 4) return tags.join(' · ');
+    return '${tags.take(4).join(' · ')} · +${tags.length - 4}';
   }
 
-  Widget _buildAppIcon(BuildContext context) {
+  Widget _buildAppIcon(
+    BuildContext context, {
+    required double size,
+    required double radius,
+  }) {
     final pc = context.perfColors;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(radius),
           child: AppIconImage(
             packageName: app.packageName,
             initialIcon: app.icon,
-            size: 40,
+            size: size,
           ),
         ),
         if (isSystemApp)
@@ -235,12 +344,16 @@ class AppProfileItem extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: false,
+      backgroundColor: context.perfColors.inset,
       builder: (_) => ProfileSelectionSheet(
         app: app,
         currentProfile: currentProfile,
         currentDirectives: currentDirectives,
         isSystemApp: isSystemApp,
         hasHardwareBypass: hasHardwareBypass,
+        maxDisplayFps: maxDisplayFps,
+        hasGbe: hasGbe,
         onProfileSelected: (profile, directives) {
           onProfileSelected(profile, directives);
         },

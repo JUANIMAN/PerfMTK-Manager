@@ -236,15 +236,39 @@ class DevfreqConfig {
 class UfsConfig {
   final String ufsGovernor;
 
-  /// 0 = clock disabled, 1 = clock enabled.
+  /// 0 = max clock locked (clkscale disabled), 1 = dynamic clock scaling enabled.
   final int ufsClkEnable;
 
-  const UfsConfig({required this.ufsGovernor, required this.ufsClkEnable});
+  /// 0 = clock gating disabled (low latency), 1 = clock gating enabled, -1 = auto.
+  final int clkgateEnable;
 
-  UfsConfig copyWith({String? ufsGovernor, int? ufsClkEnable}) {
+  /// Delay in ms before clock gating on idle (-1 = auto).
+  final int clkgateDelayMs;
+
+  /// 1 = UFS WriteBooster enabled, 0 = disabled, -1 = auto.
+  final int writeBooster;
+
+  const UfsConfig({
+    required this.ufsGovernor,
+    required this.ufsClkEnable,
+    this.clkgateEnable = -1,
+    this.clkgateDelayMs = -1,
+    this.writeBooster = -1,
+  });
+
+  UfsConfig copyWith({
+    String? ufsGovernor,
+    int? ufsClkEnable,
+    int? clkgateEnable,
+    int? clkgateDelayMs,
+    int? writeBooster,
+  }) {
     return UfsConfig(
       ufsGovernor: ufsGovernor ?? this.ufsGovernor,
       ufsClkEnable: ufsClkEnable ?? this.ufsClkEnable,
+      clkgateEnable: clkgateEnable ?? this.clkgateEnable,
+      clkgateDelayMs: clkgateDelayMs ?? this.clkgateDelayMs,
+      writeBooster: writeBooster ?? this.writeBooster,
     );
   }
 }
@@ -260,10 +284,10 @@ class FpsgoConfig {
 
   final int fbtBhrOpp;
 
-  /// Frame drop rescue mechanism (0=disabled, 1=enabled).
+  /// Frame drop rescue mechanism (-1=auto/native, 0=disabled, 1=enabled).
   final int rescueEnable;
 
-  /// Ultra aggressive rescue for heavy frame drops (0=disabled, 1=enabled).
+  /// Ultra aggressive rescue for heavy frame drops (-1=auto/native, 0=disabled, 1=enabled).
   final int ultraRescue;
 
   /// CPU mask for heavy frame rescue (e.g. 240 = 0xF0 Big/Prime cores, 255 = all).
@@ -291,8 +315,8 @@ class FpsgoConfig {
     required this.forceOnOff,
     required this.boostTa,
     this.fbtBhrOpp = 0,
-    this.rescueEnable = 0,
-    this.ultraRescue = 0,
+    this.rescueEnable = -1,
+    this.ultraRescue = -1,
     this.cpumaskHeavy = 255,
     this.filterFKmin = 0,
     this.floorBound = 0,
@@ -439,12 +463,14 @@ class TouchConfig {
   final bool thpSmooth;
   final int touchDownThreshold;
   final int touchMoveThreshold;
+  final bool sensorBoost;
 
   const TouchConfig({
     this.gameMode = false,
     this.thpSmooth = false,
     this.touchDownThreshold = 0,
     this.touchMoveThreshold = 0,
+    this.sensorBoost = false,
   });
 
   TouchConfig copyWith({
@@ -452,12 +478,14 @@ class TouchConfig {
     bool? thpSmooth,
     int? touchDownThreshold,
     int? touchMoveThreshold,
+    bool? sensorBoost,
   }) {
     return TouchConfig(
       gameMode: gameMode ?? this.gameMode,
       thpSmooth: thpSmooth ?? this.thpSmooth,
       touchDownThreshold: touchDownThreshold ?? this.touchDownThreshold,
       touchMoveThreshold: touchMoveThreshold ?? this.touchMoveThreshold,
+      sensorBoost: sensorBoost ?? this.sensorBoost,
     );
   }
 }
@@ -471,8 +499,8 @@ class VmConfig {
   final bool mglru;
   final int mglruMinTtlMs;
   final int compactionProactiveness;
+  final int vfsCachePressure;
   final int schedSchedstats;
-  final bool compactOnLaunch;
 
   const VmConfig({
     this.swappiness = 100,
@@ -481,8 +509,8 @@ class VmConfig {
     this.mglru = true,
     this.mglruMinTtlMs = 0,
     this.compactionProactiveness = 0,
+    this.vfsCachePressure = 80,
     this.schedSchedstats = 0,
-    this.compactOnLaunch = false,
   });
 
   VmConfig copyWith({
@@ -492,8 +520,8 @@ class VmConfig {
     bool? mglru,
     int? mglruMinTtlMs,
     int? compactionProactiveness,
+    int? vfsCachePressure,
     int? schedSchedstats,
-    bool? compactOnLaunch,
   }) {
     return VmConfig(
       swappiness: swappiness ?? this.swappiness,
@@ -503,38 +531,8 @@ class VmConfig {
       mglruMinTtlMs: mglruMinTtlMs ?? this.mglruMinTtlMs,
       compactionProactiveness:
           compactionProactiveness ?? this.compactionProactiveness,
+      vfsCachePressure: vfsCachePressure ?? this.vfsCachePressure,
       schedSchedstats: schedSchedstats ?? this.schedSchedstats,
-      compactOnLaunch: compactOnLaunch ?? this.compactOnLaunch,
-    );
-  }
-}
-
-// ── THERMAL GUARDIAN config ──────────────────────────────────────────────────
-
-class ThermalGuardianConfig {
-  final bool enable;
-  final int tempTarget;
-  final int stepDownMax;
-  final int uclampStepPct;
-
-  const ThermalGuardianConfig({
-    this.enable = false,
-    this.tempTarget = 45,
-    this.stepDownMax = 3,
-    this.uclampStepPct = 10,
-  });
-
-  ThermalGuardianConfig copyWith({
-    bool? enable,
-    int? tempTarget,
-    int? stepDownMax,
-    int? uclampStepPct,
-  }) {
-    return ThermalGuardianConfig(
-      enable: enable ?? this.enable,
-      tempTarget: tempTarget ?? this.tempTarget,
-      stepDownMax: stepDownMax ?? this.stepDownMax,
-      uclampStepPct: uclampStepPct ?? this.uclampStepPct,
     );
   }
 }
@@ -553,7 +551,6 @@ class ProfileConfig {
   final int refreshRate;
   final TouchConfig touch;
   final VmConfig vm;
-  final ThermalGuardianConfig thermalGuardian;
   final Map<String, Map<String, String>> extraSections;
   final Map<String, Map<String, String>> extraSectionKeys;
 
@@ -569,7 +566,6 @@ class ProfileConfig {
     this.refreshRate = 0,
     this.touch = const TouchConfig(),
     this.vm = const VmConfig(),
-    this.thermalGuardian = const ThermalGuardianConfig(),
     this.extraSections = const {},
     this.extraSectionKeys = const {},
   });
@@ -586,7 +582,6 @@ class ProfileConfig {
     int? refreshRate,
     TouchConfig? touch,
     VmConfig? vm,
-    ThermalGuardianConfig? thermalGuardian,
     Map<String, Map<String, String>>? extraSections,
     Map<String, Map<String, String>>? extraSectionKeys,
   }) {
@@ -602,7 +597,6 @@ class ProfileConfig {
       refreshRate: refreshRate ?? this.refreshRate,
       touch: touch ?? this.touch,
       vm: vm ?? this.vm,
-      thermalGuardian: thermalGuardian ?? this.thermalGuardian,
       extraSections: extraSections ?? this.extraSections,
       extraSectionKeys: extraSectionKeys ?? this.extraSectionKeys,
     );

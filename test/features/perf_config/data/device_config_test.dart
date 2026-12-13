@@ -151,11 +151,29 @@ void main() {
 
     test('parses display max_fps from display block correctly', () {
       const displayJson = {
-        'soc': {'name': 'mt6897'},
+        'soc': {'name': 'mt6897', 'total_ram_mb': 8192},
+        'features': {
+          'charge_bypass': false,
+          'charge_suspend': true,
+          'dvfsrc_helper': true,
+        },
+        'gpu': {
+          'available_freqs': [500000, 1400000, 900000],
+        },
+        'dram': {
+          'available_freqs': [8533000000, 800000000, 3094000000],
+        },
         'display': {'max_fps': 144},
       };
       final config = DeviceConfig.fromJson(displayJson);
       expect(config.maxDisplayFps, equals(144));
+      expect(config.totalRamMb, equals(8192));
+      expect(config.hasChargeSuspend, isTrue);
+      expect(config.hasDvfsrcHelper, isTrue);
+      expect(config.minGpuFreqKhz, equals(500000));
+      expect(config.maxGpuFreqKhz, equals(1400000));
+      expect(config.minDramFreq, equals(800000000));
+      expect(config.maxDramFreq, equals(8533000000));
     });
   });
 }

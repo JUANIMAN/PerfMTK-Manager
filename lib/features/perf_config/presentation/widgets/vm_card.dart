@@ -8,18 +8,20 @@ import 'package:manager/features/perf_config/presentation/widgets/section_card.d
 class VmCard extends StatelessWidget {
   final int swappiness;
   final bool mglru;
+  final int mglruMinTtlMs;
   final int watermarkScaleFactor;
   final int compactionProactiveness;
-  final bool compactOnLaunch;
+  final int vfsCachePressure;
   final int statInterval;
   final Color color;
 
   final void Function({
     int? swappiness,
     bool? mglru,
+    int? mglruMinTtlMs,
     int? watermarkScaleFactor,
     int? compactionProactiveness,
-    bool? compactOnLaunch,
+    int? vfsCachePressure,
     int? statInterval,
   }) onChanged;
 
@@ -27,9 +29,10 @@ class VmCard extends StatelessWidget {
     super.key,
     required this.swappiness,
     required this.mglru,
+    required this.mglruMinTtlMs,
     required this.watermarkScaleFactor,
     required this.compactionProactiveness,
-    required this.compactOnLaunch,
+    required this.vfsCachePressure,
     required this.statInterval,
     required this.color,
     required this.onChanged,
@@ -70,6 +73,20 @@ class VmCard extends StatelessWidget {
             value: mglru,
             onChanged: (v) => onChanged(mglru: v),
           ),
+          if (mglru) ...[
+            const SizedBox(height: AppConstants.spacing12),
+            _buildSlider(
+              context: context,
+              label: context.l10n.mglruMinTtl,
+              desc: context.l10n.mglruMinTtlDesc,
+              value: mglruMinTtlMs,
+              min: 0,
+              max: 3000,
+              divisions: 30,
+              unit: 'ms',
+              onChanged: (v) => onChanged(mglruMinTtlMs: v),
+            ),
+          ],
           const SizedBox(height: AppConstants.spacing16),
           Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
           const SizedBox(height: AppConstants.spacing8),
@@ -89,6 +106,22 @@ class VmCard extends StatelessWidget {
           Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
           const SizedBox(height: AppConstants.spacing8),
 
+          // ── VFS Cache Pressure ──────────────────────────────────────────
+          _buildSlider(
+            context: context,
+            label: context.l10n.vfsCachePressure,
+            desc: context.l10n.vfsCachePressureDesc,
+            value: vfsCachePressure,
+            min: 10,
+            max: 200,
+            divisions: 19,
+            unit: '',
+            onChanged: (v) => onChanged(vfsCachePressure: v),
+          ),
+          const SizedBox(height: AppConstants.spacing16),
+          Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
+          const SizedBox(height: AppConstants.spacing8),
+
           // ── Compaction Proactiveness ────────────────────────────────────
           _buildSlider(
             context: context,
@@ -99,18 +132,6 @@ class VmCard extends StatelessWidget {
             max: 100,
             unit: '%',
             onChanged: (v) => onChanged(compactionProactiveness: v),
-          ),
-          const SizedBox(height: AppConstants.spacing16),
-          Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
-          const SizedBox(height: AppConstants.spacing8),
-
-          // ── Compact On Launch ───────────────────────────────────────────
-          _buildSwitch(
-            context: context,
-            title: context.l10n.compactOnLaunch,
-            desc: context.l10n.compactOnLaunchDesc,
-            value: compactOnLaunch,
-            onChanged: (v) => onChanged(compactOnLaunch: v),
           ),
           const SizedBox(height: AppConstants.spacing16),
           Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
@@ -181,6 +202,7 @@ class VmCard extends StatelessWidget {
     required int value,
     required int min,
     required int max,
+    int? divisions,
     required String unit,
     required ValueChanged<int> onChanged,
   }) {
@@ -217,12 +239,14 @@ class VmCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppConstants.spacing8),
-            Text(
-              '$value$unit',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
+            CockpitChip(
+              label: '$value$unit',
+              backgroundColor: color.withValues(alpha: 0.12),
+              borderColor: color.withValues(alpha: 0.40),
+              foregroundColor: color,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              radius: 7,
+              fontSize: 11,
             ),
           ],
         ),
@@ -230,12 +254,14 @@ class VmCard extends StatelessWidget {
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: color,
             thumbColor: color,
+            inactiveTrackColor: context.perfColors.track,
             overlayColor: color.withValues(alpha: 0.15),
           ),
           child: Slider(
             value: value.clamp(min, max).toDouble(),
             min: min.toDouble(),
             max: max.toDouble(),
+            divisions: divisions,
             onChanged: (v) {
               final nv = v.round();
               if (nv != value && ((nv - min) % 10 == 0 || nv == min || nv == max)) {

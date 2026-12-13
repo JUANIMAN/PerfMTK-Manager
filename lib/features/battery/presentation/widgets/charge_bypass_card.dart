@@ -5,6 +5,7 @@ import 'package:manager/l10n/l10n.dart';
 class ChargeBypassCard extends StatelessWidget {
   final bool isEnabled;
   final bool hasHardwareBypass;
+  final bool hasChargeSuspend;
   final int? batteryTempC;
   final int safetyLimitC;
   final bool isChanging;
@@ -15,6 +16,7 @@ class ChargeBypassCard extends StatelessWidget {
     super.key,
     required this.isEnabled,
     this.hasHardwareBypass = false,
+    this.hasChargeSuspend = false,
     this.batteryTempC,
     this.safetyLimitC = 48,
     this.isChanging = false,
@@ -31,19 +33,27 @@ class ChargeBypassCard extends StatelessWidget {
 
     final title = hasHardwareBypass
         ? context.l10n.hwChargeBypassTitle
-        : context.l10n.smartFastChargeTitle;
+        : (hasChargeSuspend
+            ? context.l10n.chargeSuspendTitle
+            : context.l10n.smartFastChargeTitle);
     final statusText = isChanging
         ? context.l10n.applying
         : (isEnabled
             ? (hasHardwareBypass
                 ? context.l10n.hwBypassActive
-                : context.l10n.smartFastChargeActive)
+                : (hasChargeSuspend
+                    ? context.l10n.chargeSuspendActive
+                    : context.l10n.smartFastChargeActive))
             : (hasHardwareBypass
                 ? context.l10n.hwBypassInactive
-                : context.l10n.smartFastChargeInactive));
+                : (hasChargeSuspend
+                    ? context.l10n.chargeSuspendInactive
+                    : context.l10n.smartFastChargeInactive)));
     final desc = hasHardwareBypass
         ? context.l10n.hwChargeBypassDesc
-        : context.l10n.smartFastChargeDesc;
+        : (hasChargeSuspend
+            ? context.l10n.chargeSuspendDesc
+            : context.l10n.smartFastChargeDesc);
 
     final content = Padding(
       padding: const EdgeInsets.all(AppConstants.spacing14),

@@ -184,7 +184,10 @@ class _DriveModeDeckHeader extends ConsumerWidget {
   const _DriveModeDeckHeader();
 
   bool _isGlobalApp(String app) =>
-      app.isEmpty || app == 'com.perfmtk.manager';
+      app.isEmpty ||
+      app == 'none' ||
+      app == 'com.perfmtk.manager' ||
+      app == 'com.perfmtk.manager.debug';
 
   String _displayAppName(BuildContext context, String app) {
     if (_isGlobalApp(app)) return context.l10n.modeGlobal.toUpperCase();

@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 import 'package:manager/features/system/data/models/profile.dart';
+import 'package:manager/features/system/data/shm_telemetry_decoder.dart';
 
 void main() {
   group('SystemState parsing', () {
@@ -92,44 +95,61 @@ void main() {
       expect(stateEnabled.thermalState, ThermalState.enabled);
     });
 
-    test('parses thermal_guardian block correctly from JSON', () {
+    test('parses powerhook and cpu_dma_latency_us from JSON', () {
       final json = {
-        'version': '16.1',
+        'version': '17.3',
         'active_profile': 'performance',
-        'thermal_guardian': {
-          'enabled': true,
-          'status': 'clamping (step 1/2)',
-          'target_temp_c': 75,
-          'clamp_step': 1,
-          'max_steps': 2,
-          'trend_c_s': 0.42,
+        'cpu_dma_latency_us': 100,
+        'powerhook': {
+          'wrapped': true,
+          'active': true,
+          'abi_version': 4,
+          'hal_pid': 1203,
         },
       };
 
       final state = SystemState.fromJson(json);
 
-      expect(state.thermalGuardianEnabled, true);
-      expect(state.thermalGuardianStatus, 'clamping (step 1/2)');
-      expect(state.thermalGuardianTargetC, 75);
-      expect(state.thermalGuardianClampStep, 1);
-      expect(state.thermalGuardianMaxSteps, 2);
-      expect(state.thermalGuardianTrend, 0.42);
+      expect(state.powerhookWrapped, isTrue);
+      expect(state.powerhookActive, isTrue);
+      expect(state.powerhookAbiVersion, 4);
+      expect(state.powerhookHalPid, 1203);
+      expect(state.cpuDmaLatencyUs, 100);
     });
 
-    test('handles missing thermal_guardian block gracefully with defaults', () {
+    test('handles missing powerhook block gracefully with defaults', () {
       final json = {
-        'version': '16.1',
+        'version': '17.3',
         'active_profile': 'balanced',
       };
 
       final state = SystemState.fromJson(json);
 
-      expect(state.thermalGuardianEnabled, false);
-      expect(state.thermalGuardianStatus, 'disabled');
-      expect(state.thermalGuardianTargetC, 75);
-      expect(state.thermalGuardianClampStep, 0);
-      expect(state.thermalGuardianMaxSteps, 2);
-      expect(state.thermalGuardianTrend, 0.0);
+      expect(state.powerhookWrapped, isFalse);
+      expect(state.powerhookActive, isFalse);
+      expect(state.powerhookAbiVersion, isNull);
+      expect(state.powerhookHalPid, isNull);
+      expect(state.cpuDmaLatencyUs, isNull);
+    });
+
+    test('decodes PowerHook flags from SHM shared memory snapshot', () {
+      final bytes = Uint8List(ShmLayout.structSize);
+      final bd = ByteData.sublistView(bytes);
+      bd.setUint32(ShmLayout.magicOffset, ShmLayout.magic, Endian.host);
+      bd.setUint32(ShmLayout.versionOffset, ShmLayout.version, Endian.host);
+      bd.setUint32(
+        ShmLayout.flagsOffset,
+        ShmLayout.flagScreenOn |
+            ShmLayout.flagPowerhookWrapped |
+            ShmLayout.flagPowerhookActive,
+        Endian.host,
+      );
+
+      final decoded = ShmTelemetryDecoder.decode(bytes, bd);
+      expect(decoded, isNotNull);
+      expect(decoded!.screenOn, isTrue);
+      expect(decoded.powerhookWrapped, isTrue);
+      expect(decoded.powerhookActive, isTrue);
     });
   });
 }

@@ -126,12 +126,14 @@ class UclampCard extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
             ),
-            Text(
-              '$value%',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
+            CockpitChip(
+              label: '$value%',
+              backgroundColor: color.withValues(alpha: 0.12),
+              borderColor: color.withValues(alpha: 0.40),
+              foregroundColor: color,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              radius: 7,
+              fontSize: 11,
             ),
           ],
         ),

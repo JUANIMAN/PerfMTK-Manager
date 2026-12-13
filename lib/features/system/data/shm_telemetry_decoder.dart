@@ -68,6 +68,8 @@ abstract final class ShmLayout {
   static const int flagBatteryCareSuspended = 1 << 3;
   static const int flagBackgroundJailed = 1 << 4;
   static const int flagThermalEnabled = 1 << 5;
+  static const int flagPowerhookWrapped = 1 << 6;
+  static const int flagPowerhookActive = 1 << 7;
 }
 
 /// Decodes a `PerfMTKSharedTelemetry` binary snapshot into a [SystemState].
@@ -142,6 +144,8 @@ abstract final class ShmTelemetryDecoder {
       batteryCareEnabled: flag(ShmLayout.flagBatteryCareEnabled),
       batteryCareLimitPct: batteryCareLimitPct > 0 ? batteryCareLimitPct : 80,
       batteryCareSuspended: flag(ShmLayout.flagBatteryCareSuspended),
+      powerhookWrapped: flag(ShmLayout.flagPowerhookWrapped),
+      powerhookActive: flag(ShmLayout.flagPowerhookActive),
       backgroundJailed: flag(ShmLayout.flagBackgroundJailed),
       pinnedThreads: _readThreads(bytes, bd),
     );

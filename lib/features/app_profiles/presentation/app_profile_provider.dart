@@ -9,6 +9,7 @@ import 'package:manager/features/app_profiles/presentation/config_repository_pro
 
 class AppProfileState {
   final List<AppProfile> appProfiles;
+  final Map<String, AppProfileEntryData> hiddenEntries;
   final ProfileType defaultProfile;
   final ProfileType screenOffProfile;
   final int appDebounceMs;
@@ -17,6 +18,7 @@ class AppProfileState {
 
   const AppProfileState({
     required this.appProfiles,
+    this.hiddenEntries = const {},
     required this.defaultProfile,
     required this.screenOffProfile,
     required this.appDebounceMs,
@@ -26,6 +28,7 @@ class AppProfileState {
 
   AppProfileState copyWith({
     List<AppProfile>? appProfiles,
+    Map<String, AppProfileEntryData>? hiddenEntries,
     ProfileType? defaultProfile,
     ProfileType? screenOffProfile,
     int? appDebounceMs,
@@ -34,6 +37,7 @@ class AppProfileState {
   }) {
     return AppProfileState(
       appProfiles: appProfiles ?? this.appProfiles,
+      hiddenEntries: hiddenEntries ?? this.hiddenEntries,
       defaultProfile: defaultProfile ?? this.defaultProfile,
       screenOffProfile: screenOffProfile ?? this.screenOffProfile,
       appDebounceMs: appDebounceMs ?? this.appDebounceMs,
@@ -63,6 +67,12 @@ class AppProfileNotifier extends AsyncNotifier<AppProfileState> {
         .read(appNativeServiceProvider)
         .loadInstalledApps(includeSystemApps: includeSystemApps);
 
+    final loadedPackages = {for (final app in installedApps) app.packageName};
+    final hiddenEntries = Map<String, AppProfileEntryData>.unmodifiable({
+      for (final entry in config.entries.entries)
+        if (!loadedPackages.contains(entry.key)) entry.key: entry.value,
+    });
+
     final appProfiles =
         installedApps.map((app) {
           final entry = config.entries[app.packageName];
@@ -79,6 +89,7 @@ class AppProfileNotifier extends AsyncNotifier<AppProfileState> {
 
     return AppProfileState(
       appProfiles: appProfiles,
+      hiddenEntries: hiddenEntries,
       defaultProfile: config.defaultProfile,
       screenOffProfile: config.screenOffProfile,
       appDebounceMs: config.appDebounceMs,
@@ -92,24 +103,55 @@ class AppProfileNotifier extends AsyncNotifier<AppProfileState> {
     String packageName,
     ProfileType? profile, {
     AppDirectives? directives,
+    bool replaceDirectives = false,
   }) async {
     final current = state.requireValue;
 
+    var matchedLoaded = false;
     // Optimistic update: update in-memory list immediately
     final updatedList = current.appProfiles.map((app) {
       if (app.appInfo.packageName == packageName) {
-        return profile == null
-            ? app.copyWith(clearProfile: true, clearDirectives: true)
-            : app.copyWith(
-                assignedProfile: profile,
-                directives: directives ?? app.directives,
-              );
+        matchedLoaded = true;
+        if (profile == null) {
+          return app.copyWith(clearProfile: true, clearDirectives: true);
+        }
+        if (replaceDirectives) {
+          return directives == null || directives.isEmpty
+              ? app.copyWith(assignedProfile: profile, clearDirectives: true)
+              : app.copyWith(assignedProfile: profile, directives: directives);
+        }
+        return app.copyWith(
+          assignedProfile: profile,
+          directives: directives ?? app.directives,
+        );
       }
       return app;
     }).toList();
 
+    Map<String, AppProfileEntryData>? updatedHidden;
+    if (!matchedLoaded && current.hiddenEntries.containsKey(packageName)) {
+      final copy = Map<String, AppProfileEntryData>.from(current.hiddenEntries);
+      if (profile == null) {
+        copy.remove(packageName);
+      } else {
+        final prev = copy[packageName]!;
+        final nextDirectives = replaceDirectives
+            ? (directives ?? const AppDirectives())
+            : (directives ?? prev.directives);
+        copy[packageName] = AppProfileEntryData(
+          profile: profile,
+          directives: nextDirectives,
+        );
+      }
+      updatedHidden = Map<String, AppProfileEntryData>.unmodifiable(copy);
+    }
+
     await _persistOptimistic(
-      current.copyWith(appProfiles: updatedList, configExists: true),
+      current.copyWith(
+        appProfiles: updatedList,
+        hiddenEntries: updatedHidden,
+        configExists: true,
+      ),
       previous: current,
       ensureVisible: !current.configExists,
     );
@@ -174,6 +216,7 @@ class AppProfileNotifier extends AsyncNotifier<AppProfileState> {
   }
 
   Map<String, AppProfileEntryData> _entriesFor(AppProfileState source) => {
+    ...source.hiddenEntries,
     for (final app in source.appProfiles)
       if (app.assignedProfile != null)
         app.appInfo.packageName: AppProfileEntryData(

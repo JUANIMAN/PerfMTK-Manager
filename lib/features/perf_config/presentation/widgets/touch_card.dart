@@ -3,20 +3,23 @@ import 'package:manager/core/design/design.dart';
 import 'package:manager/l10n/l10n.dart';
 import 'package:manager/features/perf_config/presentation/widgets/section_card.dart';
 
-/// Hardware Touch & Digitizer Booster card — Game Mode & 480Hz/2160Hz sample rate
+/// Hardware Touch & Digitizer Booster card — Game Mode, THP Smoothing & Sensor Boost
 class TouchCard extends StatelessWidget {
   final bool gameMode;
   final bool thpSmooth;
+  final bool sensorBoost;
   final Color color;
   final void Function({
     required bool gameMode,
     required bool thpSmooth,
+    required bool sensorBoost,
   }) onChanged;
 
   const TouchCard({
     super.key,
     required this.gameMode,
     required this.thpSmooth,
+    this.sensorBoost = false,
     required this.color,
     required this.onChanged,
   });
@@ -42,6 +45,7 @@ class TouchCard extends StatelessWidget {
             onChanged: (v) => onChanged(
               gameMode: v,
               thpSmooth: thpSmooth,
+              sensorBoost: sensorBoost,
             ),
           ),
 
@@ -58,6 +62,24 @@ class TouchCard extends StatelessWidget {
             onChanged: (v) => onChanged(
               gameMode: gameMode,
               thpSmooth: v,
+              sensorBoost: sensorBoost,
+            ),
+          ),
+
+          const SizedBox(height: AppConstants.spacing12),
+          Divider(color: cs.outlineVariant.withValues(alpha: 0.35)),
+          const SizedBox(height: AppConstants.spacing12),
+
+          // ── Switch 3: Sensor HAL Priority Boost ───────────────────────────
+          _buildSwitchRow(
+            context: context,
+            title: context.l10n.touchSensorBoost,
+            subtitle: context.l10n.touchSensorBoostDesc,
+            value: sensorBoost,
+            onChanged: (v) => onChanged(
+              gameMode: gameMode,
+              thpSmooth: thpSmooth,
+              sensorBoost: v,
             ),
           ),
         ],

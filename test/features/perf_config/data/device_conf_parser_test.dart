@@ -95,6 +95,31 @@ GPU_FREQS="1400000000 900000000 500000000"
       expect(config.gpuFreqs, equals([1400000, 900000, 500000]));
     });
 
+    test('parses modern GPU_FREQS in KHz plus FPSGO_PATH, charge suspend, and descending DRAM', () {
+      const modernConf = '''
+SOC_NAME="mt6897"
+TOTAL_POLICIES=0
+GPU_FREQS="500000 900000 1400000"
+DVF_FREQS="8533000000 4100000000 800000000"
+FPSGO_PATH="/sys/kernel/fpsgo"
+HAS_CHARGE_SUSPEND=true
+HAS_DVFSRC_HELPER=true
+TOTAL_RAM_MB=8192
+''';
+      final config = DeviceConfParser.parse(modernConf);
+      expect(config.gpuFreqInKHz, isTrue);
+      expect(config.gpuFreqs, equals([1400000, 900000, 500000]));
+      expect(config.minGpuFreqKhz, equals(500000));
+      expect(config.maxGpuFreqKhz, equals(1400000));
+      expect(config.minDramFreq, equals(800000000));
+      expect(config.maxDramFreq, equals(8533000000));
+      expect(config.hasFpsgo, isTrue);
+      expect(config.hasChargeSuspend, isTrue);
+      expect(config.hasChargeBypass, isTrue);
+      expect(config.hasDvfsrcHelper, isTrue);
+      expect(config.totalRamMb, equals(8192));
+    });
+
     test('generates cumulative CPUs when count format is provided', () {
       const countConf = '''
 TOTAL_POLICIES=2

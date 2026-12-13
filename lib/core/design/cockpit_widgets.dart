@@ -655,3 +655,176 @@ class HwFaderThumbShape extends SliderComponentShape {
     );
   }
 }
+
+/// Friendly setting title paired inline with its small monospace kernel key tag.
+class CockpitKernelTitle extends StatelessWidget {
+  const CockpitKernelTitle({
+    super.key,
+    required this.title,
+    required this.kernelKey,
+  });
+
+  final String title;
+  final String kernelKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: cs.onSurface,
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+          decoration: BoxDecoration(
+            color: pc.inset,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: pc.border, width: 0.8),
+          ),
+          child: Text(
+            kernelKey,
+            style: CockpitMono.style(
+              context,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// V3 machined segmented option row with crisp panel borders and accent active state.
+class CockpitSegmentedRow<T> extends StatelessWidget {
+  const CockpitSegmentedRow({
+    super.key,
+    required this.options,
+    required this.selectedValue,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final List<({T value, String label, IconData icon})> options;
+  final T selectedValue;
+  final Color color;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final pc = context.perfColors;
+
+    return Row(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: _CockpitSegmentButton<T>(
+              icon: options[i].icon,
+              label: options[i].label,
+              selected: options[i].value == selectedValue,
+              color: color,
+              pc: pc,
+              cs: cs,
+              theme: theme,
+              onTap: () {
+                if (options[i].value != selectedValue) {
+                  HapticFeedback.selectionClick();
+                }
+                onChanged(options[i].value);
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CockpitSegmentButton<T> extends StatelessWidget {
+  const _CockpitSegmentButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.pc,
+    required this.cs,
+    required this.theme,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color color;
+  final PerfColors pc;
+  final ColorScheme cs;
+  final ThemeData theme;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          splashColor: color.withValues(alpha: 0.12),
+          highlightColor: color.withValues(alpha: 0.05),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? color.withValues(alpha: 0.14) : pc.panel,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: selected ? color : pc.border,
+                width: selected ? 1.4 : 1.0,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 17,
+                  color: selected ? color : cs.onSurfaceVariant,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: selected ? color : cs.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

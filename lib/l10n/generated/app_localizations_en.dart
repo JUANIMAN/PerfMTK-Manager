@@ -1523,4 +1523,68 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chargeSuspendDesc =>
       'Cuts charging input power to cool battery while gaming (device runs on battery).';
+
+  @override
+  String get engineDiagnostics => 'Engine Diagnostics';
+
+  @override
+  String get engineDiagnosticsSubtitle =>
+      'FSM states, sysfs I/O health, queues & drivers';
+
+  @override
+  String get diagRefresh => 'Refresh';
+
+  @override
+  String get diagCopyJson => 'Copy sanitized JSON';
+
+  @override
+  String get diagCopied => 'Sanitized diagnostics copied to clipboard';
+
+  @override
+  String get diagUnavailable => 'Daemon diagnostics unavailable';
+
+  @override
+  String get diagUnavailableDesc =>
+      'Ensure the PerfMTK daemon is running and up to date.';
+
+  @override
+  String get diagSectionFsm => 'FSM & Policy';
+
+  @override
+  String get diagSectionIo => 'Sysfs / VFS I/O Health';
+
+  @override
+  String get diagSectionReactor => 'Reactor Queue & Async Worker';
+
+  @override
+  String get diagSectionHookDrivers => 'PowerHook & Active Drivers';
+
+  @override
+  String get diagRecentErrors => 'Recent failing sysfs paths';
+
+  @override
+  String get diagNoIoErrors => 'No sysfs I/O errors recorded';
+
+  @override
+  String get diagWrites => 'Writes';
+
+  @override
+  String get diagReads => 'Reads';
+
+  @override
+  String get diagUptime => 'Uptime';
+
+  @override
+  String get diagSeq => 'Transition Seq';
+
+  @override
+  String get diagEventQueue => 'Event Queue';
+
+  @override
+  String get diagAsyncWorker => 'Async Worker';
+
+  @override
+  String diagDriversCount(int count) {
+    return '$count active drivers';
+  }
 }

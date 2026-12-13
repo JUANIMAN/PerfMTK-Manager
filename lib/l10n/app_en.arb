@@ -658,5 +658,32 @@
   "chargeSuspendTitle": "Charge Suspend (Input Cut-off)",
   "chargeSuspendActive": "Suspended (Battery Powered)",
   "chargeSuspendInactive": "Inactive (Normal Charging)",
-  "chargeSuspendDesc": "Cuts charging input power to cool battery while gaming (device runs on battery)."
+  "chargeSuspendDesc": "Cuts charging input power to cool battery while gaming (device runs on battery).",
+  "engineDiagnostics": "Engine Diagnostics",
+  "engineDiagnosticsSubtitle": "FSM states, sysfs I/O health, queues & drivers",
+  "diagRefresh": "Refresh",
+  "diagCopyJson": "Copy sanitized JSON",
+  "diagCopied": "Sanitized diagnostics copied to clipboard",
+  "diagUnavailable": "Daemon diagnostics unavailable",
+  "diagUnavailableDesc": "Ensure the PerfMTK daemon is running and up to date.",
+  "diagSectionFsm": "FSM & Policy",
+  "diagSectionIo": "Sysfs / VFS I/O Health",
+  "diagSectionReactor": "Reactor Queue & Async Worker",
+  "diagSectionHookDrivers": "PowerHook & Active Drivers",
+  "diagRecentErrors": "Recent failing sysfs paths",
+  "diagNoIoErrors": "No sysfs I/O errors recorded",
+  "diagWrites": "Writes",
+  "diagReads": "Reads",
+  "diagUptime": "Uptime",
+  "diagSeq": "Transition Seq",
+  "diagEventQueue": "Event Queue",
+  "diagAsyncWorker": "Async Worker",
+  "diagDriversCount": "{count} active drivers",
+  "@diagDriversCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

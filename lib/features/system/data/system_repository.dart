@@ -2,12 +2,14 @@ import 'package:manager/core/errors/app_exception.dart';
 import 'package:manager/core/logging/app_logger.dart';
 import 'package:manager/core/platform/daemon_gateway.dart';
 import 'package:manager/core/platform/perfmtk_paths.dart';
+import 'package:manager/features/system/data/models/engine_diagnostics.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 
 /// Interface del repositorio del sistema
 abstract class SystemRepository {
   Future<SystemState> getSystemState();
+  Future<EngineDiagnostics?> getDiagnostics();
   Future<ProfileType> getCurrentProfile();
   Future<ThermalState> getCurrentThermal();
   Future<void> setProfile(ProfileType profile);
@@ -71,6 +73,23 @@ class SystemRepositoryImpl implements SystemRepository {
       AppLogger.warn(_tag, 'unexpected status payload shape', e);
       return null;
     }
+  }
+
+  @override
+  Future<EngineDiagnostics?> getDiagnostics() async {
+    final ipcJson = await _gateway.ipcJson('DIAG_JSON');
+    if (ipcJson != null && ipcJson.containsKey('fsm')) {
+      return EngineDiagnostics.fromJson(ipcJson);
+    }
+
+    final shellJson = await _gateway.shellJson(
+      'perfmtk --diag-json',
+      timeout: const Duration(seconds: 6),
+    );
+    if (shellJson != null && shellJson.containsKey('fsm')) {
+      return EngineDiagnostics.fromJson(shellJson);
+    }
+    return null;
   }
 
   @override

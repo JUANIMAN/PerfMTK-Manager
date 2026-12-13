@@ -2881,6 +2881,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cuts charging input power to cool battery while gaming (device runs on battery).'**
   String get chargeSuspendDesc;
+
+  /// No description provided for @engineDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine Diagnostics'**
+  String get engineDiagnostics;
+
+  /// No description provided for @engineDiagnosticsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'FSM states, sysfs I/O health, queues & drivers'**
+  String get engineDiagnosticsSubtitle;
+
+  /// No description provided for @diagRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get diagRefresh;
+
+  /// No description provided for @diagCopyJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sanitized JSON'**
+  String get diagCopyJson;
+
+  /// No description provided for @diagCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanitized diagnostics copied to clipboard'**
+  String get diagCopied;
+
+  /// No description provided for @diagUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Daemon diagnostics unavailable'**
+  String get diagUnavailable;
+
+  /// No description provided for @diagUnavailableDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ensure the PerfMTK daemon is running and up to date.'**
+  String get diagUnavailableDesc;
+
+  /// No description provided for @diagSectionFsm.
+  ///
+  /// In en, this message translates to:
+  /// **'FSM & Policy'**
+  String get diagSectionFsm;
+
+  /// No description provided for @diagSectionIo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sysfs / VFS I/O Health'**
+  String get diagSectionIo;
+
+  /// No description provided for @diagSectionReactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactor Queue & Async Worker'**
+  String get diagSectionReactor;
+
+  /// No description provided for @diagSectionHookDrivers.
+  ///
+  /// In en, this message translates to:
+  /// **'PowerHook & Active Drivers'**
+  String get diagSectionHookDrivers;
+
+  /// No description provided for @diagRecentErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent failing sysfs paths'**
+  String get diagRecentErrors;
+
+  /// No description provided for @diagNoIoErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'No sysfs I/O errors recorded'**
+  String get diagNoIoErrors;
+
+  /// No description provided for @diagWrites.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes'**
+  String get diagWrites;
+
+  /// No description provided for @diagReads.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads'**
+  String get diagReads;
+
+  /// No description provided for @diagUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get diagUptime;
+
+  /// No description provided for @diagSeq.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition Seq'**
+  String get diagSeq;
+
+  /// No description provided for @diagEventQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Queue'**
+  String get diagEventQueue;
+
+  /// No description provided for @diagAsyncWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Async Worker'**
+  String get diagAsyncWorker;
+
+  /// No description provided for @diagDriversCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active drivers'**
+  String diagDriversCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -90,6 +90,50 @@ void main() {
     });
   });
 
+  group('SystemRepositoryImpl.getDiagnostics', () {
+    test('prefers IPC DIAG_JSON over shell fallback', () async {
+      final shell = FakeShell();
+      final repo = SystemRepositoryImpl(
+        gateway: fakeGateway(
+          ipc: FakeNativeIpc({
+            'DIAG_JSON':
+                '{"version":"2.5","uptime_ms":1000,"fsm":{"display":"DISPLAY_ON"},"io":{"write_ok":5},"event_queue":{},"async_worker":{},"powerhook":{},"drivers":[]}',
+          }),
+          shell: shell,
+        ),
+      );
+
+      final diag = await repo.getDiagnostics();
+      expect(diag, isNotNull);
+      expect(diag!.version, '2.5');
+      expect(diag.io.writeOk, 5);
+      expect(shell.commands, isEmpty);
+    });
+
+    test('falls back to CLI perfmtk --diag-json when IPC unavailable', () async {
+      final repo = SystemRepositoryImpl(
+        gateway: fakeGateway(
+          shell: FakeShell(
+            (c) => c == 'perfmtk --diag-json'
+                ? '{"version":"2.5","fsm":{"display":"DISPLAY_OFF"},"io":{},"event_queue":{},"async_worker":{},"powerhook":{},"drivers":[]}'
+                : '',
+          ),
+        ),
+      );
+
+      final diag = await repo.getDiagnostics();
+      expect(diag, isNotNull);
+      expect(diag!.fsm.display, 'DISPLAY_OFF');
+    });
+
+    test('returns null when daemon is offline', () async {
+      final repo = SystemRepositoryImpl(
+        gateway: fakeGateway(shell: FailingShell()),
+      );
+      expect(await repo.getDiagnostics(), isNull);
+    });
+  });
+
   group('SystemRepositoryImpl setters', () {
     test('setProfile succeeds over IPC without forking a shell command',
         () async {

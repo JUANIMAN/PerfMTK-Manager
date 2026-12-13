@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:manager/core/logging/app_logger.dart';
 import 'package:manager/core/providers/daemon_providers.dart';
+import 'package:manager/features/system/data/models/engine_diagnostics.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 import 'package:manager/features/system/data/system_repository.dart';
@@ -266,3 +267,9 @@ final currentBatteryCareProvider = Provider<bool?>((ref) {
 final currentChargeCurrentLimitProvider = Provider<int?>((ref) {
   return ref.watch(systemStateProvider).value?.chargeCurrentLimitMa;
 });
+
+/// Diagnóstico en vivo del motor (`DIAG_JSON` / `--diag-json`) bajo demanda.
+final engineDiagnosticsProvider =
+    FutureProvider.autoDispose<EngineDiagnostics?>((ref) async {
+      return ref.read(systemRepositoryProvider).getDiagnostics();
+    });

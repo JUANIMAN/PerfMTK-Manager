@@ -1533,4 +1533,68 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get chargeSuspendDesc =>
       'Corta la alimentación del cargador para reducir calor al jugar (usa batería).';
+
+  @override
+  String get engineDiagnostics => 'Diagnóstico del Motor';
+
+  @override
+  String get engineDiagnosticsSubtitle =>
+      'Estados FSM, salud I/O sysfs, colas y drivers';
+
+  @override
+  String get diagRefresh => 'Actualizar';
+
+  @override
+  String get diagCopyJson => 'Copiar JSON sanitizado';
+
+  @override
+  String get diagCopied => 'Diagnóstico sanitizado copiado al portapapeles';
+
+  @override
+  String get diagUnavailable => 'Diagnóstico del daemon no disponible';
+
+  @override
+  String get diagUnavailableDesc =>
+      'Verifica que el daemon PerfMTK esté en ejecución y actualizado.';
+
+  @override
+  String get diagSectionFsm => 'FSM y Política';
+
+  @override
+  String get diagSectionIo => 'Salud I/O Sysfs / VFS';
+
+  @override
+  String get diagSectionReactor => 'Cola del Reactor y Worker Asíncrono';
+
+  @override
+  String get diagSectionHookDrivers => 'PowerHook y Drivers Activos';
+
+  @override
+  String get diagRecentErrors => 'Nodos sysfs con errores recientes';
+
+  @override
+  String get diagNoIoErrors => 'Sin errores de I/O en sysfs registrados';
+
+  @override
+  String get diagWrites => 'Escrituras';
+
+  @override
+  String get diagReads => 'Lecturas';
+
+  @override
+  String get diagUptime => 'Tiempo activo';
+
+  @override
+  String get diagSeq => 'Secuencia FSM';
+
+  @override
+  String get diagEventQueue => 'Cola de Eventos';
+
+  @override
+  String get diagAsyncWorker => 'Worker Asíncrono';
+
+  @override
+  String diagDriversCount(int count) {
+    return '$count drivers activos';
+  }
 }

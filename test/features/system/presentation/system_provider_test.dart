@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:manager/features/system/data/models/engine_diagnostics.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 import 'package:manager/features/app_profiles/data/config_repository.dart';
@@ -43,6 +44,9 @@ class _FakeSystemRepository implements SystemRepository {
 
   @override
   Future<SystemState> getSystemState() async => snapshot;
+
+  @override
+  Future<EngineDiagnostics?> getDiagnostics() async => null;
 
   @override
   Future<void> setProfile(ProfileType profile) => _maybeBlock();

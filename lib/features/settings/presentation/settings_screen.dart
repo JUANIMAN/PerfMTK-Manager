@@ -102,6 +102,17 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _SettingsRow(
+                  icon: Icons.monitor_heart_outlined,
+                  iconColor: pc.accent,
+                  title: context.l10n.engineDiagnostics,
+                  subtitle: context.l10n.engineDiagnosticsSubtitle,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    context.push(AppRoutes.diagnostics);
+                  },
+                ),
+                Divider(height: 1, color: pc.border),
+                _SettingsRow(
                   icon: Icons.backup_outlined,
                   iconColor: pc.live,
                   title: context.l10n.backupManager,

@@ -343,7 +343,7 @@ class ProfileConfParser {
         statInterval: int.tryParse(vm['STAT_INTERVAL'] ?? '') ?? 5,
         watermarkScaleFactor: int.tryParse(
           vm['WATERMARK_SCALE_FACTOR'] ?? vm['WMARK_SCALE'] ?? '',
-        ) ?? 100,
+        ) ?? 50,
         mglru: vm.containsKey('MGLRU')
             ? (vm['MGLRU']?.toLowerCase() == 'true' || vm['MGLRU'] == '1')
             : (vm.containsKey('MGLRU_ENABLED')
@@ -353,7 +353,7 @@ class ProfileConfParser {
         mglruMinTtlMs: int.tryParse(vm['MGLRU_MIN_TTL_MS'] ?? '') ?? 0,
         compactionProactiveness:
             int.tryParse(vm['COMPACTION_PROACTIVENESS'] ?? '') ?? 0,
-        vfsCachePressure: int.tryParse(vm['VFS_CACHE_PRESSURE'] ?? '') ?? 80,
+        vfsCachePressure: int.tryParse(vm['VFS_CACHE_PRESSURE'] ?? '') ?? 100,
         schedSchedstats: int.tryParse(vm['SCHED_SCHEDSTATS'] ?? '') ?? 0,
       ),
       extraSections: sections,

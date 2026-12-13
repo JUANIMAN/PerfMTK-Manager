@@ -133,6 +133,7 @@ class EngineDiagnosticsScreen extends ConsumerWidget {
                 const SizedBox(height: AppConstants.spacing8),
                 _HookAndDriversPanel(
                   powerhook: data.powerhook,
+                  thermalhook: data.thermalhook,
                   drivers: data.drivers,
                 ),
                 const SizedBox(height: AppConstants.spacing16),
@@ -334,6 +335,27 @@ class _FsmPanel extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (diag.mcupm.cpuCeilings.isNotEmpty ||
+                    diag.mcupm.cpuLimit > 0 ||
+                    diag.mcupm.gpuLimit > 0) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MetricTile(
+                          label: context.l10n.diagMcupm.toUpperCase(),
+                          value:
+                              'cpu=${diag.mcupm.cpuLimit} · gpu=${diag.mcupm.gpuLimit}'
+                              '${diag.mcupm.cpuCeilings.isNotEmpty ? ' · ${diag.mcupm.cpuCeilings}' : ''}',
+                          valueColor:
+                              (diag.mcupm.cpuLimit > 0 || diag.mcupm.gpuLimit > 0)
+                                  ? pc.warm
+                                  : pc.live,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -489,7 +511,7 @@ class _ReactorPanel extends StatelessWidget {
                   child: _MetricTile(
                     label: context.l10n.diagAsyncWorker.toUpperCase(),
                     value:
-                        'prof=${worker.jobsProfile} (${worker.lastProfileMs}ms$asyncSlow) · saf=${worker.jobsSafety} · thrm=${worker.jobsThermal}',
+                        'prof=${worker.jobsProfile} (${worker.lastProfileMs}ms$asyncSlow) · saf=${worker.jobsSafety} · thrm=${worker.jobsThermal} · cmp=${worker.jobsCompaction}',
                   ),
                 ),
               ],
@@ -502,9 +524,14 @@ class _ReactorPanel extends StatelessWidget {
 }
 
 class _HookAndDriversPanel extends StatelessWidget {
-  const _HookAndDriversPanel({required this.powerhook, required this.drivers});
+  const _HookAndDriversPanel({
+    required this.powerhook,
+    required this.thermalhook,
+    required this.drivers,
+  });
 
   final EnginePowerHookDiag powerhook;
+  final EngineThermalHookDiag thermalhook;
   final List<EngineDriverDiag> drivers;
 
   @override
@@ -519,6 +546,14 @@ class _HookAndDriversPanel extends StatelessWidget {
     final hookColor = powerhook.wrapped
         ? (powerhook.active ? pc.live : pc.balanced)
         : cs.onSurfaceVariant;
+    final thermalLabel = thermalhook.wrapped
+        ? (thermalhook.active
+              ? context.l10n.thermalhookActive
+              : context.l10n.thermalhookPassthrough)
+        : context.l10n.thermalhookInactive;
+    final thermalColor = thermalhook.wrapped
+        ? (thermalhook.active ? pc.warm : pc.balanced)
+        : cs.onSurfaceVariant;
 
     return MachinedPanel(
       radius: 20,
@@ -527,30 +562,16 @@ class _HookAndDriversPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                CockpitChip(
-                  dotColor: hookColor,
-                  label: '$hookLabel · ABI v${powerhook.abiVersion}',
-                  backgroundColor: hookColor.withValues(alpha: 0.12),
-                  borderColor: hookColor.withValues(alpha: 0.35),
-                  foregroundColor: hookColor,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'HAL PID ${powerhook.halPid} · flags ${powerhook.flags}',
-                    style: CockpitMono.style(
-                      context,
-                      fontSize: 11,
-                      color: cs.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.end,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+            _HookStatusRow(
+              dotColor: hookColor,
+              label: '$hookLabel · ABI v${powerhook.abiVersion}',
+              meta: 'HAL PID ${powerhook.halPid} · flags ${powerhook.flags}',
+            ),
+            const SizedBox(height: 8),
+            _HookStatusRow(
+              dotColor: thermalColor,
+              label: thermalLabel,
+              meta: 'HAL PID ${thermalhook.halPid} · guard ${thermalhook.guard}',
             ),
             const SizedBox(height: 10),
             Text(
@@ -578,6 +599,48 @@ class _HookAndDriversPanel extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HookStatusRow extends StatelessWidget {
+  const _HookStatusRow({
+    required this.dotColor,
+    required this.label,
+    required this.meta,
+  });
+
+  final Color dotColor;
+  final String label;
+  final String meta;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        CockpitChip(
+          dotColor: dotColor,
+          label: label,
+          backgroundColor: dotColor.withValues(alpha: 0.12),
+          borderColor: dotColor.withValues(alpha: 0.35),
+          foregroundColor: dotColor,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            meta,
+            style: CockpitMono.style(
+              context,
+              fontSize: 11,
+              color: cs.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

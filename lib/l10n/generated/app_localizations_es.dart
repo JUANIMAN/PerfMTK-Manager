@@ -1567,7 +1567,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get diagSectionReactor => 'Cola del Reactor y Worker Asíncrono';
 
   @override
-  String get diagSectionHookDrivers => 'PowerHook y Drivers Activos';
+  String get diagSectionHookDrivers => 'Hooks y Drivers Activos';
 
   @override
   String get diagRecentErrors => 'Nodos sysfs con errores recientes';
@@ -1600,4 +1600,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String diagDriversCount(int count) {
     return '$count drivers activos';
   }
+
+  @override
+  String get trimBgTitle => 'Limpiar 2º plano';
+
+  @override
+  String get specTrimBg => 'Libera RAM al abrir';
+
+  @override
+  String get thermalhookActive => 'ThermalHook Activo';
+
+  @override
+  String get thermalhookPassthrough => 'ThermalHook Passthrough';
+
+  @override
+  String get thermalhookInactive => 'ThermalHook Inactivo';
+
+  @override
+  String get diagMcupm => 'Térmico MCUPM';
 }

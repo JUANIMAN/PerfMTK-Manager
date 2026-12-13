@@ -55,7 +55,7 @@ DEFAULT_PROFILE=balanced
 SCREEN_OFF_PROFILE=powersave
 APP_DEBOUNCE_MS=3000
 
-com.kurogame.wutheringwaves=performance;gbe=1;charge_bypass=on;gentle_charge=500;render_boost=1;fps=120;thermal=off;touch=game
+com.kurogame.wutheringwaves=performance;gbe=1;charge_bypass=on;gentle_charge=500;render_boost=1;fps=120;thermal=off;touch=game;trim_bg=on
 com.whatsapp=powersave;uclamp_max=40
 ''');
     final tempDirectory = await Directory.systemTemp.createTemp(
@@ -79,6 +79,7 @@ com.whatsapp=powersave;uclamp_max=40
     expect(wuwa.directives.fps, 120);
     expect(wuwa.directives.disableThermal, isTrue);
     expect(wuwa.directives.touchGameMode, isTrue);
+    expect(wuwa.directives.trimBg, isTrue);
 
     final whatsapp = config.entries['com.whatsapp'];
     expect(whatsapp, isNotNull);
@@ -97,6 +98,7 @@ com.whatsapp=powersave;uclamp_max=40
     expect(shell.content, contains('fps=120'));
     expect(shell.content, contains('thermal=off'));
     expect(shell.content, contains('touch=game'));
+    expect(shell.content, contains('trim_bg=on'));
   });
 }
 

@@ -669,7 +669,7 @@
   "diagSectionFsm": "FSM & Policy",
   "diagSectionIo": "Sysfs / VFS I/O Health",
   "diagSectionReactor": "Reactor Queue & Async Worker",
-  "diagSectionHookDrivers": "PowerHook & Active Drivers",
+  "diagSectionHookDrivers": "Hooks & Active Drivers",
   "diagRecentErrors": "Recent failing sysfs paths",
   "diagNoIoErrors": "No sysfs I/O errors recorded",
   "diagWrites": "Writes",
@@ -686,5 +686,11 @@
         "type": "int"
       }
     }
-  }
+  },
+  "trimBgTitle": "Trim Background",
+  "specTrimBg": "Free RAM on launch",
+  "thermalhookActive": "ThermalHook Active",
+  "thermalhookPassthrough": "ThermalHook Passthrough",
+  "thermalhookInactive": "ThermalHook Off",
+  "diagMcupm": "MCUPM Thermal"
 }

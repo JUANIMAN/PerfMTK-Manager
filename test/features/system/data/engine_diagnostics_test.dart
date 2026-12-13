@@ -72,6 +72,17 @@ void main() {
           'hal_pid': 999,
           'flags': 7,
         },
+        'thermalhook': <String, dynamic>{
+          'wrapped': true,
+          'active': true,
+          'hal_pid': 1039,
+          'guard': 1,
+        },
+        'mcupm': <String, dynamic>{
+          'cpu_limit': 0,
+          'gpu_limit': 0,
+          'cpu_ceilings': '2200/3200/3350 MHz',
+        },
         'drivers': [
           <String, dynamic>{'name': 'CPU & EAS Driver', 'priority': 'fast'},
           <String, dynamic>{
@@ -99,6 +110,13 @@ void main() {
       expect(diag.fastPath.lastMs, 2);
       expect(diag.fastPath.slowestDriver, 'CPU & EAS Driver');
       expect(diag.powerhook.wrapped, isTrue);
+      expect(diag.thermalhook.wrapped, isTrue);
+      expect(diag.thermalhook.active, isTrue);
+      expect(diag.thermalhook.halPid, 1039);
+      expect(diag.thermalhook.guard, 1);
+      expect(diag.mcupm.cpuLimit, 0);
+      expect(diag.mcupm.gpuLimit, 0);
+      expect(diag.mcupm.cpuCeilings, '2200/3200/3350 MHz');
       expect(diag.drivers.length, 2);
       expect(diag.drivers[0].isAsync, isFalse);
       expect(diag.drivers[1].isAsync, isTrue);
@@ -126,6 +144,9 @@ void main() {
       expect(diag.fsm.display, 'UNKNOWN');
       expect(diag.io.writeOk, 0);
       expect(diag.io.recentErrors, isEmpty);
+      expect(diag.thermalhook.wrapped, isFalse);
+      expect(diag.thermalhook.halPid, -1);
+      expect(diag.mcupm.cpuCeilings, '');
       expect(diag.drivers, isEmpty);
 
       final san = diag.toSanitizedJson();

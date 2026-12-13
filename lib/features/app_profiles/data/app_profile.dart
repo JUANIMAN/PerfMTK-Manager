@@ -11,6 +11,7 @@ class AppDirectives {
   final int? fps; // e.g. 60, 90, 120
   final bool? disableThermal; // true = thermal off, false = thermal on
   final bool? touchGameMode; // true = game mode (480Hz + pin), false = default
+  final bool? trimBg; // true = run am kill-all on launch (opt-in)
   final int? gpuMin;
   final int? gpuMax;
   final List<String> extraDirectives;
@@ -25,6 +26,7 @@ class AppDirectives {
     this.fps,
     this.disableThermal,
     this.touchGameMode,
+    this.trimBg,
     this.gpuMin,
     this.gpuMax,
     this.extraDirectives = const [],
@@ -40,6 +42,7 @@ class AppDirectives {
       fps == null &&
       disableThermal == null &&
       touchGameMode == null &&
+      trimBg == null &&
       gpuMin == null &&
       gpuMax == null &&
       extraDirectives.isEmpty;
@@ -65,6 +68,8 @@ class AppDirectives {
     bool clearDisableThermal = false,
     bool? touchGameMode,
     bool clearTouchGameMode = false,
+    bool? trimBg,
+    bool clearTrimBg = false,
     int? gpuMin,
     bool clearGpuMin = false,
     int? gpuMax,
@@ -86,6 +91,7 @@ class AppDirectives {
           clearDisableThermal ? null : (disableThermal ?? this.disableThermal),
       touchGameMode:
           clearTouchGameMode ? null : (touchGameMode ?? this.touchGameMode),
+      trimBg: clearTrimBg ? null : (trimBg ?? this.trimBg),
       gpuMin: clearGpuMin ? null : (gpuMin ?? this.gpuMin),
       gpuMax: clearGpuMax ? null : (gpuMax ?? this.gpuMax),
       extraDirectives: extraDirectives ?? this.extraDirectives,
@@ -103,6 +109,7 @@ class AppDirectives {
     int? fps;
     bool? disableThermal;
     bool? touchGameMode;
+    bool? trimBg;
     int? gpuMin;
     int? gpuMax;
     final extraDirectives = <String>[];
@@ -134,6 +141,8 @@ class AppDirectives {
         disableThermal = (v == 'true' || v == '1' || v == 'on');
       } else if (k == 'touch' || k == 'touch_boost') {
         touchGameMode = (v == 'game' || v == 'on' || v == '1' || v == 'true');
+      } else if (k == 'trim_bg') {
+        trimBg = (v == 'on' || v == '1' || v == 'true');
       } else if (k == 'gpu_min') {
         gpuMin = int.tryParse(v);
       } else if (k == 'gpu_max') {
@@ -153,6 +162,7 @@ class AppDirectives {
       fps: fps,
       disableThermal: disableThermal,
       touchGameMode: touchGameMode,
+      trimBg: trimBg,
       gpuMin: gpuMin,
       gpuMax: gpuMax,
       extraDirectives: extraDirectives,
@@ -176,6 +186,9 @@ class AppDirectives {
     }
     if (touchGameMode != null) {
       list.add('touch=${touchGameMode! ? 'game' : 'default'}');
+    }
+    if (trimBg != null) {
+      list.add('trim_bg=${trimBg! ? 'on' : 'off'}');
     }
     if (gpuMin != null) list.add('gpu_min=$gpuMin');
     if (gpuMax != null) list.add('gpu_max=$gpuMax');

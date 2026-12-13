@@ -2945,7 +2945,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagSectionHookDrivers.
   ///
   /// In en, this message translates to:
-  /// **'PowerHook & Active Drivers'**
+  /// **'Hooks & Active Drivers'**
   String get diagSectionHookDrivers;
 
   /// No description provided for @diagRecentErrors.
@@ -3007,6 +3007,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} active drivers'**
   String diagDriversCount(int count);
+
+  /// No description provided for @trimBgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim Background'**
+  String get trimBgTitle;
+
+  /// No description provided for @specTrimBg.
+  ///
+  /// In en, this message translates to:
+  /// **'Free RAM on launch'**
+  String get specTrimBg;
+
+  /// No description provided for @thermalhookActive.
+  ///
+  /// In en, this message translates to:
+  /// **'ThermalHook Active'**
+  String get thermalhookActive;
+
+  /// No description provided for @thermalhookPassthrough.
+  ///
+  /// In en, this message translates to:
+  /// **'ThermalHook Passthrough'**
+  String get thermalhookPassthrough;
+
+  /// No description provided for @thermalhookInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'ThermalHook Off'**
+  String get thermalhookInactive;
+
+  /// No description provided for @diagMcupm.
+  ///
+  /// In en, this message translates to:
+  /// **'MCUPM Thermal'**
+  String get diagMcupm;
 }
 
 class _AppLocalizationsDelegate

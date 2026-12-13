@@ -62,4 +62,28 @@ void main() {
     expect(conf, contains('gpu_max=1222000'));
     expect(conf, contains('future_flag=42'));
   });
+
+  test('round-trips trim_bg directive and compares drafts accurately', () {
+    final parsedOn = AppDirectives.fromParts(['trim_bg=on']);
+    final parsedOff = AppDirectives.fromParts(['trim_bg=off']);
+    expect(parsedOn.trimBg, isTrue);
+    expect(parsedOff.trimBg, isFalse);
+    expect(parsedOff.toConfString(), ';trim_bg=off');
+
+    final initial = DirectivesDraft.from(const AppDirectives(gbe: 1));
+    final edited = DirectivesDraft.from(const AppDirectives(gbe: 1));
+    expect(edited.differsFrom(initial), isFalse);
+
+    edited.trimBg = true;
+    expect(edited.activeCount, 2);
+    expect(edited.differsFrom(initial), isTrue);
+
+    final back = edited.toDirectives();
+    expect(back.trimBg, isTrue);
+    expect(back.toConfString(), contains('trim_bg=on'));
+
+    edited.clear();
+    expect(edited.trimBg, isFalse);
+    expect(edited.activeCount, 0);
+  });
 }

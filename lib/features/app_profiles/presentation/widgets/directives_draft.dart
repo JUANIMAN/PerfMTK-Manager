@@ -13,6 +13,7 @@ class DirectivesDraft {
       disableThermal = source?.disableThermal == true,
       touchGameMode = source?.touchGameMode == true,
       renderBoost = source?.renderBoost == 1,
+      trimBg = source?.trimBg == true,
       gentleCharge = source?.gentleCharge,
       fps = source?.fps;
 
@@ -21,6 +22,7 @@ class DirectivesDraft {
   bool disableThermal;
   bool touchGameMode;
   bool renderBoost;
+  bool trimBg;
   int? gentleCharge;
   int? fps;
 
@@ -31,9 +33,20 @@ class DirectivesDraft {
         disableThermal,
         touchGameMode,
         renderBoost,
+        trimBg,
         gentleCharge != null,
         fps != null,
       ].where((active) => active).length;
+
+  bool differsFrom(DirectivesDraft other) =>
+      gbe != other.gbe ||
+      chargeBypass != other.chargeBypass ||
+      disableThermal != other.disableThermal ||
+      touchGameMode != other.touchGameMode ||
+      renderBoost != other.renderBoost ||
+      trimBg != other.trimBg ||
+      gentleCharge != other.gentleCharge ||
+      fps != other.fps;
 
   void clear() {
     gbe = false;
@@ -41,6 +54,7 @@ class DirectivesDraft {
     disableThermal = false;
     touchGameMode = false;
     renderBoost = false;
+    trimBg = false;
     gentleCharge = null;
     fps = null;
   }
@@ -51,6 +65,7 @@ class DirectivesDraft {
     chargeBypass: chargeBypass ? true : null,
     disableThermal: disableThermal ? true : null,
     touchGameMode: touchGameMode ? true : null,
+    trimBg: trimBg ? true : null,
     dramMin: base?.dramMin,
     uclampMax: base?.uclampMax,
     gentleCharge: gentleCharge,

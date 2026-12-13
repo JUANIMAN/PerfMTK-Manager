@@ -5,6 +5,7 @@ import 'package:manager/core/design/design.dart';
 import 'package:manager/features/app_profiles/data/app_profile.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/app_icon_image.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/directives_draft.dart';
+import 'package:manager/features/app_profiles/presentation/widgets/profile_sheet_controls.dart';
 import 'package:manager/features/profiles/presentation/widgets/profile_utils.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/l10n/l10n.dart';
@@ -55,13 +56,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
   bool get _hasChanges {
     if (_selectedProfile != widget.currentProfile) return true;
     if (_selectedProfile == null) return false;
-    return _draft.gbe != _initialDraft.gbe ||
-        _draft.chargeBypass != _initialDraft.chargeBypass ||
-        _draft.disableThermal != _initialDraft.disableThermal ||
-        _draft.touchGameMode != _initialDraft.touchGameMode ||
-        _draft.renderBoost != _initialDraft.renderBoost ||
-        _draft.gentleCharge != _initialDraft.gentleCharge ||
-        _draft.fps != _initialDraft.fps;
+    return _draft.differsFrom(_initialDraft);
   }
 
   void _selectProfile(ProfileType profile) {
@@ -127,7 +122,11 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
               ),
             ),
             Divider(height: 1, color: pc.border),
-            _buildFooter(context),
+            SheetActionFooter(
+              hasChanges: _hasChanges,
+              onCancel: () => Navigator.of(context).pop(),
+              onCommit: _commitAndClose,
+            ),
           ],
         ),
       ),
@@ -463,8 +462,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
 
     final toggleTiles = <Widget>[
       if (widget.hasGbe)
-        _buildToggleTile(
-          context,
+        SheetToggleTile(
           icon: Icons.sports_esports_rounded,
           title: 'Game Turbo (GBE)',
           spec: context.l10n.specGpuTurbo,
@@ -472,8 +470,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
           accent: pc.accent,
           onTap: () => setState(() => _draft.gbe = !_draft.gbe),
         ),
-      _buildToggleTile(
-        context,
+      SheetToggleTile(
         icon: Icons.touch_app_rounded,
         title: context.l10n.touchBoosterTitle,
         spec: context.l10n.specTouchPolling,
@@ -482,8 +479,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
         onTap: () =>
             setState(() => _draft.touchGameMode = !_draft.touchGameMode),
       ),
-      _buildToggleTile(
-        context,
+      SheetToggleTile(
         icon: Icons.rocket_launch_rounded,
         title: context.l10n.renderBoost,
         spec: context.l10n.specRenderPin,
@@ -491,8 +487,15 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
         accent: pc.accent,
         onTap: () => setState(() => _draft.renderBoost = !_draft.renderBoost),
       ),
-      _buildToggleTile(
-        context,
+      SheetToggleTile(
+        icon: Icons.cleaning_services_rounded,
+        title: context.l10n.trimBgTitle,
+        spec: context.l10n.specTrimBg,
+        active: _draft.trimBg,
+        accent: pc.warm,
+        onTap: () => setState(() => _draft.trimBg = !_draft.trimBg),
+      ),
+      SheetToggleTile(
         icon: Icons.local_fire_department_rounded,
         title: context.l10n.thermalBypassTitle.split(' (').first,
         spec: context.l10n.specThermalOff,
@@ -520,8 +523,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          _buildSegmentedRail<int?>(
-            context,
+          SheetSegmentedRail<int?>(
             selected: effectiveFps,
             options: fpsOptions,
             onSelected: (val) => setState(() => _draft.fps = val),
@@ -667,8 +669,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                   ),
                 ),
                 const SizedBox(height: 7),
-                _buildSegmentedRail<int?>(
-                  context,
+                SheetSegmentedRail<int?>(
                   selected: _draft.gentleCharge,
                   options: const [
                     (value: null, label: 'Off'),
@@ -681,240 +682,6 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSegmentedRail<T>(
-    BuildContext context, {
-    required T selected,
-    required List<({T value, String label})> options,
-    required ValueChanged<T> onSelected,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    final pc = context.perfColors;
-
-    return RecessedInset(
-      radius: 10,
-      padding: const EdgeInsets.all(3.5),
-      child: Row(
-        children: [
-          for (var i = 0; i < options.length; i++) ...[
-            if (i > 0) const SizedBox(width: 3),
-            Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  onSelected(options[i].value);
-                },
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: AppConstants.animationFast,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 7.5,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected == options[i].value
-                        ? pc.accent.withValues(alpha: 0.16)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(7.5),
-                    border: Border.all(
-                      color: selected == options[i].value
-                          ? pc.accent.withValues(alpha: 0.55)
-                          : Colors.transparent,
-                      width: 1.0,
-                    ),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      options[i].label,
-                      style: CockpitMono.style(
-                        context,
-                        fontSize: 10.5,
-                        fontWeight: selected == options[i].value
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color: selected == options[i].value
-                            ? pc.accent
-                            : cs.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildToggleTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String spec,
-    required bool active,
-    required Color accent,
-    required VoidCallback onTap,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    final pc = context.perfColors;
-
-    return Semantics(
-      toggled: active,
-      button: true,
-      label: title,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          borderRadius: BorderRadius.circular(11),
-          splashColor: accent.withValues(alpha: 0.10),
-          child: AnimatedContainer(
-            duration: AppConstants.animationFast,
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-            decoration: BoxDecoration(
-              color: active ? accent.withValues(alpha: 0.12) : pc.inset,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: active ? accent : pc.border,
-                width: active ? 1.3 : 1.0,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      icon,
-                      size: 16,
-                      color: active ? accent : cs.onSurfaceVariant,
-                    ),
-                    const Spacer(),
-                    if (active)
-                      Icon(Icons.check_rounded, size: 15, color: accent),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-                    color: active ? cs.onSurface : cs.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  spec,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: cs.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFooter(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final pc = context.perfColors;
-    final hasChanges = _hasChanges;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: Material(
-              color: pc.panel,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.of(context).pop();
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: pc.border, width: 1.0),
-                  ),
-                  child: Text(
-                    context.l10n.appSheetCancel,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 3,
-            child: hasChanges
-                ? SizedBox(
-                    height: 44,
-                    child: FilledButton(
-                      onPressed: _commitAndClose,
-                      style: FilledButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(context.l10n.appSheetApply),
-                    ),
-                  )
-                : Material(
-                    color: pc.panel,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      onTap: _commitAndClose,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: pc.border, width: 1.0),
-                        ),
-                        child: Text(
-                          context.l10n.done,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: cs.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
           ),
         ],
       ),

@@ -131,10 +131,10 @@ class _BatteryCareCardState extends State<BatteryCareCard> {
                                 child: Slider(
                                   value: _draftLimitPct
                                       .toDouble()
-                                      .clamp(70.0, 95.0),
-                                  min: 70.0,
+                                      .clamp(50.0, 95.0),
+                                  min: 50.0,
                                   max: 95.0,
-                                  divisions: 25,
+                                  divisions: 45,
                                   onChanged: !widget.isChanging
                                       ? (v) => setState(
                                             () => _draftLimitPct = v.round(),

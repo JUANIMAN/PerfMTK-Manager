@@ -8,6 +8,8 @@ class EngineDiagnostics {
   final EngineAsyncWorkerDiag asyncWorker;
   final EngineFastPathDiag fastPath;
   final EnginePowerHookDiag powerhook;
+  final EngineThermalHookDiag thermalhook;
+  final EngineMcupmDiag mcupm;
   final List<EngineDriverDiag> drivers;
   final Map<String, dynamic> _rawJson;
 
@@ -20,6 +22,8 @@ class EngineDiagnostics {
     required this.asyncWorker,
     this.fastPath = const EngineFastPathDiag(),
     required this.powerhook,
+    this.thermalhook = const EngineThermalHookDiag(),
+    this.mcupm = const EngineMcupmDiag(),
     required this.drivers,
     Map<String, dynamic> rawJson = const {},
   }) : _rawJson = rawJson;
@@ -31,6 +35,8 @@ class EngineDiagnostics {
     final awMap = _asMap(json['async_worker']);
     final fpMap = _asMap(json['fast_path']);
     final phMap = _asMap(json['powerhook']);
+    final thMap = _asMap(json['thermalhook']);
+    final mcMap = _asMap(json['mcupm']);
     final rawDrivers = json['drivers'];
     final drivers = <EngineDriverDiag>[
       if (rawDrivers is List)
@@ -47,6 +53,8 @@ class EngineDiagnostics {
       asyncWorker: EngineAsyncWorkerDiag.fromJson(awMap),
       fastPath: EngineFastPathDiag.fromJson(fpMap),
       powerhook: EnginePowerHookDiag.fromJson(phMap),
+      thermalhook: EngineThermalHookDiag.fromJson(thMap),
+      mcupm: EngineMcupmDiag.fromJson(mcMap),
       drivers: drivers,
       rawJson: json,
     );
@@ -66,6 +74,8 @@ class EngineDiagnostics {
             'async_worker': asyncWorker.toJson(),
             'fast_path': fastPath.toJson(),
             'powerhook': powerhook.toJson(),
+            'thermalhook': thermalhook.toJson(),
+            'mcupm': mcupm.toJson(),
             'drivers': drivers.map((d) => d.toJson()).toList(),
           });
 
@@ -394,6 +404,60 @@ class EnginePowerHookDiag {
     'abi_version': abiVersion,
     'hal_pid': halPid,
     'flags': flags,
+  };
+}
+
+class EngineThermalHookDiag {
+  final bool wrapped;
+  final bool active;
+  final int halPid;
+  final int guard;
+
+  const EngineThermalHookDiag({
+    this.wrapped = false,
+    this.active = false,
+    this.halPid = -1,
+    this.guard = 0,
+  });
+
+  factory EngineThermalHookDiag.fromJson(Map<String, dynamic> json) =>
+      EngineThermalHookDiag(
+        wrapped: _asBool(json['wrapped'], false),
+        active: _asBool(json['active'], false),
+        halPid: _asInt(json['hal_pid'], -1),
+        guard: _asInt(json['guard'], 0),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'wrapped': wrapped,
+    'active': active,
+    'hal_pid': halPid,
+    'guard': guard,
+  };
+}
+
+class EngineMcupmDiag {
+  final int cpuLimit;
+  final int gpuLimit;
+  final String cpuCeilings;
+
+  const EngineMcupmDiag({
+    this.cpuLimit = 0,
+    this.gpuLimit = 0,
+    this.cpuCeilings = '',
+  });
+
+  factory EngineMcupmDiag.fromJson(Map<String, dynamic> json) =>
+      EngineMcupmDiag(
+        cpuLimit: _asInt(json['cpu_limit'], 0),
+        gpuLimit: _asInt(json['gpu_limit'], 0),
+        cpuCeilings: _asString(json['cpu_ceilings'], ''),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'cpu_limit': cpuLimit,
+    'gpu_limit': gpuLimit,
+    'cpu_ceilings': cpuCeilings,
   };
 }
 

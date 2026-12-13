@@ -289,6 +289,7 @@ class AppProfileItem extends StatelessWidget {
       if (dirs.gbe == 1) 'GBE',
       if (dirs.renderBoost == 1) 'VIP',
       if (dirs.touchGameMode == true) 'Touch',
+      if (dirs.trimBg == true) 'Trim BG',
       if (dirs.disableThermal == true) 'Thermal OFF',
       if (dirs.chargeBypass == true)
         (hasHardwareBypass ? 'HW Bypass' : 'Fast Chg'),

@@ -15,7 +15,8 @@ abstract final class BackupListParser {
       if (match == null) continue;
 
       final parts = line.trim().split(RegExp(r'\s+'));
-      final size = parts.length >= 5 ? int.tryParse(parts[4]) ?? 0 : 0;
+      final parsedSize = parts.length >= 5 ? int.tryParse(parts[4]) ?? 0 : 0;
+      final size = parsedSize < 0 ? 0 : parsedSize;
       parsed.add(
         BackupEntry(
           index: 0,

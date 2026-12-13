@@ -19,8 +19,11 @@ class ProfileConfParser {
       if (line.isEmpty || line.startsWith('#')) continue;
 
       if (line.startsWith('[') && line.endsWith(']')) {
-        currentSection = line.substring(1, line.length - 1);
-        sections[currentSection] = {};
+        final name = line.substring(1, line.length - 1).trim();
+        currentSection = name;
+        if (name.isNotEmpty) {
+          sections.putIfAbsent(currentSection, () => {});
+        }
         continue;
       }
       if (currentSection.isEmpty) continue;
@@ -29,7 +32,9 @@ class ProfileConfParser {
       if (eq < 1) continue;
       final key = line.substring(0, eq).trim();
       var value = line.substring(eq + 1).trim();
-      if (value.startsWith('"') && value.endsWith('"')) {
+      if (value.length >= 2 &&
+          ((value.startsWith('"') && value.endsWith('"')) ||
+              (value.startsWith("'") && value.endsWith("'")))) {
         value = value.substring(1, value.length - 1);
       }
       sections[currentSection]![key] = value;
@@ -215,9 +220,10 @@ class ProfileConfParser {
     final latencySensitive = int.tryParse(
       cpu['LATENCY_SENSITIVE'] ?? uclamp['LATENCY_SENSITIVE'] ?? '',
     );
-    final refreshRate = int.tryParse(
-      display['REFRESH_RATE'] ?? display['FPS'] ?? '',
-    ) ?? 0;
+    final rawRefreshRate =
+        int.tryParse(display['REFRESH_RATE'] ?? display['FPS'] ?? '') ?? 0;
+    final refreshRate =
+        rawRefreshRate <= 0 ? 0 : rawRefreshRate.clamp(30, 240);
 
     final touchGameMode =
         touch['GAME_MODE']?.toLowerCase() == 'true' ||
@@ -301,8 +307,9 @@ class ProfileConfParser {
         hardwareChargeBypass: hwChargeBypass,
         unlockFpsThermal: unlockFps,
         batteryTempLimit:
-            int.tryParse(chargeThermal['BATTERY_TEMP_LIMIT'] ?? '') ?? 48,
-        bypassMinBattPct: bypassMinBatt,
+            (int.tryParse(chargeThermal['BATTERY_TEMP_LIMIT'] ?? '') ?? 48)
+                .clamp(35, 60),
+        bypassMinBattPct: bypassMinBatt.clamp(0, 95),
         gentleChargeMa:
             int.tryParse(chargeThermal['GENTLE_CHARGE_MA'] ?? '') ?? 0,
         maxChargeMa:
@@ -311,7 +318,8 @@ class ProfileConfParser {
             chargeThermal['BATTERY_CARE_ENABLED']?.toLowerCase() == 'true' ||
             chargeThermal['BATTERY_CARE_ENABLED'] == '1',
         batteryCareLimit:
-            int.tryParse(chargeThermal['BATTERY_CARE_LIMIT'] ?? '') ?? 80,
+            (int.tryParse(chargeThermal['BATTERY_CARE_LIMIT'] ?? '') ?? 80)
+                .clamp(50, 100),
         disableThermalServices:
             chargeThermal['DISABLE_THERMAL_SERVICES']?.toLowerCase() == 'true' ||
             chargeThermal['DISABLE_THERMAL_SERVICES'] == '1',
@@ -331,7 +339,7 @@ class ProfileConfParser {
             touch['SENSOR_BOOST'] == '1',
       ),
       vm: VmConfig(
-        swappiness: int.tryParse(vm['SWAPPINESS'] ?? '') ?? 100,
+        swappiness: (int.tryParse(vm['SWAPPINESS'] ?? '') ?? 100).clamp(0, 200),
         statInterval: int.tryParse(vm['STAT_INTERVAL'] ?? '') ?? 5,
         watermarkScaleFactor: int.tryParse(
           vm['WATERMARK_SCALE_FACTOR'] ?? vm['WMARK_SCALE'] ?? '',

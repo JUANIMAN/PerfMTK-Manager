@@ -10,7 +10,8 @@ class DeviceConfParser {
   static DeviceConfig parse(String content) {
     final vars = parseKeyValueBlock(content);
 
-    final totalPolicies = int.tryParse(vars['TOTAL_POLICIES'] ?? '0') ?? 0;
+    final totalPolicies =
+        (int.tryParse(vars['TOTAL_POLICIES'] ?? '0') ?? 0).clamp(0, 16);
     final policies = <CpuPolicy>[];
     var cumulativeCpus = 0;
 
@@ -124,7 +125,9 @@ class DeviceConfParser {
       if (eq < 1) continue;
       final key = line.substring(0, eq).trim();
       var value = line.substring(eq + 1).trim();
-      if (value.startsWith('"') && value.endsWith('"')) {
+      if (value.length >= 2 &&
+          ((value.startsWith('"') && value.endsWith('"')) ||
+              (value.startsWith("'") && value.endsWith("'")))) {
         value = value.substring(1, value.length - 1);
       }
       vars[key] = value;

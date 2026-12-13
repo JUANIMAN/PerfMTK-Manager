@@ -130,5 +130,18 @@ POLICY_1_CPUS="4"
       expect(config.policies[0].cpus, equals([0, 1, 2, 3]));
       expect(config.policies[1].cpus, equals([4, 5, 6, 7]));
     });
+
+    test('handles malformed quote and clamps excessive TOTAL_POLICIES safely', () {
+      const badConf = '''
+SOC_NAME="broken
+TOTAL_POLICIES=999999
+POLICY_0_CPUS="0 1 2 3"
+''';
+      final config = DeviceConfParser.parse(badConf);
+      expect(config.socName, equals('"broken'));
+      expect(config.totalPolicies, equals(16));
+      expect(config.policies.length, equals(16));
+      expect(config.policies[0].cpus, equals([0, 1, 2, 3]));
+    });
   });
 }

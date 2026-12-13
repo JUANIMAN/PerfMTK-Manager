@@ -381,5 +381,33 @@ COMPACT_ON_LAUNCH=1
       expect(serialized, contains('DOWN_RATE_LIMIT_US="0 0 0"'));
       expect(serialized, contains('COMPACT_ON_LAUNCH=1'));
     });
+
+    test('handles malformed quotes, duplicate sections, and out-of-range values', () {
+      const weirdConf = '''
+[]
+ORPHAN_KEY=123
+[CPU]
+GOVERNOR="schedutil
+MIN_FREQS=
+[CPU]
+MAX_FREQS="2000000 3000000"
+[THERMAL_CHARGE]
+BATTERY_TEMP_LIMIT=999
+BATTERY_CARE_LIMIT=10
+BYPASS_MIN_BATT_PCT=200
+[DISPLAY]
+REFRESH_RATE=999
+[VM]
+SWAPPINESS=9999
+''';
+      final parsed = ProfileConfParser.parse(weirdConf);
+      expect(parsed.cpu.governors, equals(['"schedutil']));
+      expect(parsed.cpu.maxFreqs, equals([2000000, 3000000]));
+      expect(parsed.chargeThermal.batteryTempLimit, equals(60));
+      expect(parsed.chargeThermal.batteryCareLimit, equals(50));
+      expect(parsed.chargeThermal.bypassMinBattPct, equals(95));
+      expect(parsed.refreshRate, equals(240));
+      expect(parsed.vm.swappiness, equals(200));
+    });
   });
 }

@@ -55,6 +55,15 @@ void main() {
           'jobs_thermal': 1,
           'jobs_compaction': 2,
           'last_profile_ms': 9,
+          'max_profile_ms': 24,
+          'slowest_driver': 'Display & Refresh Rate',
+          'slowest_driver_ms': 8,
+        },
+        'fast_path': <String, dynamic>{
+          'last_ms': 2,
+          'max_ms': 5,
+          'slowest_driver': 'CPU & EAS Driver',
+          'slowest_driver_ms': 1,
         },
         'powerhook': <String, dynamic>{
           'wrapped': true,
@@ -85,6 +94,10 @@ void main() {
       expect(diag.io.recentErrors.first.errno, 13);
       expect(diag.eventQueue.pushed, 80);
       expect(diag.asyncWorker.jobsProfile, 10);
+      expect(diag.asyncWorker.maxProfileMs, 24);
+      expect(diag.asyncWorker.slowestDriver, 'Display & Refresh Rate');
+      expect(diag.fastPath.lastMs, 2);
+      expect(diag.fastPath.slowestDriver, 'CPU & EAS Driver');
       expect(diag.powerhook.wrapped, isTrue);
       expect(diag.drivers.length, 2);
       expect(diag.drivers[0].isAsync, isFalse);

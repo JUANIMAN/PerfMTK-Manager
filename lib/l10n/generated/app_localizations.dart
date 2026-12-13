@@ -2996,6 +2996,12 @@ abstract class AppLocalizations {
   /// **'Async Worker'**
   String get diagAsyncWorker;
 
+  /// No description provided for @diagFastPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast-Path Latency'**
+  String get diagFastPath;
+
   /// No description provided for @diagDriversCount.
   ///
   /// In en, this message translates to:

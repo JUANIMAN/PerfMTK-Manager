@@ -678,6 +678,7 @@
   "diagSeq": "Transition Seq",
   "diagEventQueue": "Event Queue",
   "diagAsyncWorker": "Async Worker",
+  "diagFastPath": "Fast-Path Latency",
   "diagDriversCount": "{count} active drivers",
   "@diagDriversCount": {
     "placeholders": {

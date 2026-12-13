@@ -124,6 +124,7 @@ class EngineDiagnosticsScreen extends ConsumerWidget {
                 _ReactorPanel(
                   queue: data.eventQueue,
                   worker: data.asyncWorker,
+                  fastPath: data.fastPath,
                 ),
                 const SizedBox(height: AppConstants.spacing20),
                 CockpitSectionHeader(
@@ -432,14 +433,25 @@ class _IoPanel extends StatelessWidget {
 }
 
 class _ReactorPanel extends StatelessWidget {
-  const _ReactorPanel({required this.queue, required this.worker});
+  const _ReactorPanel({
+    required this.queue,
+    required this.worker,
+    required this.fastPath,
+  });
 
   final EngineQueueDiag queue;
   final EngineAsyncWorkerDiag worker;
+  final EngineFastPathDiag fastPath;
 
   @override
   Widget build(BuildContext context) {
     final pc = context.perfColors;
+    final asyncSlow = worker.slowestDriver.isNotEmpty
+        ? ' · max ${worker.maxProfileMs}ms (${worker.slowestDriver} ${worker.slowestDriverMs}ms)'
+        : '';
+    final fastSlow = fastPath.slowestDriver.isNotEmpty
+        ? ' · ${fastPath.slowestDriver} ${fastPath.slowestDriverMs}ms'
+        : '';
     return MachinedPanel(
       radius: 20,
       child: Padding(
@@ -463,9 +475,21 @@ class _ReactorPanel extends StatelessWidget {
               children: [
                 Expanded(
                   child: _MetricTile(
+                    label: context.l10n.diagFastPath.toUpperCase(),
+                    value:
+                        'last ${fastPath.lastMs}ms · max ${fastPath.maxMs}ms$fastSlow',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _MetricTile(
                     label: context.l10n.diagAsyncWorker.toUpperCase(),
                     value:
-                        'prof=${worker.jobsProfile} (${worker.lastProfileMs}ms) · saf=${worker.jobsSafety} · thrm=${worker.jobsThermal}',
+                        'prof=${worker.jobsProfile} (${worker.lastProfileMs}ms$asyncSlow) · saf=${worker.jobsSafety} · thrm=${worker.jobsThermal}',
                   ),
                 ),
               ],

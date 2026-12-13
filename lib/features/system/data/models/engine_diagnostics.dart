@@ -6,6 +6,7 @@ class EngineDiagnostics {
   final EngineIoDiag io;
   final EngineQueueDiag eventQueue;
   final EngineAsyncWorkerDiag asyncWorker;
+  final EngineFastPathDiag fastPath;
   final EnginePowerHookDiag powerhook;
   final List<EngineDriverDiag> drivers;
   final Map<String, dynamic> _rawJson;
@@ -17,6 +18,7 @@ class EngineDiagnostics {
     required this.io,
     required this.eventQueue,
     required this.asyncWorker,
+    this.fastPath = const EngineFastPathDiag(),
     required this.powerhook,
     required this.drivers,
     Map<String, dynamic> rawJson = const {},
@@ -27,6 +29,7 @@ class EngineDiagnostics {
     final ioMap = _asMap(json['io']);
     final eqMap = _asMap(json['event_queue']);
     final awMap = _asMap(json['async_worker']);
+    final fpMap = _asMap(json['fast_path']);
     final phMap = _asMap(json['powerhook']);
     final rawDrivers = json['drivers'];
     final drivers = <EngineDriverDiag>[
@@ -42,6 +45,7 @@ class EngineDiagnostics {
       io: EngineIoDiag.fromJson(ioMap),
       eventQueue: EngineQueueDiag.fromJson(eqMap),
       asyncWorker: EngineAsyncWorkerDiag.fromJson(awMap),
+      fastPath: EngineFastPathDiag.fromJson(fpMap),
       powerhook: EnginePowerHookDiag.fromJson(phMap),
       drivers: drivers,
       rawJson: json,
@@ -60,6 +64,7 @@ class EngineDiagnostics {
             'io': io.toJson(),
             'event_queue': eventQueue.toJson(),
             'async_worker': asyncWorker.toJson(),
+            'fast_path': fastPath.toJson(),
             'powerhook': powerhook.toJson(),
             'drivers': drivers.map((d) => d.toJson()).toList(),
           });
@@ -291,6 +296,9 @@ class EngineAsyncWorkerDiag {
   final int jobsThermal;
   final int jobsCompaction;
   final int lastProfileMs;
+  final int maxProfileMs;
+  final String slowestDriver;
+  final int slowestDriverMs;
 
   const EngineAsyncWorkerDiag({
     this.jobsProfile = 0,
@@ -298,6 +306,9 @@ class EngineAsyncWorkerDiag {
     this.jobsThermal = 0,
     this.jobsCompaction = 0,
     this.lastProfileMs = 0,
+    this.maxProfileMs = 0,
+    this.slowestDriver = '',
+    this.slowestDriverMs = 0,
   });
 
   factory EngineAsyncWorkerDiag.fromJson(Map<String, dynamic> json) =>
@@ -307,6 +318,9 @@ class EngineAsyncWorkerDiag {
         jobsThermal: _asInt(json['jobs_thermal'], 0),
         jobsCompaction: _asInt(json['jobs_compaction'], 0),
         lastProfileMs: _asInt(json['last_profile_ms'], 0),
+        maxProfileMs: _asInt(json['max_profile_ms'], 0),
+        slowestDriver: _asString(json['slowest_driver'], ''),
+        slowestDriverMs: _asInt(json['slowest_driver_ms'], 0),
       );
 
   Map<String, dynamic> toJson() => {
@@ -315,6 +329,38 @@ class EngineAsyncWorkerDiag {
     'jobs_thermal': jobsThermal,
     'jobs_compaction': jobsCompaction,
     'last_profile_ms': lastProfileMs,
+    'max_profile_ms': maxProfileMs,
+    'slowest_driver': slowestDriver,
+    'slowest_driver_ms': slowestDriverMs,
+  };
+}
+
+class EngineFastPathDiag {
+  final int lastMs;
+  final int maxMs;
+  final String slowestDriver;
+  final int slowestDriverMs;
+
+  const EngineFastPathDiag({
+    this.lastMs = 0,
+    this.maxMs = 0,
+    this.slowestDriver = '',
+    this.slowestDriverMs = 0,
+  });
+
+  factory EngineFastPathDiag.fromJson(Map<String, dynamic> json) =>
+      EngineFastPathDiag(
+        lastMs: _asInt(json['last_ms'], 0),
+        maxMs: _asInt(json['max_ms'], 0),
+        slowestDriver: _asString(json['slowest_driver'], ''),
+        slowestDriverMs: _asInt(json['slowest_driver_ms'], 0),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'last_ms': lastMs,
+    'max_ms': maxMs,
+    'slowest_driver': slowestDriver,
+    'slowest_driver_ms': slowestDriverMs,
   };
 }
 

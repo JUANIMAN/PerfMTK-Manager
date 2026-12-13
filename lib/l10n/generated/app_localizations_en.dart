@@ -1584,6 +1584,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagAsyncWorker => 'Async Worker';
 
   @override
+  String get diagFastPath => 'Fast-Path Latency';
+
+  @override
   String diagDriversCount(int count) {
     return '$count active drivers';
   }

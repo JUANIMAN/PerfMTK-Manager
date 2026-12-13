@@ -483,5 +483,6 @@
   "diagSeq": "Secuencia FSM",
   "diagEventQueue": "Cola de Eventos",
   "diagAsyncWorker": "Worker Asíncrono",
+  "diagFastPath": "Latencia Fast-Path",
   "diagDriversCount": "{count} drivers activos"
 }

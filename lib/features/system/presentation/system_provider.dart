@@ -7,7 +7,6 @@ import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/system/data/models/system_state.dart';
 import 'package:manager/features/system/data/system_repository.dart';
 import 'package:manager/features/system/data/telemetry_stream_service.dart';
-import 'package:manager/features/app_profiles/presentation/config_repository_provider.dart';
 
 /// Provider del repositorio del sistema
 final systemRepositoryProvider = Provider<SystemRepository>((ref) {
@@ -193,10 +192,7 @@ class SystemStateNotifier extends AsyncNotifier<SystemState> {
   Future<void> setProfile(ProfileType profile) => _perform(
     SystemAction.profile,
     (s) => s.copyWith(currentProfile: profile),
-    () async {
-      await _repository.setProfile(profile);
-      await ref.read(configRepositoryProvider).updateDefaultProfile(profile);
-    },
+    () => _repository.setProfile(profile),
   );
 
   /// Aplica el estado térmico al sistema con actualización optimista inmediata.

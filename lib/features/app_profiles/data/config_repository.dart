@@ -128,7 +128,7 @@ class ConfigRepositoryImpl implements ConfigRepository {
         screenOffProfile = ProfileType.fromString(value);
       } else if (key == 'APP_DEBOUNCE_MS') {
         final parsed = int.tryParse(value);
-        if (parsed != null) appDebounceMs = parsed.clamp(500, 10000);
+        if (parsed != null) appDebounceMs = parsed.clamp(100, 10000);
       } else {
         final parts = value.split(';');
         final profileStr = parts.first.trim();
@@ -232,10 +232,7 @@ class ConfigRepositoryImpl implements ConfigRepository {
       await _gateway.shell(
         'cp ${q(tempFile.path)} ${q(destinationTemp)} '
         '&& chmod 644 ${q(destinationTemp)} '
-        '&& mv -f ${q(destinationTemp)} ${q(_primaryConfigPath)} '
-        '&& (cp -f ${q(_primaryConfigPath)} ${q(_fallbackConfigPath)} || true) '
-        '&& sync '
-        '&& ${PerfMtkShell.reload}',
+        '&& mv -f ${q(destinationTemp)} ${q(_primaryConfigPath)}',
       );
       await _notifyReload();
     } on FileSystemException catch (e) {
@@ -257,9 +254,7 @@ class ConfigRepositoryImpl implements ConfigRepository {
       const q = PerfMtkShell.quote;
       try {
         await _gateway.shell(
-          'rm -f ${q(_primaryConfigPath)} ${q(_fallbackConfigPath)} '
-          '&& sync '
-          '&& ${PerfMtkShell.reload}',
+          'rm -f ${q(_primaryConfigPath)} ${q(_fallbackConfigPath)}',
         );
         await _notifyReload();
         _latestDefaultProfile = null;

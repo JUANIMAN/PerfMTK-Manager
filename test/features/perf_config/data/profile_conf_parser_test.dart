@@ -160,11 +160,7 @@ TOUCH_MOVE_THRESHOLD=20
       expect(config.chargeThermal.bypassMinBattPct, equals(25));
       expect(config.refreshRate, equals(120));
 
-      // THERMAL GUARDIAN & VM
-      expect(config.thermalGuardian.enable, isTrue);
-      expect(config.thermalGuardian.tempTarget, equals(44));
-      expect(config.thermalGuardian.stepDownMax, equals(1));
-      expect(config.thermalGuardian.uclampStepPct, equals(5));
+      // VM
       expect(config.vm.swappiness, equals(100));
       expect(config.vm.statInterval, equals(10));
       expect(config.vm.watermarkScaleFactor, equals(150));
@@ -294,8 +290,8 @@ FORCE_VCORE_OPP=255
 [UFS]
 UFS_GOVERNOR="performance"
 UFS_CLK_ENABLE=0
-CLKGATE_DELAY_MS=20
-CLKGATE_ENABLE=1
+CLKGATE_DELAY_MS=50
+CLKGATE_ENABLE=0
 WRITE_BOOSTER=1
 
 [FPSGO]
@@ -310,11 +306,11 @@ ULTRA_RESCUE=-1
 CPUMASK_HEAVY=240
 
 [VM]
-SWAPPINESS=5
+SWAPPINESS=25
 STAT_INTERVAL=15
-WATERMARK_SCALE_FACTOR=20
+WATERMARK_SCALE_FACTOR=35
 MGLRU=true
-MGLRU_MIN_TTL_MS=2000
+MGLRU_MIN_TTL_MS=0
 COMPACTION_PROACTIVENESS=0
 VFS_CACHE_PRESSURE=50
 
@@ -329,21 +325,61 @@ SENSOR_BOOST=true
       final config = ProfileConfParser.parse(v173PerfConf);
       final serialized = ProfileConfParser.serialize(ProfileType.performance, config);
 
+      expect(config.ufs.clkgateDelayMs, equals(50));
+      expect(config.ufs.clkgateEnable, equals(0));
+      expect(config.ufs.writeBooster, equals(1));
+      expect(config.vm.vfsCachePressure, equals(50));
+      expect(config.vm.mglruMinTtlMs, equals(0));
+      expect(config.touch.sensorBoost, isTrue);
       expect(serialized, contains('CPU_DMA_LATENCY_US=100'));
       expect(serialized, contains('TASK_TURBO_FEATS=15'));
       expect(serialized, contains('METIS_PERF_MODE=0'));
       expect(serialized, contains('FORCE_VCORE_OPP=255'));
-      expect(serialized, contains('CLKGATE_DELAY_MS=20'));
-      expect(serialized, contains('CLKGATE_ENABLE=1'));
+      expect(serialized, contains('CLKGATE_DELAY_MS=50'));
+      expect(serialized, contains('CLKGATE_ENABLE=0'));
       expect(serialized, contains('WRITE_BOOSTER=1'));
       expect(serialized, contains('BLC_BOOST=3'));
       expect(serialized, isNot(contains('BLC_BOOST=1')));
       expect(serialized, contains('BOOST_VIP=1'));
       expect(serialized, contains('RESCUE_ENABLE=-1'));
       expect(serialized, contains('ULTRA_RESCUE=-1'));
+      expect(serialized, contains('MGLRU_MIN_TTL_MS=0'));
       expect(serialized, contains('COMPACTION_PROACTIVENESS=0'));
       expect(serialized, contains('VFS_CACHE_PRESSURE=50'));
       expect(serialized, contains('SENSOR_BOOST=true'));
+    });
+
+    test('parses MGLRU_ENABLED=false and 0 without forcing true', () {
+      const confFalse = '''
+[VM]
+MGLRU_ENABLED=false
+''';
+      const confZero = '''
+[VM]
+MGLRU_ENABLED=0
+''';
+      expect(ProfileConfParser.parse(confFalse).vm.mglru, isFalse);
+      expect(ProfileConfParser.parse(confZero).vm.mglru, isFalse);
+    });
+
+    test('preserves COMPACT_ON_LAUNCH and zero rate limits on round-trip', () {
+      const conf = '''
+[CPU]
+UP_RATE_LIMIT_US="0 0 0"
+DOWN_RATE_LIMIT_US="0 0 0"
+
+[VM]
+SWAPPINESS=25
+COMPACT_ON_LAUNCH=1
+''';
+      final parsed = ProfileConfParser.parse(conf);
+      expect(parsed.cpu.upRateLimitUs, equals([0, 0, 0]));
+      expect(parsed.cpu.downRateLimitUs, equals([0, 0, 0]));
+
+      final serialized = ProfileConfParser.serialize(ProfileType.balanced, parsed);
+      expect(serialized, contains('UP_RATE_LIMIT_US="0 0 0"'));
+      expect(serialized, contains('DOWN_RATE_LIMIT_US="0 0 0"'));
+      expect(serialized, contains('COMPACT_ON_LAUNCH=1'));
     });
   });
 }

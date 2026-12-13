@@ -31,6 +31,25 @@ void main() {
       expect(state.thermalState, ThermalState.disabled);
     });
 
+    test('uses zero shell calls when STATUS_JSON includes thermal_state', () async {
+      final shell = FakeShell(_props);
+      final repo = SystemRepositoryImpl(
+        gateway: fakeGateway(
+          ipc: FakeNativeIpc({
+            'STATUS_JSON':
+                '{"active_profile":"performance","thermal_state":"disabled","version":"17.3"}',
+          }),
+          shell: shell,
+        ),
+      );
+
+      final state = await repo.getSystemState();
+
+      expect(state.currentProfile, ProfileType.performance);
+      expect(state.thermalState, ThermalState.disabled);
+      expect(shell.commands, isEmpty);
+    });
+
     test('uses the CLI payload when IPC is unavailable', () async {
       final repo = SystemRepositoryImpl(
         gateway: fakeGateway(

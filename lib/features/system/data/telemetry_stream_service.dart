@@ -90,7 +90,11 @@ class TelemetryStreamService with WidgetsBindingObserver {
           // Tier 1: Zero-Copy Shared Memory (memfd + SCM_RIGHTS + dart:ffi Seqlock)
           final shmPollMs = intervalMs.clamp(250, 1000);
           final addr = await _ipcChannel.subscribeShm(intervalMs: shmPollMs);
-          if (addr != null && addr != 0 && !_isDisposed && !_isPaused) {
+          if (addr != null && addr != 0) {
+            if (_isDisposed || _isPaused) {
+              unawaited(_ipcChannel.unsubscribeShm());
+              return;
+            }
             _shmAddress = addr;
             _lastShmSeq = 0;
             _staleShmTicks = 0;

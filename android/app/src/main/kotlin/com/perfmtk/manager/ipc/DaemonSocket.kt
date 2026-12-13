@@ -12,6 +12,12 @@ object DaemonSocket {
     private const val TAG = "PerfMTK-IPC"
     const val SOCKET_NAME = "perfmtkd_ctrl"
     private const val COMMAND_TIMEOUT_MS = 3000
+    private const val HEAVY_COMMAND_TIMEOUT_MS = 12000
+
+    private fun defaultTimeoutFor(cmd: String): Int = when (cmd) {
+        "BACKUP", "RESTORE", "RESET_STOCK", "THERMAL_LIMIT" -> HEAVY_COMMAND_TIMEOUT_MS
+        else -> COMMAND_TIMEOUT_MS
+    }
 
     /** Opens a connected socket; the caller owns it and must close it. */
     fun open(): LocalSocket {
@@ -26,11 +32,15 @@ object DaemonSocket {
     }
 
     /** Sends one command line and returns the trimmed reply, or null on failure. */
-    fun sendCommand(cmd: String, arg: String?): String? {
+    fun sendCommand(
+        cmd: String,
+        arg: String?,
+        timeoutMs: Int = defaultTimeoutFor(cmd),
+    ): String? {
         var socket: LocalSocket? = null
         return try {
             socket = open()
-            socket.soTimeout = COMMAND_TIMEOUT_MS
+            socket.soTimeout = timeoutMs
 
             val writer = OutputStreamWriter(socket.outputStream)
             writer.write(if (!arg.isNullOrBlank()) "$cmd $arg\n" else "$cmd\n")

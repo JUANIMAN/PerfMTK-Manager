@@ -1,13 +1,11 @@
 package com.perfmtk.manager
 
-import android.net.LocalSocket
-import android.net.LocalSocketAddress
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.perfmtk.manager.ipc.DaemonSocket
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 
 class ProfileTileService : TileService() {
 
@@ -52,21 +50,8 @@ class ProfileTileService : TileService() {
 
     private fun applyProfile(profile: String) {
         Thread {
-            var socketSuccess = false
-            try {
-                val socket = LocalSocket()
-                socket.soTimeout = 1500
-                socket.connect(LocalSocketAddress("perfmtkd_ctrl", LocalSocketAddress.Namespace.ABSTRACT))
-                val writer = OutputStreamWriter(socket.outputStream)
-                writer.write("APPLY $profile\n")
-                writer.flush()
-                val reader = BufferedReader(InputStreamReader(socket.inputStream))
-                val resp = reader.readLine()
-                socket.close()
-                socketSuccess = (resp != null && resp.startsWith("OK"))
-            } catch (_: Exception) {
-                socketSuccess = false
-            }
+            val resp = DaemonSocket.sendCommand("APPLY", profile, 2000)
+            val socketSuccess = (resp != null && resp.startsWith("OK"))
 
             if (!socketSuccess) {
                 try {

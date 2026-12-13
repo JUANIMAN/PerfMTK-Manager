@@ -28,17 +28,20 @@ class SystemRepositoryImpl implements SystemRepository {
 
   @override
   Future<SystemState> getSystemState() async {
-    var thermal = ThermalState.enabled;
-    try {
-      thermal = await getCurrentThermal();
-    } on SystemCommandException catch (e) {
-      AppLogger.warn(_tag, 'thermal state unavailable, assuming enabled', e);
-    }
-
     // 1. Direct LocalSocket IPC first (< 0.5ms, 0 processes)
     final ipcJson = await _gateway.ipcJson('STATUS_JSON');
-    final fromIpc = ipcJson == null ? null : _tryParse(ipcJson, thermal);
-    if (fromIpc != null) return fromIpc;
+    if (ipcJson != null) {
+      if (ipcJson.containsKey('thermal_state')) {
+        final fromIpc = _tryParse(ipcJson, null);
+        if (fromIpc != null) return fromIpc;
+      } else {
+        final thermal = await _readThermalSafe();
+        final fromIpc = _tryParse(ipcJson, thermal);
+        if (fromIpc != null) return fromIpc;
+      }
+    }
+
+    final thermal = await _readThermalSafe();
 
     // 2. Fallback to shell execution (older daemons may lack `-s --json`)
     final shellJson = await _gateway.shellJson(
@@ -52,7 +55,16 @@ class SystemRepositoryImpl implements SystemRepository {
     return SystemState(currentProfile: profile, thermalState: thermal);
   }
 
-  SystemState? _tryParse(Map<String, dynamic> json, ThermalState thermal) {
+  Future<ThermalState> _readThermalSafe() async {
+    try {
+      return await getCurrentThermal();
+    } on SystemCommandException catch (e) {
+      AppLogger.warn(_tag, 'thermal state unavailable, assuming enabled', e);
+      return ThermalState.enabled;
+    }
+  }
+
+  SystemState? _tryParse(Map<String, dynamic> json, ThermalState? thermal) {
     try {
       return SystemState.fromJson(json, thermalState: thermal);
     } on TypeError catch (e) {
@@ -113,9 +125,7 @@ class SystemRepositoryImpl implements SystemRepository {
         arg: arg,
         shellFallback:
             '${PerfMtkPaths.binary} -t $arg || '
-            'perfmtk -t $arg || '
-            '${PerfMtkPaths.moduleDir}/system/bin/thermal_limit $arg || '
-            'thermal_limit $arg',
+            'perfmtk -t $arg',
       );
 
       await Future<void>.delayed(const Duration(milliseconds: 300));

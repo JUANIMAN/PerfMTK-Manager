@@ -46,7 +46,8 @@ class ProfileConfParser {
     final chargeThermal = sections.remove('THERMAL_CHARGE') ?? {};
     final display = sections.remove('DISPLAY') ?? {};
     final touch = sections.remove('TOUCH') ?? {};
-    final guardian = sections.remove('THERMAL_GUARDIAN') ?? sections.remove('GUARDIAN') ?? {};
+    sections.remove('THERMAL_GUARDIAN');
+    sections.remove('GUARDIAN');
     final vm = sections.remove('VM') ?? sections.remove('MEMORY') ?? {};
 
     Map<String, String> remaining(Map<String, String> src, Set<String> known) {
@@ -109,6 +110,12 @@ class ProfileConfParser {
     collectExtra('UFS', ufs, const {
       'UFS_GOVERNOR',
       'UFS_CLK_ENABLE',
+      'CLKGATE_ENABLE',
+      'UFS_CLKGATE_ENABLE',
+      'CLKGATE_DELAY_MS',
+      'UFS_CLKGATE_DELAY_MS',
+      'WRITE_BOOSTER',
+      'UFS_WRITE_BOOSTER',
     });
     collectExtra('FPSGO', fpsgo, const {
       'FORCE_ONOFF',
@@ -156,8 +163,8 @@ class ProfileConfParser {
       'MGLRU_ENABLED',
       'MGLRU_MIN_TTL_MS',
       'COMPACTION_PROACTIVENESS',
+      'VFS_CACHE_PRESSURE',
       'SCHED_SCHEDSTATS',
-      'COMPACT_ON_LAUNCH',
     });
     collectExtra('TOUCH', touch, const {
       'GAME_MODE',
@@ -166,6 +173,7 @@ class ProfileConfParser {
       'TOUCH_DOWNTHD',
       'TOUCH_MOVE_THRESHOLD',
       'TOUCH_MOVETHD',
+      'SENSOR_BOOST',
     });
 
     // CORE_CONFIG: "cpu0:4:4|cpu4:3:2|cpu7:1:0"
@@ -178,8 +186,8 @@ class ProfileConfParser {
             .map(CoreClusterConfig.fromString)
             .toList();
 
-    final downList = parseIntList(cpu['DOWN_RATE_LIMIT_US']);
-    final upList = parseIntList(cpu['UP_RATE_LIMIT_US']);
+    final downList = parseNonNegativeIntList(cpu['DOWN_RATE_LIMIT_US']);
+    final upList = parseNonNegativeIntList(cpu['UP_RATE_LIMIT_US']);
 
     final gpuDvfsSentinel = (gpuType == 'gpufreq') ? 0 : -1;
     int rawGpuFreq = int.tryParse(gpu['GPU_FREQ'] ?? '') ?? gpuDvfsSentinel;
@@ -257,13 +265,22 @@ class ProfileConfParser {
       ufs: UfsConfig(
         ufsGovernor: ufs['UFS_GOVERNOR'] ?? 'simple_ondemand',
         ufsClkEnable: int.tryParse(ufs['UFS_CLK_ENABLE'] ?? '') ?? 1,
+        clkgateEnable: int.tryParse(
+          ufs['CLKGATE_ENABLE'] ?? ufs['UFS_CLKGATE_ENABLE'] ?? '',
+        ) ?? -1,
+        clkgateDelayMs: int.tryParse(
+          ufs['CLKGATE_DELAY_MS'] ?? ufs['UFS_CLKGATE_DELAY_MS'] ?? '',
+        ) ?? -1,
+        writeBooster: int.tryParse(
+          ufs['WRITE_BOOSTER'] ?? ufs['UFS_WRITE_BOOSTER'] ?? '',
+        ) ?? -1,
       ),
       fpsgo: FpsgoConfig(
         forceOnOff: int.tryParse(fpsgo['FORCE_ONOFF'] ?? '') ?? 2,
         boostTa: int.tryParse(fpsgo['BOOST_TA'] ?? '') ?? 0,
         fbtBhrOpp: int.tryParse(fpsgo['FBT_BHR_OPP'] ?? '') ?? 0,
-        rescueEnable: int.tryParse(fpsgo['RESCUE_ENABLE'] ?? '') ?? 0,
-        ultraRescue: int.tryParse(fpsgo['ULTRA_RESCUE'] ?? '') ?? 0,
+        rescueEnable: int.tryParse(fpsgo['RESCUE_ENABLE'] ?? '') ?? -1,
+        ultraRescue: int.tryParse(fpsgo['ULTRA_RESCUE'] ?? '') ?? -1,
         cpumaskHeavy: int.tryParse(fpsgo['CPUMASK_HEAVY'] ?? '') ?? 255,
         filterFKmin: int.tryParse(fpsgo['FILTER_F_KMIN'] ?? '') ?? 0,
         floorBound: int.tryParse(fpsgo['FLOOR_BOUND'] ?? '') ?? 0,
@@ -309,6 +326,9 @@ class ProfileConfParser {
         touchMoveThreshold: int.tryParse(
           touch['TOUCH_MOVE_THRESHOLD'] ?? touch['TOUCH_MOVETHD'] ?? '',
         ) ?? 0,
+        sensorBoost:
+            touch['SENSOR_BOOST']?.toLowerCase() == 'true' ||
+            touch['SENSOR_BOOST'] == '1',
       ),
       vm: VmConfig(
         swappiness: int.tryParse(vm['SWAPPINESS'] ?? '') ?? 100,
@@ -318,28 +338,15 @@ class ProfileConfParser {
         ) ?? 100,
         mglru: vm.containsKey('MGLRU')
             ? (vm['MGLRU']?.toLowerCase() == 'true' || vm['MGLRU'] == '1')
-            : (vm['MGLRU_ENABLED']?.toLowerCase() == 'true' ||
-                vm['MGLRU_ENABLED'] == '1' ||
-                true),
+            : (vm.containsKey('MGLRU_ENABLED')
+                ? (vm['MGLRU_ENABLED']?.toLowerCase() == 'true' ||
+                    vm['MGLRU_ENABLED'] == '1')
+                : true),
         mglruMinTtlMs: int.tryParse(vm['MGLRU_MIN_TTL_MS'] ?? '') ?? 0,
         compactionProactiveness:
             int.tryParse(vm['COMPACTION_PROACTIVENESS'] ?? '') ?? 0,
+        vfsCachePressure: int.tryParse(vm['VFS_CACHE_PRESSURE'] ?? '') ?? 80,
         schedSchedstats: int.tryParse(vm['SCHED_SCHEDSTATS'] ?? '') ?? 0,
-        compactOnLaunch:
-            vm['COMPACT_ON_LAUNCH']?.toLowerCase() == 'true' ||
-            vm['COMPACT_ON_LAUNCH'] == '1',
-      ),
-      thermalGuardian: ThermalGuardianConfig(
-        enable: guardian['ENABLE']?.toLowerCase() == 'true' ||
-            guardian['ENABLED']?.toLowerCase() == 'true' ||
-            guardian['ENABLE'] == '1',
-        tempTarget: int.tryParse(
-          guardian['TEMP_TARGET'] ?? guardian['TARGET_TEMP'] ?? '',
-        ) ?? 45,
-        stepDownMax: int.tryParse(
-          guardian['STEP_DOWN_MAX'] ?? guardian['MAX_STEPS'] ?? '',
-        ) ?? 3,
-        uclampStepPct: int.tryParse(guardian['UCLAMP_STEP_PCT'] ?? '') ?? 10,
       ),
       extraSections: sections,
       extraSectionKeys: extraSectionKeys,
@@ -487,6 +494,15 @@ class ProfileConfParser {
       ..writeln('[UFS]')
       ..writeln('UFS_GOVERNOR="${c.ufs.ufsGovernor}"')
       ..writeln('UFS_CLK_ENABLE=${c.ufs.ufsClkEnable}');
+    if (c.ufs.clkgateDelayMs >= 0) {
+      b.writeln('CLKGATE_DELAY_MS=${c.ufs.clkgateDelayMs}');
+    }
+    if (c.ufs.clkgateEnable >= 0) {
+      b.writeln('CLKGATE_ENABLE=${c.ufs.clkgateEnable}');
+    }
+    if (c.ufs.writeBooster >= 0) {
+      b.writeln('WRITE_BOOSTER=${c.ufs.writeBooster}');
+    }
     writeExtraKeys('UFS');
 
     b
@@ -512,12 +528,9 @@ class ProfileConfParser {
     if (c.fpsgo.fbtBhrOpp > 0) {
       b.writeln('FBT_BHR_OPP=${c.fpsgo.fbtBhrOpp}');
     }
-    if (c.fpsgo.rescueEnable != 0) {
-      b.writeln('RESCUE_ENABLE=${c.fpsgo.rescueEnable}');
-    }
-    if (c.fpsgo.ultraRescue != 0) {
-      b.writeln('ULTRA_RESCUE=${c.fpsgo.ultraRescue}');
-    }
+    b
+      ..writeln('RESCUE_ENABLE=${c.fpsgo.rescueEnable}')
+      ..writeln('ULTRA_RESCUE=${c.fpsgo.ultraRescue}');
     if (c.fpsgo.cpumaskHeavy != 255) {
       b.writeln('CPUMASK_HEAVY=${c.fpsgo.cpumaskHeavy}');
     }
@@ -596,15 +609,15 @@ class ProfileConfParser {
       ..writeln('WATERMARK_SCALE_FACTOR=${c.vm.watermarkScaleFactor}')
       ..writeln('MGLRU=${c.vm.mglru}');
 
-    if (c.vm.mglruMinTtlMs > 0) {
+    if (c.vm.mglruMinTtlMs >= 0) {
       b.writeln('MGLRU_MIN_TTL_MS=${c.vm.mglruMinTtlMs}');
     }
     b.writeln('COMPACTION_PROACTIVENESS=${c.vm.compactionProactiveness}');
+    if (c.vm.vfsCachePressure > 0) {
+      b.writeln('VFS_CACHE_PRESSURE=${c.vm.vfsCachePressure}');
+    }
     if (c.vm.schedSchedstats > 0) {
       b.writeln('SCHED_SCHEDSTATS=${c.vm.schedSchedstats}');
-    }
-    if (c.vm.compactOnLaunch) {
-      b.writeln('COMPACT_ON_LAUNCH=${c.vm.compactOnLaunch}');
     }
     writeExtraKeys('VM');
 
@@ -614,7 +627,8 @@ class ProfileConfParser {
       ..writeln('GAME_MODE=${c.touch.gameMode}')
       ..writeln('THP_SMOOTH=${c.touch.thpSmooth}')
       ..writeln('TOUCH_DOWN_THRESHOLD=${c.touch.touchDownThreshold}')
-      ..writeln('TOUCH_MOVE_THRESHOLD=${c.touch.touchMoveThreshold}');
+      ..writeln('TOUCH_MOVE_THRESHOLD=${c.touch.touchMoveThreshold}')
+      ..writeln('SENSOR_BOOST=${c.touch.sensorBoost}');
     writeExtraKeys('TOUCH');
 
     for (final entry in c.extraSections.entries) {
@@ -664,6 +678,19 @@ class ProfileConfParser {
         .map((e) => int.tryParse(e) ?? 0)
         .where((e) => e > 0)
         .toList();
+  }
+
+  static List<int> parseNonNegativeIntList(String? s) {
+    if (s == null || s.isEmpty || s.trim() == 'auto') return [];
+    final out = <int>[];
+    for (final token in s.trim().split(RegExp(r'\s+'))) {
+      if (token.isEmpty || token == 'auto') continue;
+      final val = int.tryParse(token);
+      if (val != null && val >= 0) {
+        out.add(val);
+      }
+    }
+    return out;
   }
 
   static List<String> parseStrList(String? s) {

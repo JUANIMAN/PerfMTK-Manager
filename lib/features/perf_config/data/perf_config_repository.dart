@@ -109,9 +109,7 @@ class PerfConfigRepository {
       await _gateway.shell(
         'cp ${q(tempFile.path)} ${q(destinationTemp)} '
         '&& chmod 644 ${q(destinationTemp)} '
-        '&& mv -f ${q(destinationTemp)} ${q(dest)} '
-        '&& sync '
-        '&& ${PerfMtkShell.reload}',
+        '&& mv -f ${q(destinationTemp)} ${q(dest)}',
       );
       final resp = await _gateway.ipc('RELOAD');
       if (resp == null) {
@@ -297,8 +295,16 @@ class PerfConfigRepository {
       hasFpsgo: cfg.hasFpsgo,
       hasChargeBypass: cfg.hasChargeBypass,
       hasHardwareBypass: cfg.hasHardwareBypass,
+      hasChargeSuspend: cfg.hasChargeSuspend,
       hasSmartFastCharge: cfg.hasSmartFastCharge,
       hasBatteryCare: cfg.hasBatteryCare,
+      hasDvfsrcHelper: cfg.hasDvfsrcHelper,
+      totalRamMb: cfg.totalRamMb,
+      maxDisplayFps: cfg.maxDisplayFps,
+      minDramFreq: cfg.minDramFreq,
+      maxDramFreq: cfg.maxDramFreq,
+      minGpuFreqKhz: cfg.minGpuFreqKhz,
+      maxGpuFreqKhz: cfg.maxGpuFreqKhz,
     );
   }
 }

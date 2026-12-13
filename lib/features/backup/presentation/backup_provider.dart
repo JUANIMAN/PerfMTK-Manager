@@ -5,6 +5,7 @@ import 'package:manager/core/providers/daemon_providers.dart';
 import 'package:manager/features/backup/data/backup_entry.dart';
 import 'package:manager/features/backup/data/backup_repository.dart';
 import 'package:manager/features/perf_config/presentation/perf_config_provider.dart';
+import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/system/presentation/system_provider.dart';
 
 final backupRepositoryProvider = Provider<BackupRepository>((ref) {
@@ -70,6 +71,9 @@ class BackupListNotifier extends AsyncNotifier<List<BackupEntry>> {
       if (success) {
         if (reloadsSystem) {
           ref.invalidate(deviceConfigProvider);
+          for (final p in ProfileType.values) {
+            ref.invalidate(profileEditorProvider(p));
+          }
           unawaited(ref.read(systemStateProvider.notifier).refresh());
         }
         state = await AsyncValue.guard(_repo.getBackups);

@@ -83,7 +83,10 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
       if (_selectedProfile == null) {
         widget.onProfileSelected(null, null);
       } else {
-        final directives = _draft.toDirectives(base: widget.currentDirectives);
+        final directives = _draft.toDirectives(
+          base: widget.currentDirectives,
+          profile: _selectedProfile,
+        );
         widget.onProfileSelected(
           _selectedProfile,
           directives.isEmpty ? null : directives,
@@ -483,9 +486,10 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
         icon: Icons.rocket_launch_rounded,
         title: context.l10n.renderBoost,
         spec: context.l10n.specRenderPin,
-        active: _draft.renderBoost,
+        active: _draft.isRenderBoostEnabledFor(_selectedProfile),
         accent: pc.accent,
-        onTap: () => setState(() => _draft.renderBoost = !_draft.renderBoost),
+        onTap: () =>
+            setState(() => _draft.toggleRenderBoostFor(_selectedProfile)),
       ),
       SheetToggleTile(
         icon: Icons.cleaning_services_rounded,

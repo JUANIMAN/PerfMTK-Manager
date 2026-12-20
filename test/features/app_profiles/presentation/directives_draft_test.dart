@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manager/features/app_profiles/data/app_profile.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/directives_draft.dart';
+import 'package:manager/features/system/data/models/profile.dart';
 
 void main() {
   test('round-trips editable directives and preserves hidden ones', () {
@@ -85,5 +86,68 @@ void main() {
     edited.clear();
     expect(edited.trimBg, isFalse);
     expect(edited.activeCount, 0);
+  });
+
+  test('round-trips explicit render_boost=0 and counts it as active', () {
+    final source = AppDirectives.fromParts(['render_boost=0']);
+    expect(source.renderBoost, 0);
+
+    final draft = DirectivesDraft.from(source);
+    expect(draft.renderBoost, 0);
+    expect(draft.activeCount, 1);
+
+    final back = draft.toDirectives(
+      base: source,
+      profile: ProfileType.performance,
+    );
+    expect(back.renderBoost, 0);
+    expect(back.toConfString(), ';render_boost=0');
+  });
+
+  test('toggles renderBoost with profile_engine default parity', () {
+    // Performance defaults ON -> toggle off emits 0, toggle on restores null.
+    final perf = DirectivesDraft.from(null);
+    expect(perf.isRenderBoostEnabledFor(ProfileType.performance), isTrue);
+    perf.toggleRenderBoostFor(ProfileType.performance);
+    expect(perf.renderBoost, 0);
+    expect(perf.isRenderBoostEnabledFor(ProfileType.performance), isFalse);
+    expect(
+      perf.toDirectives(profile: ProfileType.performance).toConfString(),
+      ';render_boost=0',
+    );
+    perf.toggleRenderBoostFor(ProfileType.performance);
+    expect(perf.renderBoost, isNull);
+    expect(perf.isRenderBoostEnabledFor(ProfileType.performance), isTrue);
+
+    // Balanced + GBE=1 also defaults ON -> toggle off emits 0, toggle on -> null.
+    final gbeBalanced = DirectivesDraft.from(const AppDirectives(gbe: 1));
+    expect(gbeBalanced.isRenderBoostEnabledFor(ProfileType.balanced), isTrue);
+    gbeBalanced.toggleRenderBoostFor(ProfileType.balanced);
+    expect(gbeBalanced.renderBoost, 0);
+    expect(gbeBalanced.isRenderBoostEnabledFor(ProfileType.balanced), isFalse);
+    gbeBalanced.toggleRenderBoostFor(ProfileType.balanced);
+    expect(gbeBalanced.renderBoost, isNull);
+
+    // Balanced without GBE defaults OFF -> toggle on emits 1, toggle off -> null.
+    final bal = DirectivesDraft.from(null);
+    expect(bal.isRenderBoostEnabledFor(ProfileType.balanced), isFalse);
+    bal.toggleRenderBoostFor(ProfileType.balanced);
+    expect(bal.renderBoost, 1);
+    expect(bal.isRenderBoostEnabledFor(ProfileType.balanced), isTrue);
+    bal.toggleRenderBoostFor(ProfileType.balanced);
+    expect(bal.renderBoost, isNull);
+    expect(bal.isRenderBoostEnabledFor(ProfileType.balanced), isFalse);
+  });
+
+  test('strips redundant render_boost=0 when switching to non-perf profile', () {
+    final draft = DirectivesDraft.from(const AppDirectives(renderBoost: 0));
+    expect(
+      draft.toDirectives(profile: ProfileType.performance).renderBoost,
+      0,
+    );
+    expect(
+      draft.toDirectives(profile: ProfileType.balanced).renderBoost,
+      isNull,
+    );
   });
 }

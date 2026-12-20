@@ -288,6 +288,7 @@ class AppProfileItem extends StatelessWidget {
       if (dirs.fps != null) '${dirs.fps} FPS',
       if (dirs.gbe == 1) 'GBE',
       if (dirs.renderBoost == 1) 'VIP',
+      if (dirs.renderBoost == 0) 'VIP OFF',
       if (dirs.touchGameMode == true) 'Touch',
       if (dirs.trimBg == true) 'Trim BG',
       if (dirs.disableThermal == true) 'Thermal OFF',

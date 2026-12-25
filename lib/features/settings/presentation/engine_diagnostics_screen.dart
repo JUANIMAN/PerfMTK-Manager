@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/features/system/data/models/engine_diagnostics.dart';
+import 'package:manager/features/system/presentation/adaptive_session_card.dart';
 import 'package:manager/features/system/presentation/system_provider.dart';
 import 'package:manager/l10n/l10n.dart';
 
@@ -136,6 +137,12 @@ class EngineDiagnosticsScreen extends ConsumerWidget {
                   thermalhook: data.thermalhook,
                   drivers: data.drivers,
                 ),
+                const SizedBox(height: AppConstants.spacing20),
+                CockpitSectionHeader(
+                  title: context.l10n.diagSectionAdaptiveSession.toUpperCase(),
+                ),
+                const SizedBox(height: AppConstants.spacing8),
+                AdaptiveSessionCard(diag: data),
                 const SizedBox(height: AppConstants.spacing16),
                 SizedBox(
                   height: 44,

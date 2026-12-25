@@ -3043,6 +3043,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'MCUPM Thermal'**
   String get diagMcupm;
+
+  /// No description provided for @diagSectionAdaptiveSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive Budget & Session Profiler'**
+  String get diagSectionAdaptiveSession;
+
+  /// No description provided for @diagAdaptiveBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive Budget'**
+  String get diagAdaptiveBudget;
+
+  /// No description provided for @diagRenderBooster.
+  ///
+  /// In en, this message translates to:
+  /// **'RenderBooster'**
+  String get diagRenderBooster;
+
+  /// No description provided for @diagLmkdDynamic.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic LMKD'**
+  String get diagLmkdDynamic;
+
+  /// No description provided for @diagSessionProfiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Profiler'**
+  String get diagSessionProfiler;
+
+  /// No description provided for @diagSessionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live session'**
+  String get diagSessionActive;
+
+  /// No description provided for @diagSessionLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last session'**
+  String get diagSessionLast;
+
+  /// No description provided for @diagSessionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed performance session yet'**
+  String get diagSessionNone;
+
+  /// No description provided for @diagSessionSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples'**
+  String get diagSessionSamples;
+
+  /// No description provided for @diagSessionAvgFps.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg FPS'**
+  String get diagSessionAvgFps;
+
+  /// No description provided for @diagSessionAvgPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg Power'**
+  String get diagSessionAvgPower;
+
+  /// No description provided for @diagSessionPeakTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak Temp'**
+  String get diagSessionPeakTemp;
+
+  /// No description provided for @diagSessionMcupmPct.
+  ///
+  /// In en, this message translates to:
+  /// **'MCUPM Limit'**
+  String get diagSessionMcupmPct;
+
+  /// No description provided for @diagSessionClampsRescued.
+  ///
+  /// In en, this message translates to:
+  /// **'Clamps Rescued'**
+  String get diagSessionClampsRescued;
+
+  /// No description provided for @diagSessionPeakPsiFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak PSI Full'**
+  String get diagSessionPeakPsiFull;
+
+  /// No description provided for @diagSessionAdaptiveEngaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive Modes'**
+  String get diagSessionAdaptiveEngaged;
+
+  /// No description provided for @diagCpuTempInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant CPU Tj'**
+  String get diagCpuTempInstant;
+
+  /// No description provided for @diagTipMcupmThrottle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sustained MCUPM throttling detected — consider lowering FPS cap or enabling bypass charging.'**
+  String get diagTipMcupmThrottle;
+
+  /// No description provided for @diagTipHighPsiFull.
+  ///
+  /// In en, this message translates to:
+  /// **'High memory pressure (PSI full) — consider enabling trim_bg=on for this game.'**
+  String get diagTipHighPsiFull;
+
+  /// No description provided for @diagTipFpsgoClamps.
+  ///
+  /// In en, this message translates to:
+  /// **'FPSGO clamp rescues active — PerfMTK protection prevented external frame-rate caps.'**
+  String get diagTipFpsgoClamps;
+
+  /// No description provided for @diagTipBalancedHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal and memory headroom remained healthy during the session.'**
+  String get diagTipBalancedHealthy;
 }
 
 class _AppLocalizationsDelegate

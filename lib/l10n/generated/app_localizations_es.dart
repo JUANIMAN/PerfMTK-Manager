@@ -1618,4 +1618,72 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get diagMcupm => 'Térmico MCUPM';
+
+  @override
+  String get diagSectionAdaptiveSession =>
+      'Presupuesto Adaptativo y Perfil de Sesión';
+
+  @override
+  String get diagAdaptiveBudget => 'Presupuesto Adaptativo';
+
+  @override
+  String get diagRenderBooster => 'RenderBooster';
+
+  @override
+  String get diagLmkdDynamic => 'LMKD Dinámico';
+
+  @override
+  String get diagSessionProfiler => 'Perfilador de Sesión';
+
+  @override
+  String get diagSessionActive => 'Sesión en vivo';
+
+  @override
+  String get diagSessionLast => 'Última sesión';
+
+  @override
+  String get diagSessionNone => 'Aún no hay sesión de rendimiento completada';
+
+  @override
+  String get diagSessionSamples => 'Muestras';
+
+  @override
+  String get diagSessionAvgFps => 'FPS prom.';
+
+  @override
+  String get diagSessionAvgPower => 'Potencia prom.';
+
+  @override
+  String get diagSessionPeakTemp => 'Temp. máx.';
+
+  @override
+  String get diagSessionMcupmPct => 'Límite MCUPM';
+
+  @override
+  String get diagSessionClampsRescued => 'Clamps rescatados';
+
+  @override
+  String get diagSessionPeakPsiFull => 'PSI Full máx.';
+
+  @override
+  String get diagSessionAdaptiveEngaged => 'Modos adaptativos';
+
+  @override
+  String get diagCpuTempInstant => 'Tj CPU instant.';
+
+  @override
+  String get diagTipMcupmThrottle =>
+      'Throttling MCUPM sostenido — considera bajar el límite de FPS o activar bypass de carga.';
+
+  @override
+  String get diagTipHighPsiFull =>
+      'Alta presión de memoria (PSI full) — considera activar trim_bg=on para este juego.';
+
+  @override
+  String get diagTipFpsgoClamps =>
+      'Rescates de clamp FPSGO activos — PerfMTK evitó límites externos de fotogramas.';
+
+  @override
+  String get diagTipBalancedHealthy =>
+      'El margen térmico y de memoria se mantuvo saludable durante la sesión.';
 }

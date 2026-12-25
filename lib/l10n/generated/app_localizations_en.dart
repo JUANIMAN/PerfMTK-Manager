@@ -1608,4 +1608,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagMcupm => 'MCUPM Thermal';
+
+  @override
+  String get diagSectionAdaptiveSession => 'Adaptive Budget & Session Profiler';
+
+  @override
+  String get diagAdaptiveBudget => 'Adaptive Budget';
+
+  @override
+  String get diagRenderBooster => 'RenderBooster';
+
+  @override
+  String get diagLmkdDynamic => 'Dynamic LMKD';
+
+  @override
+  String get diagSessionProfiler => 'Session Profiler';
+
+  @override
+  String get diagSessionActive => 'Live session';
+
+  @override
+  String get diagSessionLast => 'Last session';
+
+  @override
+  String get diagSessionNone => 'No completed performance session yet';
+
+  @override
+  String get diagSessionSamples => 'Samples';
+
+  @override
+  String get diagSessionAvgFps => 'Avg FPS';
+
+  @override
+  String get diagSessionAvgPower => 'Avg Power';
+
+  @override
+  String get diagSessionPeakTemp => 'Peak Temp';
+
+  @override
+  String get diagSessionMcupmPct => 'MCUPM Limit';
+
+  @override
+  String get diagSessionClampsRescued => 'Clamps Rescued';
+
+  @override
+  String get diagSessionPeakPsiFull => 'Peak PSI Full';
+
+  @override
+  String get diagSessionAdaptiveEngaged => 'Adaptive Modes';
+
+  @override
+  String get diagCpuTempInstant => 'Instant CPU Tj';
+
+  @override
+  String get diagTipMcupmThrottle =>
+      'Sustained MCUPM throttling detected — consider lowering FPS cap or enabling bypass charging.';
+
+  @override
+  String get diagTipHighPsiFull =>
+      'High memory pressure (PSI full) — consider enabling trim_bg=on for this game.';
+
+  @override
+  String get diagTipFpsgoClamps =>
+      'FPSGO clamp rescues active — PerfMTK protection prevented external frame-rate caps.';
+
+  @override
+  String get diagTipBalancedHealthy =>
+      'Thermal and memory headroom remained healthy during the session.';
 }

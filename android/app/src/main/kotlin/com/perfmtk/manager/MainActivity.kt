@@ -45,6 +45,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         shm.release()
+        executor.shutdown()
+        iconExecutor.shutdown()
         super.onDestroy()
     }
 

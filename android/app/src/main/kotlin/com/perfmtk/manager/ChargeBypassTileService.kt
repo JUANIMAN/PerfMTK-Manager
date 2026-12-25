@@ -7,8 +7,13 @@ import com.perfmtk.manager.ipc.DaemonSocket
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class ChargeBypassTileService : TileService() {
+
+    private val executor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "perfmtk-tile-bypass")
+    }
 
     override fun onStartListening() {
         super.onStartListening()
@@ -17,10 +22,22 @@ class ChargeBypassTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val isBypassOn = isBypassActive()
-        val newState = !isBypassOn
-        toggleBypass(newState)
-        updateTileState(newState)
+        val action = Runnable {
+            val isBypassOn = isBypassActive()
+            val newState = !isBypassOn
+            toggleBypass(newState)
+            updateTileState(newState)
+        }
+        if (isLocked) {
+            unlockAndRun(action)
+        } else {
+            action.run()
+        }
+    }
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
     }
 
     private fun isBypassActive(): Boolean {
@@ -44,7 +61,7 @@ class ChargeBypassTileService : TileService() {
     }
 
     private fun toggleBypass(enable: Boolean) {
-        Thread {
+        executor.execute {
             val arg = if (enable) "on" else "off"
             val resp = DaemonSocket.sendCommand("CHARGE_BYPASS", arg, 2000)
             val socketSuccess = (resp != null && resp.startsWith("OK"))
@@ -57,7 +74,7 @@ class ChargeBypassTileService : TileService() {
                     e.printStackTrace()
                 }
             }
-        }.start()
+        }
     }
 
     private fun updateTileState(overrideActive: Boolean? = null) {

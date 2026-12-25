@@ -13,6 +13,14 @@ import java.io.OutputStreamWriter
  */
 class ShmLease {
     private val lock = Any()
+    private val pageSize: Long = maxOf(
+        MIN_PAGE_SIZE,
+        try {
+            Os.sysconf(OsConstants._SC_PAGESIZE)
+        } catch (_: Throwable) {
+            MIN_PAGE_SIZE
+        },
+    )
     private var leaseSocket: LocalSocket? = null
     private var mappedAddress: Long = 0L
 
@@ -41,7 +49,7 @@ class ShmLease {
             }
 
             val addr = try {
-                Os.mmap(0L, PAGE_SIZE, OsConstants.PROT_READ, OsConstants.MAP_SHARED, fds[0], 0L)
+                Os.mmap(0L, pageSize, OsConstants.PROT_READ, OsConstants.MAP_SHARED, fds[0], 0L)
             } finally {
                 // The mapping keeps the kernel reference; drop our duplicate FDs.
                 for (fd in fds) {
@@ -76,13 +84,13 @@ class ShmLease {
         val addr = mappedAddress
         mappedAddress = 0L
         if (addr != 0L) {
-            try { Os.munmap(addr, PAGE_SIZE) } catch (_: Throwable) {}
+            try { Os.munmap(addr, pageSize) } catch (_: Throwable) {}
         }
     }
 
     private companion object {
         const val TAG = "PerfMTK-SHM"
-        const val PAGE_SIZE = 4096L
+        const val MIN_PAGE_SIZE = 4096L
         const val ACK_TIMEOUT_MS = 2000
     }
 }

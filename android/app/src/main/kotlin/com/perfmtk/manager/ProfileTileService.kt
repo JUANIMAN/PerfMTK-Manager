@@ -6,8 +6,13 @@ import android.service.quicksettings.TileService
 import com.perfmtk.manager.ipc.DaemonSocket
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.util.concurrent.Executors
 
 class ProfileTileService : TileService() {
+
+    private val executor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "perfmtk-tile-profile")
+    }
 
     override fun onStartListening() {
         super.onStartListening()
@@ -16,16 +21,28 @@ class ProfileTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val current = getCurrentProfile()
-        val next = when (current) {
-            "balanced" -> "performance"
-            "performance" -> "powersave"
-            "powersave" -> "balanced"
-            else -> "balanced"
-        }
+        val action = Runnable {
+            val current = getCurrentProfile()
+            val next = when (current) {
+                "balanced" -> "performance"
+                "performance" -> "powersave"
+                "powersave" -> "balanced"
+                else -> "balanced"
+            }
 
-        applyProfile(next)
-        updateTileState(next)
+            applyProfile(next)
+            updateTileState(next)
+        }
+        if (isLocked) {
+            unlockAndRun(action)
+        } else {
+            action.run()
+        }
+    }
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
     }
 
     private fun getCurrentProfile(): String {
@@ -49,7 +66,7 @@ class ProfileTileService : TileService() {
     }
 
     private fun applyProfile(profile: String) {
-        Thread {
+        executor.execute {
             val resp = DaemonSocket.sendCommand("APPLY", profile, 2000)
             val socketSuccess = (resp != null && resp.startsWith("OK"))
 
@@ -61,7 +78,7 @@ class ProfileTileService : TileService() {
                     e.printStackTrace()
                 }
             }
-        }.start()
+        }
     }
 
     private fun updateTileState(overrideProfile: String? = null) {

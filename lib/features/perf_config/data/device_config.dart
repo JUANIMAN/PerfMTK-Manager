@@ -93,6 +93,13 @@ class DeviceConfig {
   final bool hasSmartFastCharge;
   final bool hasBatteryCare;
   final bool hasDvfsrcHelper;
+  final bool hasNetworkFqCodel;
+  final bool hasLmkdDynamic;
+  final bool hasPowerhook;
+  final bool hasThermalhook;
+  final bool hasTaskTurbo;
+  final bool hasSchedCtl;
+  final bool hasAdaptiveBudget;
   final int totalRamMb;
 
   /// Maximum detected display refresh rate (e.g. 60, 90, 120, 144).
@@ -131,6 +138,13 @@ class DeviceConfig {
     this.hasSmartFastCharge = false,
     this.hasBatteryCare = false,
     this.hasDvfsrcHelper = false,
+    this.hasNetworkFqCodel = false,
+    this.hasLmkdDynamic = false,
+    this.hasPowerhook = false,
+    this.hasThermalhook = false,
+    this.hasTaskTurbo = false,
+    this.hasSchedCtl = false,
+    this.hasAdaptiveBudget = false,
     this.totalRamMb = 0,
     this.maxDisplayFps = 120,
     this.minDramFreq = 0,
@@ -142,116 +156,111 @@ class DeviceConfig {
   /// Creates a [DeviceConfig] directly from the JSON returned by
   /// `perfmtk --caps --json` (CAPABILITIES_JSON endpoint).
   factory DeviceConfig.fromJson(Map<String, dynamic> json) {
-    final soc = json['soc'] as Map<String, dynamic>? ?? {};
-    final features = json['features'] as Map<String, dynamic>? ?? {};
-    final gpu = json['gpu'] as Map<String, dynamic>? ?? {};
-    final dram = json['dram'] as Map<String, dynamic>? ?? {};
-    final ufs = json['ufs'] as Map<String, dynamic>? ?? {};
-    final display = json['display'] as Map<String, dynamic>? ?? {};
-    final policiesList = json['cpu_policies'] as List<dynamic>? ?? [];
+    final soc = _asMap(json['soc']);
+    final features = _asMap(json['features']);
+    final gpu = _asMap(json['gpu']);
+    final dram = _asMap(json['dram']);
+    final ufs = _asMap(json['ufs']);
+    final display = _asMap(json['display']);
+    final rawPolicies = json['cpu_policies'];
+    final policiesList = rawPolicies is List ? rawPolicies : const [];
 
     final policies = <CpuPolicy>[];
     for (var i = 0; i < policiesList.length; i++) {
-      final p = policiesList[i] as Map<String, dynamic>;
-      final cpus = (p['cpus'] as List<dynamic>?)
-              ?.map((e) => (e as num).toInt())
-              .toList() ??
-          [];
-      final freqs = (p['available_freqs'] as List<dynamic>?)
-              ?.map((e) => (e as num).toInt())
-              .toList() ??
-          [];
-      final govs = (p['available_governors'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          [];
+      final rawPolicy = policiesList[i];
+      if (rawPolicy is! Map<String, dynamic>) continue;
+      final cpus = _asIntList(rawPolicy['cpus']);
+      final freqs = _asIntList(rawPolicy['available_freqs']);
+      final govs = _asStringList(rawPolicy['available_governors']);
       policies.add(
         CpuPolicy(
-          index: (p['id'] as num?)?.toInt() ?? i,
-          path: p['path']?.toString() ?? '',
+          index: _asInt(rawPolicy['id'], i),
+          path: _asString(rawPolicy['path'], ''),
           cpus: cpus,
           freqs: freqs,
           governors: govs,
-          maxFreq: (p['max_freq'] as num?)?.toInt() ??
-              (freqs.isNotEmpty ? freqs.first : 0),
-          minFreq: (p['min_freq'] as num?)?.toInt() ??
-              (freqs.isNotEmpty ? freqs.last : 0),
+          maxFreq: _asInt(
+            rawPolicy['max_freq'],
+            freqs.isNotEmpty ? freqs.first : 0,
+          ),
+          minFreq: _asInt(
+            rawPolicy['min_freq'],
+            freqs.isNotEmpty ? freqs.last : 0,
+          ),
         ),
       );
     }
 
-    final gpuFreqs = (gpu['available_freqs'] as List<dynamic>?)
-            ?.map((e) => (e as num).toInt())
-            .toList() ??
-        [];
-    final gpuGovs = (gpu['available_governors'] as List<dynamic>?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [];
+    final gpuFreqs = _asIntList(gpu['available_freqs']);
+    final gpuGovs = _asStringList(gpu['available_governors']);
 
-    final dramFreqs = (dram['available_freqs'] as List<dynamic>?)
-            ?.map((e) => (e as num).toInt())
-            .toList() ??
-        [];
-    final dramGovs = (dram['available_governors'] as List<dynamic>?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [];
+    final dramFreqs = _asIntList(dram['available_freqs']);
+    final dramGovs = _asStringList(dram['available_governors']);
 
-    final ufsFreqs = (ufs['available_freqs'] as List<dynamic>?)
-            ?.map((e) => (e as num).toInt())
-            .toList() ??
-        [];
-    final ufsGovs = (ufs['available_governors'] as List<dynamic>?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [];
+    final ufsFreqs = _asIntList(ufs['available_freqs']);
+    final ufsGovs = _asStringList(ufs['available_governors']);
 
     final positiveDramFreqs = dramFreqs.where((f) => f > 0);
     final positiveGpuFreqs = gpuFreqs.where((f) => f > 0);
-    final resolvedMinDram = (dram['min_freq'] as num?)?.toInt() ?? 0;
-    final resolvedMaxDram = (dram['max_freq'] as num?)?.toInt() ?? 0;
-    final resolvedMinGpu = (gpu['min_freq_khz'] as num?)?.toInt() ?? 0;
-    final resolvedMaxGpu = (gpu['max_freq_khz'] as num?)?.toInt() ?? 0;
+    final resolvedMinDram = _asInt(dram['min_freq'], 0);
+    final resolvedMaxDram = _asInt(dram['max_freq'], 0);
+    final resolvedMinGpu = _asInt(gpu['min_freq_khz'], 0);
+    final resolvedMaxGpu = _asInt(gpu['max_freq_khz'], 0);
+
+    final hasChargeBypassFlag = _asBool(features['charge_bypass'], false);
+    final hasChargeSuspendFlag = _asBool(features['charge_suspend'], false);
+    final hasSmartFastChargeRaw = features['smart_fast_charge'];
+    final hasSmartFastChargeOrFalse =
+        hasSmartFastChargeRaw is bool ? hasSmartFastChargeRaw : false;
 
     return DeviceConfig(
-      socName: soc['name']?.toString() ?? 'Unknown',
-      archType: soc['arch']?.toString() ?? 'Unknown',
-      gpuType:
-          gpu['type']?.toString() ?? soc['gpu_type']?.toString() ?? 'Unknown',
-      totalPolicies:
-          (json['total_policies'] as num?)?.toInt() ?? policies.length,
+      socName: _asString(soc['name'], 'Unknown'),
+      archType: _asString(soc['arch'], 'Unknown'),
+      gpuType: _asString(gpu['type'], _asString(soc['gpu_type'], 'Unknown')),
+      totalPolicies: _asInt(json['total_policies'], policies.length),
       policies: policies,
       gpuFreqs: gpuFreqs,
       gpuGovernors: gpuGovs,
       gpuFreqInKHz: true,
       dvfFreqs: dramFreqs,
       dvfGovernors: dramGovs,
-      dvfAvailable:
-          dram['available'] as bool? ??
-          (features['dram_dvfs'] as bool? ?? true),
+      dvfAvailable: _asBool(
+        dram['available'],
+        _asBool(features['dram_dvfs'], true),
+      ),
       ufsFreqs: ufsFreqs,
       ufsGovernors: ufsGovs,
-      ufsAvailable:
-          ufs['available'] as bool? ?? (features['ufs'] as bool? ?? true),
-      hasEas: features['eas'] as bool? ?? true,
-      hasUclamp: features['uclamp'] as bool? ?? true,
-      hasGbe: features['gbe'] as bool? ?? false,
-      hasFpsgo: features['fpsgo'] as bool? ?? false,
-      hasChargeBypass: (features['charge_bypass'] as bool? ?? false) ||
-          (features['smart_fast_charge'] as bool? ?? false) ||
-          (features['charge_suspend'] as bool? ?? false),
-      hasHardwareBypass: features['charge_bypass'] as bool? ?? false,
-      hasChargeSuspend: features['charge_suspend'] as bool? ?? false,
-      hasSmartFastCharge: features['smart_fast_charge'] as bool? ?? true,
-      hasBatteryCare: features['battery_care'] as bool? ?? false,
-      hasDvfsrcHelper: features['dvfsrc_helper'] as bool? ?? false,
-      totalRamMb: (soc['total_ram_mb'] as num?)?.toInt() ?? 0,
-      maxDisplayFps: (display['max_fps'] as num?)?.toInt() ??
-          (display['max_display_fps'] as num?)?.toInt() ??
-          (soc['max_display_fps'] as num?)?.toInt() ??
-          (features['max_display_fps'] as num?)?.toInt() ??
-          (json['max_display_fps'] as num?)?.toInt() ??
+      ufsAvailable: _asBool(
+        ufs['available'],
+        _asBool(features['ufs'], true),
+      ),
+      hasEas: _asBool(features['eas'], true),
+      hasUclamp: _asBool(features['uclamp'], true),
+      hasGbe: _asBool(features['gbe'], false),
+      hasFpsgo: _asBool(features['fpsgo'], false),
+      hasChargeBypass:
+          hasChargeBypassFlag ||
+          hasSmartFastChargeOrFalse ||
+          hasChargeSuspendFlag,
+      hasHardwareBypass: hasChargeBypassFlag,
+      hasChargeSuspend: hasChargeSuspendFlag,
+      hasSmartFastCharge: _asBool(features['smart_fast_charge'], true),
+      hasBatteryCare: _asBool(features['battery_care'], false),
+      hasDvfsrcHelper: _asBool(features['dvfsrc_helper'], false),
+      hasNetworkFqCodel: _asBool(features['network_fq_codel'], false),
+      hasLmkdDynamic: _asBool(features['lmkd_dynamic'], false),
+      hasPowerhook: _asBool(features['powerhook'], false),
+      hasThermalhook: _asBool(features['thermalhook'], false),
+      hasTaskTurbo: _asBool(features['task_turbo'], false),
+      hasSchedCtl: _asBool(features['sched_ctl'], false),
+      hasAdaptiveBudget: _asBool(features['adaptive_budget'], false),
+      totalRamMb: _asInt(soc['total_ram_mb'], 0),
+      maxDisplayFps:
+          _asNullableInt(display['max_fps']) ??
+          _asNullableInt(display['max_display_fps']) ??
+          _asNullableInt(soc['max_display_fps']) ??
+          _asNullableInt(features['max_display_fps']) ??
+          _asNullableInt(json['max_display_fps']) ??
           120,
       minDramFreq: resolvedMinDram > 0
           ? resolvedMinDram
@@ -316,6 +325,13 @@ class DeviceConfig {
       hasHardwareBypass: false,
       hasSmartFastCharge: false,
       hasBatteryCare: false,
+      hasNetworkFqCodel: false,
+      hasLmkdDynamic: false,
+      hasPowerhook: false,
+      hasThermalhook: false,
+      hasTaskTurbo: false,
+      hasSchedCtl: false,
+      hasAdaptiveBudget: false,
       maxDisplayFps: 120,
       minDramFreq: 0,
       maxDramFreq: 0,
@@ -340,4 +356,31 @@ class DeviceConfig {
   /// (gpufreqv2 / devfreq). False on legacy gpufreq which does not have min/max tuneables.
   bool get gpuSupportsMinMaxFreq => gpuType != 'gpufreq' && gpuType != 'none';
 }
+
+Map<String, dynamic> _asMap(Object? v) =>
+    v is Map<String, dynamic> ? v : const {};
+
+String _asString(Object? v, String fallback) => v is String ? v : fallback;
+
+int _asInt(Object? v, int fallback) =>
+    v is int ? v : (v is num ? v.toInt() : fallback);
+
+int? _asNullableInt(Object? v) =>
+    v is int ? v : (v is num ? v.toInt() : null);
+
+bool _asBool(Object? v, bool fallback) => v is bool ? v : fallback;
+
+List<int> _asIntList(Object? v) => v is List
+    ? [
+        for (final item in v)
+          if (item is num) item.toInt(),
+      ]
+    : <int>[];
+
+List<String> _asStringList(Object? v) => v is List
+    ? [
+        for (final item in v)
+          if (item != null) item.toString(),
+      ]
+    : <String>[];
 

@@ -10,6 +10,10 @@ class EngineDiagnostics {
   final EnginePowerHookDiag powerhook;
   final EngineThermalHookDiag thermalhook;
   final EngineMcupmDiag mcupm;
+  final double? cpuTempC;
+  final EngineRenderBoosterDiag renderBooster;
+  final EngineLmkdDiag lmkd;
+  final EngineAdaptiveBudgetDiag adaptiveBudget;
   final List<EngineDriverDiag> drivers;
   final Map<String, dynamic> _rawJson;
 
@@ -24,6 +28,10 @@ class EngineDiagnostics {
     required this.powerhook,
     this.thermalhook = const EngineThermalHookDiag(),
     this.mcupm = const EngineMcupmDiag(),
+    this.cpuTempC,
+    this.renderBooster = const EngineRenderBoosterDiag(),
+    this.lmkd = const EngineLmkdDiag(),
+    this.adaptiveBudget = const EngineAdaptiveBudgetDiag(),
     required this.drivers,
     Map<String, dynamic> rawJson = const {},
   }) : _rawJson = rawJson;
@@ -37,6 +45,9 @@ class EngineDiagnostics {
     final phMap = _asMap(json['powerhook']);
     final thMap = _asMap(json['thermalhook']);
     final mcMap = _asMap(json['mcupm']);
+    final rbMap = _asMap(json['render_booster']);
+    final lmkdMap = _asMap(json['lmkd']);
+    final abMap = _asMap(json['adaptive_budget']);
     final rawDrivers = json['drivers'];
     final drivers = <EngineDriverDiag>[
       if (rawDrivers is List)
@@ -55,6 +66,10 @@ class EngineDiagnostics {
       powerhook: EnginePowerHookDiag.fromJson(phMap),
       thermalhook: EngineThermalHookDiag.fromJson(thMap),
       mcupm: EngineMcupmDiag.fromJson(mcMap),
+      cpuTempC: _asNullableNonNegativeDouble(json['cpu_temp_c']),
+      renderBooster: EngineRenderBoosterDiag.fromJson(rbMap),
+      lmkd: EngineLmkdDiag.fromJson(lmkdMap),
+      adaptiveBudget: EngineAdaptiveBudgetDiag.fromJson(abMap),
       drivers: drivers,
       rawJson: json,
     );
@@ -76,6 +91,10 @@ class EngineDiagnostics {
             'powerhook': powerhook.toJson(),
             'thermalhook': thermalhook.toJson(),
             'mcupm': mcupm.toJson(),
+            if (cpuTempC != null) 'cpu_temp_c': cpuTempC,
+            'render_booster': renderBooster.toJson(),
+            'lmkd': lmkd.toJson(),
+            'adaptive_budget': adaptiveBudget.toJson(),
             'drivers': drivers.map((d) => d.toJson()).toList(),
           });
 
@@ -461,6 +480,188 @@ class EngineMcupmDiag {
   };
 }
 
+class EngineRenderBoosterDiag {
+  final int restoreSkippedExternal;
+  final int restoreSkippedReused;
+  final int arbiterReverts;
+  final int arbiterBackoffs;
+  final int irqSteered;
+  final int fpsgoClampDetected;
+  final int fpsgoRtZombies;
+  final int yieldedExternal;
+  final int flagsMask;
+  final String policyMode;
+
+  const EngineRenderBoosterDiag({
+    this.restoreSkippedExternal = 0,
+    this.restoreSkippedReused = 0,
+    this.arbiterReverts = 0,
+    this.arbiterBackoffs = 0,
+    this.irqSteered = 0,
+    this.fpsgoClampDetected = 0,
+    this.fpsgoRtZombies = 0,
+    this.yieldedExternal = 0,
+    this.flagsMask = 0,
+    this.policyMode = '',
+  });
+
+  factory EngineRenderBoosterDiag.fromJson(Map<String, dynamic> json) =>
+      EngineRenderBoosterDiag(
+        restoreSkippedExternal: _asInt(json['restore_skipped_external'], 0),
+        restoreSkippedReused: _asInt(json['restore_skipped_reused'], 0),
+        arbiterReverts: _asInt(json['arbiter_reverts'], 0),
+        arbiterBackoffs: _asInt(json['arbiter_backoffs'], 0),
+        irqSteered: _asInt(json['irq_steered'], 0),
+        fpsgoClampDetected: _asInt(json['fpsgo_clamp_detected'], 0),
+        fpsgoRtZombies: _asInt(json['fpsgo_rt_zombies'], 0),
+        yieldedExternal: _asInt(json['yielded_external'], 0),
+        flagsMask: _asInt(json['flags_mask'], 0),
+        policyMode: _asString(json['policy_mode'], ''),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'restore_skipped_external': restoreSkippedExternal,
+    'restore_skipped_reused': restoreSkippedReused,
+    'arbiter_reverts': arbiterReverts,
+    'arbiter_backoffs': arbiterBackoffs,
+    'irq_steered': irqSteered,
+    'fpsgo_clamp_detected': fpsgoClampDetected,
+    'fpsgo_rt_zombies': fpsgoRtZombies,
+    'yielded_external': yieldedExternal,
+    'flags_mask': flagsMask,
+    'policy_mode': policyMode,
+  };
+}
+
+class EngineLmkdDiag {
+  final bool supported;
+  final bool active;
+  final bool rolledBack;
+  final String reason;
+  final int applies;
+  final int reinits;
+  final int rollbacks;
+  final int zramX10;
+  final int ratio;
+  final int lowPct;
+  final int psiP;
+  final int psiC;
+  final int thr;
+  final double psiFull;
+
+  const EngineLmkdDiag({
+    this.supported = false,
+    this.active = false,
+    this.rolledBack = false,
+    this.reason = '',
+    this.applies = 0,
+    this.reinits = 0,
+    this.rollbacks = 0,
+    this.zramX10 = 0,
+    this.ratio = 0,
+    this.lowPct = 0,
+    this.psiP = 0,
+    this.psiC = 0,
+    this.thr = 0,
+    this.psiFull = 0.0,
+  });
+
+  factory EngineLmkdDiag.fromJson(Map<String, dynamic> json) => EngineLmkdDiag(
+    supported: _asBool(json['supported'], false),
+    active: _asBool(json['active'], false),
+    rolledBack: _asBool(json['rolled_back'], false),
+    reason: _asString(json['reason'], ''),
+    applies: _asInt(json['applies'], 0),
+    reinits: _asInt(json['reinits'], 0),
+    rollbacks: _asInt(json['rollbacks'], 0),
+    zramX10: _asInt(json['zram_x10'], 0),
+    ratio: _asInt(json['ratio'], 0),
+    lowPct: _asInt(json['low_pct'], 0),
+    psiP: _asInt(json['psi_p'], 0),
+    psiC: _asInt(json['psi_c'], 0),
+    thr: _asInt(json['thr'], 0),
+    psiFull: _asDouble(json['psi_full'], 0.0),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'supported': supported,
+    'active': active,
+    'rolled_back': rolledBack,
+    'reason': reason,
+    'applies': applies,
+    'reinits': reinits,
+    'rollbacks': rollbacks,
+    'zram_x10': zramX10,
+    'ratio': ratio,
+    'low_pct': lowPct,
+    'psi_p': psiP,
+    'psi_c': psiC,
+    'thr': thr,
+    'psi_full': psiFull,
+  };
+}
+
+class EngineAdaptiveBudgetDiag {
+  final bool enabled;
+  final bool active;
+  final String mode;
+  final double? cpuTempC;
+  final double tGpuMs;
+  final int curFps;
+  final int targetFps;
+  final bool gpuFloorOppRelaxed;
+  final bool dcsAllowed;
+  final int cpuOppTrimSteps;
+  final bool ufsClkgateRelaxed;
+  final bool dmaLatRelaxed;
+
+  const EngineAdaptiveBudgetDiag({
+    this.enabled = false,
+    this.active = false,
+    this.mode = 'off',
+    this.cpuTempC,
+    this.tGpuMs = 0.0,
+    this.curFps = 0,
+    this.targetFps = 0,
+    this.gpuFloorOppRelaxed = false,
+    this.dcsAllowed = false,
+    this.cpuOppTrimSteps = 0,
+    this.ufsClkgateRelaxed = false,
+    this.dmaLatRelaxed = false,
+  });
+
+  factory EngineAdaptiveBudgetDiag.fromJson(Map<String, dynamic> json) =>
+      EngineAdaptiveBudgetDiag(
+        enabled: _asBool(json['enabled'], false),
+        active: _asBool(json['active'], false),
+        mode: _asString(json['mode'], 'off'),
+        cpuTempC: _asNullableNonNegativeDouble(json['cpu_temp_c']),
+        tGpuMs: _asDouble(json['t_gpu_ms'], 0.0),
+        curFps: _asInt(json['cur_fps'], 0),
+        targetFps: _asInt(json['target_fps'], 0),
+        gpuFloorOppRelaxed: _asBool(json['gpu_floor_opp_relaxed'], false),
+        dcsAllowed: _asBool(json['dcs_allowed'], false),
+        cpuOppTrimSteps: _asInt(json['cpu_opp_trim_steps'], 0),
+        ufsClkgateRelaxed: _asBool(json['ufs_clkgate_relaxed'], false),
+        dmaLatRelaxed: _asBool(json['dma_lat_relaxed'], false),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'active': active,
+    'mode': mode,
+    if (cpuTempC != null) 'cpu_temp_c': cpuTempC,
+    't_gpu_ms': tGpuMs,
+    'cur_fps': curFps,
+    'target_fps': targetFps,
+    'gpu_floor_opp_relaxed': gpuFloorOppRelaxed,
+    'dcs_allowed': dcsAllowed,
+    'cpu_opp_trim_steps': cpuOppTrimSteps,
+    'ufs_clkgate_relaxed': ufsClkgateRelaxed,
+    'dma_lat_relaxed': dmaLatRelaxed,
+  };
+}
+
 class EngineDriverDiag {
   final String name;
   final bool isAsync;
@@ -490,5 +691,11 @@ int _asInt(Object? v, int fallback) =>
 
 double _asDouble(Object? v, double fallback) =>
     v is double ? v : (v is num ? v.toDouble() : fallback);
+
+double? _asNullableNonNegativeDouble(Object? v) {
+  if (v is! num) return null;
+  final d = v.toDouble();
+  return (d.isFinite && d >= 0) ? d : null;
+}
 
 bool _asBool(Object? v, bool fallback) => v is bool ? v : fallback;

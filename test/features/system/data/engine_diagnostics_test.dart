@@ -83,6 +83,49 @@ void main() {
           'gpu_limit': 0,
           'cpu_ceilings': '2200/3200/3350 MHz',
         },
+        'cpu_temp_c': 61.5,
+        'render_booster': <String, dynamic>{
+          'restore_skipped_external': 3,
+          'restore_skipped_reused': 5,
+          'arbiter_reverts': 2,
+          'arbiter_backoffs': 1,
+          'irq_steered': 7,
+          'fpsgo_clamp_detected': 4,
+          'fpsgo_rt_zombies': 2,
+          'yielded_external': 1,
+          'flags_mask': 255,
+          'policy_mode': 'v3',
+        },
+        'lmkd': <String, dynamic>{
+          'supported': true,
+          'active': true,
+          'rolled_back': false,
+          'reason': '',
+          'applies': 6,
+          'reinits': 1,
+          'rollbacks': 0,
+          'zram_x10': 25,
+          'ratio': 100,
+          'low_pct': 15,
+          'psi_p': 70,
+          'psi_c': 700,
+          'thr': 30,
+          'psi_full': 1.25,
+        },
+        'adaptive_budget': <String, dynamic>{
+          'enabled': true,
+          'active': true,
+          'mode': 'anti_mcupm',
+          'cpu_temp_c': 72.3,
+          't_gpu_ms': 11.42,
+          'cur_fps': 58,
+          'target_fps': 60,
+          'gpu_floor_opp_relaxed': true,
+          'dcs_allowed': true,
+          'cpu_opp_trim_steps': 2,
+          'ufs_clkgate_relaxed': true,
+          'dma_lat_relaxed': false,
+        },
         'drivers': [
           <String, dynamic>{'name': 'CPU & EAS Driver', 'priority': 'fast'},
           <String, dynamic>{
@@ -117,6 +160,43 @@ void main() {
       expect(diag.mcupm.cpuLimit, 0);
       expect(diag.mcupm.gpuLimit, 0);
       expect(diag.mcupm.cpuCeilings, '2200/3200/3350 MHz');
+      expect(diag.cpuTempC, 61.5);
+      expect(diag.renderBooster.restoreSkippedExternal, 3);
+      expect(diag.renderBooster.restoreSkippedReused, 5);
+      expect(diag.renderBooster.arbiterReverts, 2);
+      expect(diag.renderBooster.arbiterBackoffs, 1);
+      expect(diag.renderBooster.irqSteered, 7);
+      expect(diag.renderBooster.fpsgoClampDetected, 4);
+      expect(diag.renderBooster.fpsgoRtZombies, 2);
+      expect(diag.renderBooster.yieldedExternal, 1);
+      expect(diag.renderBooster.flagsMask, 255);
+      expect(diag.renderBooster.policyMode, 'v3');
+      expect(diag.lmkd.supported, isTrue);
+      expect(diag.lmkd.active, isTrue);
+      expect(diag.lmkd.rolledBack, isFalse);
+      expect(diag.lmkd.reason, '');
+      expect(diag.lmkd.applies, 6);
+      expect(diag.lmkd.reinits, 1);
+      expect(diag.lmkd.rollbacks, 0);
+      expect(diag.lmkd.zramX10, 25);
+      expect(diag.lmkd.ratio, 100);
+      expect(diag.lmkd.lowPct, 15);
+      expect(diag.lmkd.psiP, 70);
+      expect(diag.lmkd.psiC, 700);
+      expect(diag.lmkd.thr, 30);
+      expect(diag.lmkd.psiFull, 1.25);
+      expect(diag.adaptiveBudget.enabled, isTrue);
+      expect(diag.adaptiveBudget.active, isTrue);
+      expect(diag.adaptiveBudget.mode, 'anti_mcupm');
+      expect(diag.adaptiveBudget.cpuTempC, 72.3);
+      expect(diag.adaptiveBudget.tGpuMs, 11.42);
+      expect(diag.adaptiveBudget.curFps, 58);
+      expect(diag.adaptiveBudget.targetFps, 60);
+      expect(diag.adaptiveBudget.gpuFloorOppRelaxed, isTrue);
+      expect(diag.adaptiveBudget.dcsAllowed, isTrue);
+      expect(diag.adaptiveBudget.cpuOppTrimSteps, 2);
+      expect(diag.adaptiveBudget.ufsClkgateRelaxed, isTrue);
+      expect(diag.adaptiveBudget.dmaLatRelaxed, isFalse);
       expect(diag.drivers.length, 2);
       expect(diag.drivers[0].isAsync, isFalse);
       expect(diag.drivers[1].isAsync, isTrue);
@@ -147,6 +227,31 @@ void main() {
       expect(diag.thermalhook.wrapped, isFalse);
       expect(diag.thermalhook.halPid, -1);
       expect(diag.mcupm.cpuCeilings, '');
+      expect(diag.cpuTempC, isNull);
+      expect(diag.renderBooster.restoreSkippedExternal, 0);
+      expect(diag.renderBooster.restoreSkippedReused, 0);
+      expect(diag.renderBooster.fpsgoClampDetected, 0);
+      expect(diag.renderBooster.fpsgoRtZombies, 0);
+      expect(diag.renderBooster.yieldedExternal, 0);
+      expect(diag.renderBooster.flagsMask, 0);
+      expect(diag.renderBooster.policyMode, '');
+      expect(diag.lmkd.supported, isFalse);
+      expect(diag.lmkd.active, isFalse);
+      expect(diag.lmkd.rolledBack, isFalse);
+      expect(diag.lmkd.reason, '');
+      expect(diag.lmkd.psiFull, 0.0);
+      expect(diag.adaptiveBudget.enabled, isFalse);
+      expect(diag.adaptiveBudget.active, isFalse);
+      expect(diag.adaptiveBudget.mode, 'off');
+      expect(diag.adaptiveBudget.cpuTempC, isNull);
+      expect(diag.adaptiveBudget.tGpuMs, 0.0);
+      expect(diag.adaptiveBudget.curFps, 0);
+      expect(diag.adaptiveBudget.targetFps, 0);
+      expect(diag.adaptiveBudget.gpuFloorOppRelaxed, isFalse);
+      expect(diag.adaptiveBudget.dcsAllowed, isFalse);
+      expect(diag.adaptiveBudget.cpuOppTrimSteps, 0);
+      expect(diag.adaptiveBudget.ufsClkgateRelaxed, isFalse);
+      expect(diag.adaptiveBudget.dmaLatRelaxed, isFalse);
       expect(diag.drivers, isEmpty);
 
       final san = diag.toSanitizedJson();
@@ -154,6 +259,39 @@ void main() {
       if (sanFsm is Map<String, dynamic>) {
         expect(sanFsm['current_app'], 'none');
       }
+    });
+
+    test('treats negative cpu_temp_c and absent NextGen blocks safely', () {
+      final diag = EngineDiagnostics.fromJson(<String, dynamic>{
+        'version': '2.4.0',
+        'cpu_temp_c': -1.0,
+        'render_booster': 'bad',
+        'lmkd': null,
+        'adaptive_budget': <String, dynamic>{
+          'cpu_temp_c': -1.0,
+        },
+      });
+
+      expect(diag.cpuTempC, isNull);
+      expect(diag.adaptiveBudget.cpuTempC, isNull);
+      expect(diag.renderBooster.policyMode, '');
+      expect(diag.lmkd.supported, isFalse);
+
+      final fallback = EngineDiagnostics(
+        version: '2.5.0',
+        uptimeMs: 100,
+        fsm: const EngineFsmDiag(),
+        io: const EngineIoDiag(),
+        eventQueue: const EngineQueueDiag(),
+        asyncWorker: const EngineAsyncWorkerDiag(),
+        powerhook: const EnginePowerHookDiag(),
+        drivers: const [],
+      );
+      final san = fallback.toSanitizedJson();
+      expect(san.containsKey('cpu_temp_c'), isFalse);
+      expect(san['render_booster'], isA<Map<String, dynamic>>());
+      expect(san['lmkd'], isA<Map<String, dynamic>>());
+      expect(san['adaptive_budget'], isA<Map<String, dynamic>>());
     });
   });
 }

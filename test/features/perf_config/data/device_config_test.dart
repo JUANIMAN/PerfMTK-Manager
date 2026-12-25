@@ -175,5 +175,61 @@ void main() {
       expect(config.minDramFreq, equals(800000000));
       expect(config.maxDramFreq, equals(8533000000));
     });
+
+    test('parses NextGen additive feature flags and defaults legacy payloads to false', () {
+      const nextGenJson = {
+        'version': '16.5',
+        'soc': {'name': 'mt6897'},
+        'features': {
+          'eas': true,
+          'uclamp': true,
+          'network_fq_codel': true,
+          'lmkd_dynamic': true,
+          'powerhook': true,
+          'thermalhook': true,
+          'task_turbo': true,
+          'sched_ctl': true,
+          'adaptive_budget': true,
+        },
+      };
+
+      final modern = DeviceConfig.fromJson(nextGenJson);
+      expect(modern.hasNetworkFqCodel, isTrue);
+      expect(modern.hasLmkdDynamic, isTrue);
+      expect(modern.hasPowerhook, isTrue);
+      expect(modern.hasThermalhook, isTrue);
+      expect(modern.hasTaskTurbo, isTrue);
+      expect(modern.hasSchedCtl, isTrue);
+      expect(modern.hasAdaptiveBudget, isTrue);
+
+      final legacy = DeviceConfig.fromJson(capsJson);
+      expect(legacy.hasNetworkFqCodel, isFalse);
+      expect(legacy.hasLmkdDynamic, isFalse);
+      expect(legacy.hasPowerhook, isFalse);
+      expect(legacy.hasThermalhook, isFalse);
+      expect(legacy.hasTaskTurbo, isFalse);
+      expect(legacy.hasSchedCtl, isFalse);
+      expect(legacy.hasAdaptiveBudget, isFalse);
+
+      final malformed = DeviceConfig.fromJson({
+        'soc': 'bad',
+        'features': {'network_fq_codel': 'yes'},
+        'cpu_policies': ['bad'],
+        'gpu': {'available_freqs': ['bad', 700000]},
+      });
+      expect(malformed.socName, equals('Unknown'));
+      expect(malformed.hasNetworkFqCodel, isFalse);
+      expect(malformed.policies, isEmpty);
+      expect(malformed.gpuFreqs, equals([700000]));
+
+      final empty = DeviceConfig.empty();
+      expect(empty.hasNetworkFqCodel, isFalse);
+      expect(empty.hasLmkdDynamic, isFalse);
+      expect(empty.hasPowerhook, isFalse);
+      expect(empty.hasThermalhook, isFalse);
+      expect(empty.hasTaskTurbo, isFalse);
+      expect(empty.hasSchedCtl, isFalse);
+      expect(empty.hasAdaptiveBudget, isFalse);
+    });
   });
 }

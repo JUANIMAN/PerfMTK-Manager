@@ -409,5 +409,133 @@ SWAPPINESS=9999
       expect(parsed.refreshRate, equals(240));
       expect(parsed.vm.swappiness, equals(200));
     });
+
+    test('promotes schema version and NextGen daemon keys to first-class fields', () {
+      const schemaV2Conf = '''
+# PERFORMANCE Profile Configuration
+CONFIG_SCHEMA_VERSION=2
+
+[CPU]
+GOVERNOR="sugov_ext"
+CPU_DMA_LATENCY_US=50
+TASK_TURBO_FEATS=7
+METIS_PERF_MODE=1
+CUSTOM_CPU_KEY=keepme
+
+[UCLAMP]
+UCLAMP_MIN_TOP_APP=17
+UCLAMP_MAX_TOP_APP=100
+UCLAMP_MIN_FG=5
+UCLAMP_MAX_FG=80
+UCLAMP_MIN_TOP_APP_U1024=174
+UCLAMP_MAX_TOP_APP_U1024=1024
+UCLAMP_MIN_FG_U1024=51
+UCLAMP_MAX_FG_U1024=819
+
+[DVFSRC]
+FORCE_VCORE_OPP=3
+
+[FPSGO]
+FORCE_ONOFF=1
+BOOST_TA=0
+FSTB_TUNE_QUANTILE=50
+BLC_BOOST=2
+BYPASS_NON_SF=0
+''';
+
+      final parsed = ProfileConfParser.parse(schemaV2Conf);
+      expect(parsed.configSchemaVersion, equals(2));
+      expect(parsed.cpu.cpuDmaLatencyUs, equals(50));
+      expect(parsed.cpu.taskTurboFeats, equals(7));
+      expect(parsed.cpu.metisPerfMode, equals(1));
+      expect(parsed.uclamp.uclampMinTopAppU1024, equals(174));
+      expect(parsed.uclamp.uclampMaxTopAppU1024, equals(1024));
+      expect(parsed.uclamp.uclampMinFgU1024, equals(51));
+      expect(parsed.uclamp.uclampMaxFgU1024, equals(819));
+      expect(parsed.devfreq.forceVcoreOpp, equals(3));
+      expect(parsed.fpsgo.blcBoost, equals(2));
+      expect(parsed.fpsgo.bypassNonSf, equals(0));
+
+      // Promoted keys must not leak into extraSectionKeys; unknown keys must remain.
+      expect(parsed.extraSectionKeys['CPU'], equals({'CUSTOM_CPU_KEY': 'keepme'}));
+      expect(parsed.extraSectionKeys['UCLAMP'], isNull);
+      expect(parsed.extraSectionKeys['DVFSRC'], isNull);
+      expect(parsed.extraSectionKeys['FPSGO'], isNull);
+
+      final serialized = ProfileConfParser.serialize(ProfileType.performance, parsed);
+      expect(serialized, contains('CONFIG_SCHEMA_VERSION=2'));
+      expect(serialized, contains('CPU_DMA_LATENCY_US=50'));
+      expect(serialized, contains('TASK_TURBO_FEATS=7'));
+      expect(serialized, contains('METIS_PERF_MODE=1'));
+      expect(serialized, contains('CUSTOM_CPU_KEY=keepme'));
+      expect(serialized, contains('UCLAMP_MIN_TOP_APP_U1024=174'));
+      expect(serialized, contains('UCLAMP_MAX_TOP_APP_U1024=1024'));
+      expect(serialized, contains('UCLAMP_MIN_FG_U1024=51'));
+      expect(serialized, contains('UCLAMP_MAX_FG_U1024=819'));
+      expect(serialized, contains('[DVFSRC]'));
+      expect(serialized, contains('FORCE_VCORE_OPP=3'));
+      expect(serialized, isNot(contains('TURBO_QOS=')));
+      expect(serialized, contains('BLC_BOOST=2'));
+      expect(serialized, contains('BYPASS_NON_SF=0'));
+
+      final reloaded = ProfileConfParser.parse(serialized);
+      expect(reloaded.configSchemaVersion, equals(2));
+      expect(reloaded.cpu.cpuDmaLatencyUs, equals(50));
+      expect(reloaded.cpu.taskTurboFeats, equals(7));
+      expect(reloaded.cpu.metisPerfMode, equals(1));
+      expect(reloaded.uclamp.uclampMinTopAppU1024, equals(174));
+      expect(reloaded.uclamp.uclampMaxTopAppU1024, equals(1024));
+      expect(reloaded.uclamp.uclampMinFgU1024, equals(51));
+      expect(reloaded.uclamp.uclampMaxFgU1024, equals(819));
+      expect(reloaded.devfreq.forceVcoreOpp, equals(3));
+      expect(reloaded.fpsgo.blcBoost, equals(2));
+      expect(reloaded.fpsgo.bypassNonSf, equals(0));
+      expect(reloaded.extraSectionKeys['CPU'], equals({'CUSTOM_CPU_KEY': 'keepme'}));
+    });
+
+    test('remains backward compatible with minimal legacy conf files', () {
+      const legacyMinimal = '''
+[CPU]
+GOVERNOR="schedutil"
+
+[FPSGO]
+FORCE_ONOFF=2
+BOOST_TA=0
+FSTB_TUNE_QUANTILE=50
+''';
+      final parsed = ProfileConfParser.parse(legacyMinimal);
+      expect(parsed.configSchemaVersion, isNull);
+      expect(parsed.cpu.cpuDmaLatencyUs, isNull);
+      expect(parsed.cpu.taskTurboFeats, isNull);
+      expect(parsed.cpu.metisPerfMode, isNull);
+      expect(parsed.uclamp.uclampMinTopAppU1024, isNull);
+      expect(parsed.uclamp.uclampMaxTopAppU1024, isNull);
+      expect(parsed.uclamp.uclampMinFgU1024, isNull);
+      expect(parsed.uclamp.uclampMaxFgU1024, isNull);
+      expect(parsed.devfreq.forceVcoreOpp, isNull);
+      expect(parsed.fpsgo.blcBoost, isNull);
+      expect(parsed.fpsgo.bypassNonSf, isNull);
+
+      final serialized = ProfileConfParser.serialize(ProfileType.balanced, parsed);
+      expect(serialized, isNot(contains('CONFIG_SCHEMA_VERSION=')));
+      expect(serialized, isNot(contains('CPU_DMA_LATENCY_US=')));
+      expect(serialized, isNot(contains('TASK_TURBO_FEATS=')));
+      expect(serialized, isNot(contains('METIS_PERF_MODE=')));
+      expect(serialized, isNot(contains('UCLAMP_MIN_TOP_APP_U1024=')));
+      expect(serialized, isNot(contains('FORCE_VCORE_OPP=')));
+      expect(serialized, isNot(contains('BLC_BOOST=')));
+      expect(serialized, isNot(contains('BYPASS_NON_SF=')));
+    });
+
+    test('ignores CONFIG_SCHEMA_VERSION after empty section header', () {
+      const malformed = '''
+[]
+CONFIG_SCHEMA_VERSION=9
+[CPU]
+GOVERNOR="schedutil"
+''';
+      final parsed = ProfileConfParser.parse(malformed);
+      expect(parsed.configSchemaVersion, isNull);
+    });
   });
 }

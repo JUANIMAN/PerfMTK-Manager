@@ -13,12 +13,15 @@ class ProfileConfParser {
   }) {
     final sections = <String, Map<String, String>>{};
     var currentSection = '';
+    var hasSeenSection = false;
+    int? configSchemaVersion;
 
     for (final rawLine in content.split('\n')) {
       final line = rawLine.trim();
       if (line.isEmpty || line.startsWith('#')) continue;
 
       if (line.startsWith('[') && line.endsWith(']')) {
+        hasSeenSection = true;
         final name = line.substring(1, line.length - 1).trim();
         currentSection = name;
         if (name.isNotEmpty) {
@@ -26,7 +29,6 @@ class ProfileConfParser {
         }
         continue;
       }
-      if (currentSection.isEmpty) continue;
 
       final eq = line.indexOf('=');
       if (eq < 1) continue;
@@ -36,6 +38,13 @@ class ProfileConfParser {
           ((value.startsWith('"') && value.endsWith('"')) ||
               (value.startsWith("'") && value.endsWith("'")))) {
         value = value.substring(1, value.length - 1);
+      }
+
+      if (currentSection.isEmpty) {
+        if (!hasSeenSection && key == 'CONFIG_SCHEMA_VERSION') {
+          configSchemaVersion = int.tryParse(value);
+        }
+        continue;
       }
       sections[currentSection]![key] = value;
     }
@@ -83,12 +92,19 @@ class ProfileConfParser {
       'SCHED_ENERGY_AWARE',
       'EAS_SCHED_ENERGY_AWARE',
       'LATENCY_SENSITIVE',
+      'CPU_DMA_LATENCY_US',
+      'TASK_TURBO_FEATS',
+      'METIS_PERF_MODE',
     });
     collectExtra('UCLAMP', uclamp, const {
       'UCLAMP_MIN_TOP_APP',
       'UCLAMP_MAX_TOP_APP',
       'UCLAMP_MIN_FG',
       'UCLAMP_MAX_FG',
+      'UCLAMP_MIN_TOP_APP_U1024',
+      'UCLAMP_MAX_TOP_APP_U1024',
+      'UCLAMP_MIN_FG_U1024',
+      'UCLAMP_MAX_FG_U1024',
       'LATENCY_SENSITIVE',
     });
     collectExtra('GPU', gpu, const {
@@ -111,6 +127,7 @@ class ProfileConfParser {
     collectExtra('DVFSRC', dvfsrc, const {
       'TURBO_QOS',
       'REQ_DDR_OPP',
+      'FORCE_VCORE_OPP',
     });
     collectExtra('UFS', ufs, const {
       'UFS_GOVERNOR',
@@ -135,6 +152,8 @@ class ProfileConfParser {
       'RESCUE_PERCENT',
       'RESCUE_ENHANCE_F',
       'FSTB_TUNE_QUANTILE',
+      'BLC_BOOST',
+      'BYPASS_NON_SF',
     });
     collectExtra('GBE', gbe, const {
       'GBE_ENABLE',
@@ -233,6 +252,7 @@ class ProfileConfParser {
         touch['THP_SMOOTH'] == '1';
 
     return ProfileConfig(
+      configSchemaVersion: configSchemaVersion,
       cpu: CpuConfig(
         governors: parseStrList(cpu['GOVERNOR']),
         downRateLimitUs: downList.isEmpty ? [1000] : downList,
@@ -242,6 +262,9 @@ class ProfileConfParser {
         minFreqs: parseIntList(cpu['MIN_FREQS']),
         schedEnergyAware: schedEnergyAware,
         latencySensitive: latencySensitive,
+        cpuDmaLatencyUs: int.tryParse(cpu['CPU_DMA_LATENCY_US'] ?? ''),
+        taskTurboFeats: int.tryParse(cpu['TASK_TURBO_FEATS'] ?? ''),
+        metisPerfMode: int.tryParse(cpu['METIS_PERF_MODE'] ?? ''),
       ),
       uclamp: UclampConfig(
         uclampMinTopApp:
@@ -250,6 +273,12 @@ class ProfileConfParser {
             int.tryParse(uclamp['UCLAMP_MAX_TOP_APP'] ?? '') ?? 100,
         uclampMinFg: int.tryParse(uclamp['UCLAMP_MIN_FG'] ?? '') ?? 0,
         uclampMaxFg: int.tryParse(uclamp['UCLAMP_MAX_FG'] ?? '') ?? 100,
+        uclampMinTopAppU1024:
+            int.tryParse(uclamp['UCLAMP_MIN_TOP_APP_U1024'] ?? ''),
+        uclampMaxTopAppU1024:
+            int.tryParse(uclamp['UCLAMP_MAX_TOP_APP_U1024'] ?? ''),
+        uclampMinFgU1024: int.tryParse(uclamp['UCLAMP_MIN_FG_U1024'] ?? ''),
+        uclampMaxFgU1024: int.tryParse(uclamp['UCLAMP_MAX_FG_U1024'] ?? ''),
       ),
       gpu: GpuConfig(
         gpuFreq: rawGpuFreq,
@@ -267,6 +296,7 @@ class ProfileConfParser {
         dvfMinFreq: int.tryParse(devfreq['DVF_MIN_FREQ'] ?? '') ?? 0,
         dvfMaxFreq: int.tryParse(devfreq['DVF_MAX_FREQ'] ?? '') ?? 0,
         dvfsrcTurboQos: int.tryParse(dvfsrc['TURBO_QOS'] ?? devfreq['TURBO_QOS'] ?? '') ?? -1,
+        forceVcoreOpp: int.tryParse(dvfsrc['FORCE_VCORE_OPP'] ?? ''),
       ),
       ufs: UfsConfig(
         ufsGovernor: ufs['UFS_GOVERNOR'] ?? 'simple_ondemand',
@@ -294,6 +324,8 @@ class ProfileConfParser {
         rescuePercent: int.tryParse(fpsgo['RESCUE_PERCENT'] ?? '') ?? 0,
         rescueEnhanceF: int.tryParse(fpsgo['RESCUE_ENHANCE_F'] ?? '') ?? 0,
         fstbTuneQuantile: int.tryParse(fpsgo['FSTB_TUNE_QUANTILE'] ?? '') ?? 50,
+        blcBoost: int.tryParse(fpsgo['BLC_BOOST'] ?? ''),
+        bypassNonSf: int.tryParse(fpsgo['BYPASS_NON_SF'] ?? ''),
       ),
       gbe: GbeConfig(
         gbeEnable: int.tryParse(gbe['GBE_ENABLE'] ?? '') ?? 1,
@@ -392,7 +424,11 @@ class ProfileConfParser {
 
     final b = StringBuffer()
       ..writeln('# $title Profile Configuration')
-      ..writeln('# $desc')
+      ..writeln('# $desc');
+    if (c.configSchemaVersion != null) {
+      b.writeln('CONFIG_SCHEMA_VERSION=${c.configSchemaVersion}');
+    }
+    b
       ..writeln()
       ..writeln('[CPU]')
       ..writeln(
@@ -424,6 +460,15 @@ class ProfileConfParser {
     if (c.cpu.latencySensitive != null) {
       b.writeln('LATENCY_SENSITIVE=${c.cpu.latencySensitive}');
     }
+    if (c.cpu.cpuDmaLatencyUs != null) {
+      b.writeln('CPU_DMA_LATENCY_US=${c.cpu.cpuDmaLatencyUs}');
+    }
+    if (c.cpu.taskTurboFeats != null) {
+      b.writeln('TASK_TURBO_FEATS=${c.cpu.taskTurboFeats}');
+    }
+    if (c.cpu.metisPerfMode != null) {
+      b.writeln('METIS_PERF_MODE=${c.cpu.metisPerfMode}');
+    }
     writeExtraKeys('CPU');
 
     b
@@ -434,6 +479,18 @@ class ProfileConfParser {
       ..writeln('UCLAMP_MIN_FG=${c.uclamp.uclampMinFg}')
       ..writeln('UCLAMP_MAX_FG=${c.uclamp.uclampMaxFg}');
 
+    if (c.uclamp.uclampMinTopAppU1024 != null) {
+      b.writeln('UCLAMP_MIN_TOP_APP_U1024=${c.uclamp.uclampMinTopAppU1024}');
+    }
+    if (c.uclamp.uclampMaxTopAppU1024 != null) {
+      b.writeln('UCLAMP_MAX_TOP_APP_U1024=${c.uclamp.uclampMaxTopAppU1024}');
+    }
+    if (c.uclamp.uclampMinFgU1024 != null) {
+      b.writeln('UCLAMP_MIN_FG_U1024=${c.uclamp.uclampMinFgU1024}');
+    }
+    if (c.uclamp.uclampMaxFgU1024 != null) {
+      b.writeln('UCLAMP_MAX_FG_U1024=${c.uclamp.uclampMaxFgU1024}');
+    }
     if (c.cpu.latencySensitive != null) {
       b.writeln('LATENCY_SENSITIVE=${c.cpu.latencySensitive}');
     }
@@ -485,7 +542,9 @@ class ProfileConfParser {
     writeExtraKeys('DEVFREQ');
 
     final dvfsrcExtras = c.extraSectionKeys['DVFSRC'];
-    if (c.devfreq.dvfsrcTurboQos >= 0 || (dvfsrcExtras != null && dvfsrcExtras.isNotEmpty)) {
+    if (c.devfreq.dvfsrcTurboQos >= 0 ||
+        c.devfreq.forceVcoreOpp != null ||
+        (dvfsrcExtras != null && dvfsrcExtras.isNotEmpty)) {
       b
         ..writeln()
         ..writeln('[DVFSRC]');
@@ -493,6 +552,9 @@ class ProfileConfParser {
         b
           ..writeln('TURBO_QOS=${c.devfreq.dvfsrcTurboQos}')
           ..writeln('REQ_DDR_OPP=${c.devfreq.dvfsrcTurboQos == 1 ? 0 : -1}');
+      }
+      if (c.devfreq.forceVcoreOpp != null) {
+        b.writeln('FORCE_VCORE_OPP=${c.devfreq.forceVcoreOpp}');
       }
       writeExtraKeys('DVFSRC');
     }
@@ -520,17 +582,18 @@ class ProfileConfParser {
       ..writeln('FORCE_ONOFF=${c.fpsgo.forceOnOff}')
       ..writeln('BOOST_TA=${c.fpsgo.boostTa}');
 
-    final fpsgoExtras = c.extraSectionKeys['FPSGO'];
-    final fpsgoWrittenExtras = <String>{};
     if (c.fpsgo.fstbTuneQuantile > 0) {
       b.writeln('FSTB_TUNE_QUANTILE=${c.fpsgo.fstbTuneQuantile}');
-      if (c.fpsgo.fstbTuneQuantile >= 95) {
-        final blc = fpsgoExtras?['BLC_BOOST'] ?? '1';
-        final bypassNonSf = fpsgoExtras?['BYPASS_NON_SF'] ?? '1';
-        b.writeln('BLC_BOOST=$blc');
-        b.writeln('BYPASS_NON_SF=$bypassNonSf');
-        fpsgoWrittenExtras.addAll(const {'BLC_BOOST', 'BYPASS_NON_SF'});
-      }
+    }
+    final blcBoost =
+        c.fpsgo.blcBoost ?? (c.fpsgo.fstbTuneQuantile >= 95 ? 1 : null);
+    if (blcBoost != null) {
+      b.writeln('BLC_BOOST=$blcBoost');
+    }
+    final bypassNonSf =
+        c.fpsgo.bypassNonSf ?? (c.fpsgo.fstbTuneQuantile >= 95 ? 1 : null);
+    if (bypassNonSf != null) {
+      b.writeln('BYPASS_NON_SF=$bypassNonSf');
     }
 
     if (c.fpsgo.fbtBhrOpp > 0) {
@@ -557,7 +620,7 @@ class ProfileConfParser {
     if (c.fpsgo.rescueEnhanceF > 0) {
       b.writeln('RESCUE_ENHANCE_F=${c.fpsgo.rescueEnhanceF}');
     }
-    writeExtraKeys('FPSGO', skip: fpsgoWrittenExtras);
+    writeExtraKeys('FPSGO');
 
     b
       ..writeln()

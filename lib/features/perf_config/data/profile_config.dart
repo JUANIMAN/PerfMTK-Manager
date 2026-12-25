@@ -66,6 +66,15 @@ class CpuConfig {
   /// Top-app latency sensitivity for zero-latency frequency ramp-up.
   final int? latencySensitive;
 
+  /// CPU DMA latency constraint in microseconds (PM QoS).
+  final int? cpuDmaLatencyUs;
+
+  /// MediaTek Task Turbo feature bitmask.
+  final int? taskTurboFeats;
+
+  /// Xiaomi Metis scheduler performance mode.
+  final int? metisPerfMode;
+
   const CpuConfig({
     required this.governors,
     required this.downRateLimitUs,
@@ -75,6 +84,9 @@ class CpuConfig {
     required this.minFreqs,
     this.schedEnergyAware,
     this.latencySensitive,
+    this.cpuDmaLatencyUs,
+    this.taskTurboFeats,
+    this.metisPerfMode,
   });
 
   CpuConfig copyWith({
@@ -86,6 +98,9 @@ class CpuConfig {
     List<int>? minFreqs,
     int? schedEnergyAware,
     int? latencySensitive,
+    int? cpuDmaLatencyUs,
+    int? taskTurboFeats,
+    int? metisPerfMode,
   }) {
     return CpuConfig(
       governors: governors ?? this.governors,
@@ -96,6 +111,9 @@ class CpuConfig {
       minFreqs: minFreqs ?? this.minFreqs,
       schedEnergyAware: schedEnergyAware ?? this.schedEnergyAware,
       latencySensitive: latencySensitive ?? this.latencySensitive,
+      cpuDmaLatencyUs: cpuDmaLatencyUs ?? this.cpuDmaLatencyUs,
+      taskTurboFeats: taskTurboFeats ?? this.taskTurboFeats,
+      metisPerfMode: metisPerfMode ?? this.metisPerfMode,
     );
   }
 
@@ -117,11 +135,21 @@ class UclampConfig {
   final int uclampMinFg;
   final int uclampMaxFg;
 
+  /// Optional raw uclamp values in 0..1024 scale (override percentage when set).
+  final int? uclampMinTopAppU1024;
+  final int? uclampMaxTopAppU1024;
+  final int? uclampMinFgU1024;
+  final int? uclampMaxFgU1024;
+
   const UclampConfig({
     this.uclampMinTopApp = 0,
     this.uclampMaxTopApp = 100,
     this.uclampMinFg = 0,
     this.uclampMaxFg = 100,
+    this.uclampMinTopAppU1024,
+    this.uclampMaxTopAppU1024,
+    this.uclampMinFgU1024,
+    this.uclampMaxFgU1024,
   });
 
   UclampConfig copyWith({
@@ -129,12 +157,20 @@ class UclampConfig {
     int? uclampMaxTopApp,
     int? uclampMinFg,
     int? uclampMaxFg,
+    int? uclampMinTopAppU1024,
+    int? uclampMaxTopAppU1024,
+    int? uclampMinFgU1024,
+    int? uclampMaxFgU1024,
   }) {
     return UclampConfig(
       uclampMinTopApp: uclampMinTopApp ?? this.uclampMinTopApp,
       uclampMaxTopApp: uclampMaxTopApp ?? this.uclampMaxTopApp,
       uclampMinFg: uclampMinFg ?? this.uclampMinFg,
       uclampMaxFg: uclampMaxFg ?? this.uclampMaxFg,
+      uclampMinTopAppU1024: uclampMinTopAppU1024 ?? this.uclampMinTopAppU1024,
+      uclampMaxTopAppU1024: uclampMaxTopAppU1024 ?? this.uclampMaxTopAppU1024,
+      uclampMinFgU1024: uclampMinFgU1024 ?? this.uclampMinFgU1024,
+      uclampMaxFgU1024: uclampMaxFgU1024 ?? this.uclampMaxFgU1024,
     );
   }
 }
@@ -210,11 +246,15 @@ class DevfreqConfig {
   /// DVFSRC Interconnect Turbo QoS (1=enabled, 0=disabled, -1=auto/default).
   final int dvfsrcTurboQos;
 
+  /// DVFSRC forced Vcore OPP index (optional daemon key in [DVFSRC]).
+  final int? forceVcoreOpp;
+
   const DevfreqConfig({
     required this.dvfGovernor,
     this.dvfMinFreq = 0,
     this.dvfMaxFreq = 0,
     this.dvfsrcTurboQos = -1,
+    this.forceVcoreOpp,
   });
 
   DevfreqConfig copyWith({
@@ -222,12 +262,14 @@ class DevfreqConfig {
     int? dvfMinFreq,
     int? dvfMaxFreq,
     int? dvfsrcTurboQos,
+    int? forceVcoreOpp,
   }) =>
       DevfreqConfig(
         dvfGovernor: dvfGovernor ?? this.dvfGovernor,
         dvfMinFreq: dvfMinFreq ?? this.dvfMinFreq,
         dvfMaxFreq: dvfMaxFreq ?? this.dvfMaxFreq,
         dvfsrcTurboQos: dvfsrcTurboQos ?? this.dvfsrcTurboQos,
+        forceVcoreOpp: forceVcoreOpp ?? this.forceVcoreOpp,
       );
 }
 
@@ -311,6 +353,12 @@ class FpsgoConfig {
   /// FSTB Quantile pacing (50=Standard/Median, 95=P95 Smooth, 99=P99 Ultra).
   final int fstbTuneQuantile;
 
+  /// FPSGO BLC boost level.
+  final int? blcBoost;
+
+  /// FPSGO bypass non-SurfaceFlinger threads toggle.
+  final int? bypassNonSf;
+
   const FpsgoConfig({
     required this.forceOnOff,
     required this.boostTa,
@@ -324,6 +372,8 @@ class FpsgoConfig {
     this.rescuePercent = 0,
     this.rescueEnhanceF = 0,
     this.fstbTuneQuantile = 50,
+    this.blcBoost,
+    this.bypassNonSf,
   });
 
   FpsgoConfig copyWith({
@@ -339,6 +389,8 @@ class FpsgoConfig {
     int? rescuePercent,
     int? rescueEnhanceF,
     int? fstbTuneQuantile,
+    int? blcBoost,
+    int? bypassNonSf,
   }) {
     return FpsgoConfig(
       forceOnOff: forceOnOff ?? this.forceOnOff,
@@ -353,6 +405,8 @@ class FpsgoConfig {
       rescuePercent: rescuePercent ?? this.rescuePercent,
       rescueEnhanceF: rescueEnhanceF ?? this.rescueEnhanceF,
       fstbTuneQuantile: fstbTuneQuantile ?? this.fstbTuneQuantile,
+      blcBoost: blcBoost ?? this.blcBoost,
+      bypassNonSf: bypassNonSf ?? this.bypassNonSf,
     );
   }
 }
@@ -540,6 +594,7 @@ class VmConfig {
 // ── Root profile config ───────────────────────────────────────────────────────
 
 class ProfileConfig {
+  final int? configSchemaVersion;
   final CpuConfig cpu;
   final UclampConfig uclamp;
   final GpuConfig gpu;
@@ -555,6 +610,7 @@ class ProfileConfig {
   final Map<String, Map<String, String>> extraSectionKeys;
 
   const ProfileConfig({
+    this.configSchemaVersion,
     required this.cpu,
     this.uclamp = const UclampConfig(),
     required this.gpu,
@@ -571,6 +627,7 @@ class ProfileConfig {
   });
 
   ProfileConfig copyWith({
+    int? configSchemaVersion,
     CpuConfig? cpu,
     UclampConfig? uclamp,
     GpuConfig? gpu,
@@ -586,6 +643,7 @@ class ProfileConfig {
     Map<String, Map<String, String>>? extraSectionKeys,
   }) {
     return ProfileConfig(
+      configSchemaVersion: configSchemaVersion ?? this.configSchemaVersion,
       cpu: cpu ?? this.cpu,
       uclamp: uclamp ?? this.uclamp,
       gpu: gpu ?? this.gpu,

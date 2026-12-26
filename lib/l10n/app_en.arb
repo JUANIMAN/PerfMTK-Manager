@@ -224,6 +224,7 @@
   "hwBypassActive": "Hardware Bypass Active",
   "hwBypassInactive": "Standard Charging Active",
   "hwBypassDirectiveSubtitle": "Powers motherboard directly without heating battery",
+  "chargeMutualExclusionHint": "Mutually exclusive with Hardware Charge Bypass.",
   "smartFastChargeTitle": "Smart Fast Charge",
   "smartFastChargeDesc": "Maintains high charging speed during gaming by preventing thermal throttling",
   "smartFastChargeActive": "Fast Charge Active",

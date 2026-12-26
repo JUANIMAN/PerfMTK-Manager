@@ -249,4 +249,130 @@ void main() {
       expect(find.text(l10n.liveCurrentLabel(1500)), findsNothing);
     });
   });
+
+  group('LiveBatteryHeroCard Net Discharge While Plugged In', () {
+    testWidgets('shows Consumo / CONSUMO and negative watts in ES when status is Charging but current_now is positive', (tester) async {
+      const state = SystemState(
+        currentProfile: ProfileType.performance,
+        thermalState: ThermalState.enabled,
+        chargeStatus: 'Charging',
+        chargeBypass: false,
+        batteryCapacityPct: 80,
+        chargeCurrentNowMa: 650,
+        chargeVoltageNowMv: 4000,
+        chargePowerW: 2.6,
+        batteryTempC: 36,
+        chargeFullMah: 5000,
+        chargeCounterMah: 4000,
+      );
+
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          const LiveBatteryHeroCard(state: state),
+          locale: const Locale('es'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Consumo'), findsOneWidget);
+      expect(find.text('CONSUMO'), findsOneWidget);
+      expect(find.text('-2.60 W'), findsOneWidget);
+      expect(find.text('Consumo: 650 mA'), findsOneWidget);
+      expect(find.text('Cargando'), findsNothing);
+      expect(find.text('CARGA'), findsNothing);
+    });
+
+    testWidgets('shows Drain / DRAIN and negative watts in EN when status is Charging but current_now is positive', (tester) async {
+      const state = SystemState(
+        currentProfile: ProfileType.performance,
+        thermalState: ThermalState.enabled,
+        chargeStatus: 'Charging',
+        chargeBypass: false,
+        batteryCapacityPct: 80,
+        chargeCurrentNowMa: 650,
+        chargeVoltageNowMv: 4000,
+        chargePowerW: 2.6,
+        batteryTempC: 36,
+        chargeFullMah: 5000,
+        chargeCounterMah: 4000,
+      );
+
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          const LiveBatteryHeroCard(state: state),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Drain'), findsOneWidget);
+      expect(find.text('DRAIN'), findsOneWidget);
+      expect(find.text('-2.60 W'), findsOneWidget);
+      expect(find.text('Drain: 650 mA'), findsOneWidget);
+      expect(find.text('Charging'), findsNothing);
+      expect(find.text('CHARGE'), findsNothing);
+    });
+
+    testWidgets('shows Charging / CHARGE and positive watts in EN when status is Charging with negative kernel current_now', (tester) async {
+      const state = SystemState(
+        currentProfile: ProfileType.balanced,
+        thermalState: ThermalState.enabled,
+        chargeStatus: 'Charging',
+        chargeBypass: false,
+        batteryCapacityPct: 60,
+        chargeCurrentNowMa: -3500,
+        chargeVoltageNowMv: 4280,
+        chargePowerW: 15.0,
+        batteryTempC: 34,
+        chargeFullMah: 5000,
+        chargeCounterMah: 3000,
+      );
+
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          const LiveBatteryHeroCard(state: state),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Charging'), findsOneWidget);
+      expect(find.text('CHARGE'), findsOneWidget);
+      expect(find.text('+15.00 W'), findsOneWidget);
+      expect(find.textContaining('until full'), findsOneWidget);
+      expect(find.text('Drain'), findsNothing);
+      expect(find.text('DRAIN'), findsNothing);
+    });
+
+    testWidgets('shows Cargando / CARGA and positive watts in ES when status is Charging with negative kernel current_now', (tester) async {
+      const state = SystemState(
+        currentProfile: ProfileType.balanced,
+        thermalState: ThermalState.enabled,
+        chargeStatus: 'Charging',
+        chargeBypass: false,
+        batteryCapacityPct: 60,
+        chargeCurrentNowMa: -3500,
+        chargeVoltageNowMv: 4280,
+        chargePowerW: 15.0,
+        batteryTempC: 34,
+        chargeFullMah: 5000,
+        chargeCounterMah: 3000,
+      );
+
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          const LiveBatteryHeroCard(state: state),
+          locale: const Locale('es'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cargando'), findsOneWidget);
+      expect(find.text('CARGA'), findsOneWidget);
+      expect(find.text('+15.00 W'), findsOneWidget);
+      expect(find.textContaining('para carga completa'), findsOneWidget);
+      expect(find.text('Consumo'), findsNothing);
+      expect(find.text('CONSUMO'), findsNothing);
+    });
+  });
 }

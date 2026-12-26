@@ -601,6 +601,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Powers motherboard directly without heating battery';
 
   @override
+  String get chargeMutualExclusionHint =>
+      'Mutually exclusive with Hardware Charge Bypass.';
+
+  @override
   String get smartFastChargeTitle => 'Smart Fast Charge';
 
   @override

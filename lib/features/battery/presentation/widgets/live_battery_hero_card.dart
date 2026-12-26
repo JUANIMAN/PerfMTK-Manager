@@ -35,10 +35,20 @@ class LiveBatteryHeroCard extends StatelessWidget {
     final isBypassActive = isConnectedToPower && state.chargeBypass;
     final isCareSuspended = isConnectedToPower && state.batteryCareSuspended;
 
+    final currentMa = state.chargeCurrentNowMa ?? 0;
+    final voltageMv = state.chargeVoltageNowMv ?? 0;
+    final powerW = state.chargePowerW ?? 0.0;
+    // Xiaomi/MTK BMS gauges (e.g. bq28z610) report negative current_now while
+    // charging and positive values while discharging.
+    final isNetDrainingWhileCharging = isCharging && currentMa > 0;
+    final isEffectivelyCharging = isCharging && !isNetDrainingWhileCharging;
+    final isEffectivelyDischarging =
+        isDischarging || isNetDrainingWhileCharging;
+
     final Color primaryColor;
     if (isBypassActive) {
       primaryColor = pc.warm;
-    } else if (isCareSuspended || isCharging) {
+    } else if (isCareSuspended || isEffectivelyCharging) {
       primaryColor = pc.live;
     } else {
       primaryColor = pc.accent;
@@ -54,10 +64,6 @@ class LiveBatteryHeroCard extends StatelessWidget {
       tempColor = pc.live;
     }
 
-    final currentMa = state.chargeCurrentNowMa ?? 0;
-    final voltageMv = state.chargeVoltageNowMv ?? 0;
-    final powerW = state.chargePowerW ?? 0.0;
-
     final String statusBadgeText;
     if (isBypassActive) {
       statusBadgeText = hasHardwareBypass
@@ -65,6 +71,8 @@ class LiveBatteryHeroCard extends StatelessWidget {
           : l10n.batteryStatusFastCharge;
     } else if (isCareSuspended) {
       statusBadgeText = l10n.batteryStatusProtected(state.batteryCareLimitPct);
+    } else if (isNetDrainingWhileCharging) {
+      statusBadgeText = l10n.batteryMetricDrain;
     } else if (isCharging) {
       statusBadgeText = powerW >= 20.0
           ? l10n.batteryStatusTurboCharge
@@ -75,12 +83,14 @@ class LiveBatteryHeroCard extends StatelessWidget {
       statusBadgeText = l10n.batteryStatusDischarging;
     }
 
-    final wattPrefix = isCharging ? '+' : (isDischarging ? '-' : '');
+    final wattPrefix = isEffectivelyCharging
+        ? '+'
+        : (isEffectivelyDischarging ? '-' : '');
     final wattText = '$wattPrefix${powerW.abs().toStringAsFixed(2)} W';
     final est = _resolveEstimation(
       context,
       state,
-      isCharging: isCharging,
+      isCharging: isEffectivelyCharging,
       isBypassActive: isBypassActive,
       isCareSuspended: isCareSuspended,
       hasHardwareBypass: hasHardwareBypass,
@@ -265,7 +275,7 @@ class LiveBatteryHeroCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _FooterMetricCell(
-                    label: isCharging
+                    label: isEffectivelyCharging
                         ? l10n.batteryMetricCharge
                         : l10n.batteryMetricDrain,
                     value: '${currentMa.abs()} mA',

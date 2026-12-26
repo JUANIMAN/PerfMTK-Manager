@@ -7,6 +7,7 @@ import 'package:manager/features/perf_config/presentation/widgets/section_card.d
 /// Thermal & Charging bypass configuration card
 class ChargeThermalCard extends StatelessWidget {
   final bool bypassChargeThrottle;
+  final bool hardwareChargeBypass;
   final bool unlockFpsThermal;
   final int batteryTempLimit;
   final bool disableThermalServices;
@@ -15,9 +16,11 @@ class ChargeThermalCard extends StatelessWidget {
   final Color color;
   final bool hasChargeBypass;
   final bool hasHardwareBypass;
+  final bool hasSmartFastCharge;
 
   final void Function({
     required bool bypassChargeThrottle,
+    required bool hardwareChargeBypass,
     required bool unlockFpsThermal,
     required int batteryTempLimit,
     required bool disableThermalServices,
@@ -28,6 +31,7 @@ class ChargeThermalCard extends StatelessWidget {
   const ChargeThermalCard({
     super.key,
     required this.bypassChargeThrottle,
+    this.hardwareChargeBypass = false,
     required this.unlockFpsThermal,
     required this.batteryTempLimit,
     this.disableThermalServices = false,
@@ -36,6 +40,7 @@ class ChargeThermalCard extends StatelessWidget {
     required this.color,
     this.hasChargeBypass = true,
     this.hasHardwareBypass = false,
+    this.hasSmartFastCharge = true,
     required this.onChanged,
   });
 
@@ -46,6 +51,26 @@ class ChargeThermalCard extends StatelessWidget {
 
     final gentleOptions = [0, 500, 1000, 1500];
 
+    void emit({
+      bool? nextBypassThrottle,
+      bool? nextHardwareBypass,
+      bool? nextUnlockFps,
+      int? nextTempLimit,
+      bool? nextDisableThermal,
+      int? nextGentleMa,
+      int? nextMinBattPct,
+    }) {
+      onChanged(
+        bypassChargeThrottle: nextBypassThrottle ?? bypassChargeThrottle,
+        hardwareChargeBypass: nextHardwareBypass ?? hardwareChargeBypass,
+        unlockFpsThermal: nextUnlockFps ?? unlockFpsThermal,
+        batteryTempLimit: nextTempLimit ?? batteryTempLimit,
+        disableThermalServices: nextDisableThermal ?? disableThermalServices,
+        gentleChargeMa: nextGentleMa ?? gentleChargeMa,
+        bypassMinBattPct: nextMinBattPct ?? bypassMinBattPct,
+      );
+    }
+
     return SectionCard(
       title: hasHardwareBypass
           ? context.l10n.thermalChargeTitle
@@ -55,122 +80,173 @@ class ChargeThermalCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Charge Throttle / Hardware Bypass ──────────────────────────────
+          // ── Hardware Charge Bypass & Turbo / Smart Fast Charge ─────────────
           if (hasChargeBypass) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        hasHardwareBypass
-                            ? context.l10n.hwChargeBypassTitle
-                            : context.l10n.smartFastChargeTitle,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: AppConstants.spacing4),
-                      Text(
-                        hasHardwareBypass
-                            ? (bypassChargeThrottle
-                                ? context.l10n.hwBypassActive
-                                : context.l10n.hwBypassInactive)
-                            : (bypassChargeThrottle
-                                ? context.l10n.smartFastChargeActive
-                                : context.l10n.smartFastChargeInactive),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color:
-                              bypassChargeThrottle ? color : cs.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppConstants.spacing4),
-                      Text(
-                        hasHardwareBypass
-                            ? context.l10n.hwChargeBypassDesc
-                            : context.l10n.smartFastChargeDesc,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          height: 1.3,
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                CockpitSwitch(
-                  value: bypassChargeThrottle,
-                  activeColor: color,
-                  semanticLabel: hasHardwareBypass
-                      ? context.l10n.hwChargeBypassTitle
-                      : context.l10n.smartFastChargeTitle,
-                  onChanged: (v) {
-                    onChanged(
-                      bypassChargeThrottle: v,
-                      unlockFpsThermal: unlockFpsThermal,
-                      batteryTempLimit: batteryTempLimit,
-                      disableThermalServices: disableThermalServices,
-                      gentleChargeMa: gentleChargeMa,
-                      bypassMinBattPct: bypassMinBattPct,
-                    );
-                  },
-                ),
-              ],
-            ),
-            if (hasHardwareBypass && bypassChargeThrottle) ...[
-              const SizedBox(height: AppConstants.spacing12),
+            if (hasHardwareBypass) ...[
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    context.l10n.bypassMinBatt,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: cs.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.hwChargeBypassTitle,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: AppConstants.spacing4),
+                        Text(
+                          hardwareChargeBypass
+                              ? context.l10n.hwBypassActive
+                              : context.l10n.hwBypassInactive,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: hardwareChargeBypass
+                                ? color
+                                : cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: AppConstants.spacing4),
+                        Text(
+                          context.l10n.hwChargeBypassDesc,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.3,
+                            color: cs.onSurfaceVariant.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  CockpitChip(
-                    label: '$bypassMinBattPct%',
-                    backgroundColor: color.withValues(alpha: 0.12),
-                    borderColor: color.withValues(alpha: 0.40),
-                    foregroundColor: color,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    radius: 7,
-                    fontSize: 11,
+                  CockpitSwitch(
+                    key: const ValueKey('hw_charge_bypass_switch'),
+                    value: hardwareChargeBypass,
+                    activeColor: color,
+                    semanticLabel: context.l10n.hwChargeBypassTitle,
+                    onChanged: (v) {
+                      emit(
+                        nextHardwareBypass: v,
+                        nextBypassThrottle: v ? false : bypassChargeThrottle,
+                      );
+                    },
                   ),
                 ],
               ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: color,
-                  thumbColor: color,
-                  inactiveTrackColor: context.perfColors.track,
+              if (hardwareChargeBypass) ...[
+                const SizedBox(height: AppConstants.spacing12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      context.l10n.bypassMinBatt,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    CockpitChip(
+                      label: '$bypassMinBattPct%',
+                      backgroundColor: color.withValues(alpha: 0.12),
+                      borderColor: color.withValues(alpha: 0.40),
+                      foregroundColor: color,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      radius: 7,
+                      fontSize: 11,
+                    ),
+                  ],
                 ),
-                child: Slider(
-                  value: bypassMinBattPct.toDouble().clamp(10, 50),
-                  min: 10,
-                  max: 50,
-                  divisions: 8,
-                  onChanged: (v) {
-                    final nv = v.round();
-                    if (nv != bypassMinBattPct) {
-                      HapticFeedback.selectionClick();
-                    }
-                    onChanged(
-                      bypassChargeThrottle: bypassChargeThrottle,
-                      unlockFpsThermal: unlockFpsThermal,
-                      batteryTempLimit: batteryTempLimit,
-                      disableThermalServices: disableThermalServices,
-                      gentleChargeMa: gentleChargeMa,
-                      bypassMinBattPct: nv,
-                    );
-                  },
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: color,
+                    thumbColor: color,
+                    inactiveTrackColor: context.perfColors.track,
+                  ),
+                  child: Slider(
+                    value: bypassMinBattPct.toDouble().clamp(10, 50),
+                    min: 10,
+                    max: 50,
+                    divisions: 8,
+                    onChanged: (v) {
+                      final nv = v.round();
+                      if (nv != bypassMinBattPct) {
+                        HapticFeedback.selectionClick();
+                      }
+                      emit(nextMinBattPct: nv);
+                    },
+                  ),
                 ),
+              ],
+              if (hasSmartFastCharge) ...[
+                const SizedBox(height: AppConstants.spacing16),
+                Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
+                const SizedBox(height: AppConstants.spacing8),
+              ],
+            ],
+            if (!hasHardwareBypass || hasSmartFastCharge) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.smartFastChargeTitle,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: AppConstants.spacing4),
+                        Text(
+                          bypassChargeThrottle
+                              ? context.l10n.smartFastChargeActive
+                              : context.l10n.smartFastChargeInactive,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: bypassChargeThrottle
+                                ? color
+                                : cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: AppConstants.spacing4),
+                        Text(
+                          context.l10n.smartFastChargeDesc,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.3,
+                            color: cs.onSurfaceVariant.withValues(alpha: 0.8),
+                          ),
+                        ),
+                        if (hasHardwareBypass) ...[
+                          const SizedBox(height: AppConstants.spacing4),
+                          Text(
+                            context.l10n.chargeMutualExclusionHint,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontStyle: FontStyle.italic,
+                              color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  CockpitSwitch(
+                    key: const ValueKey('turbo_charge_switch'),
+                    value: bypassChargeThrottle,
+                    activeColor: color,
+                    semanticLabel: context.l10n.smartFastChargeTitle,
+                    onChanged: (v) {
+                      emit(
+                        nextBypassThrottle: v,
+                        nextHardwareBypass: v ? false : hardwareChargeBypass,
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: AppConstants.spacing16),
@@ -208,16 +284,7 @@ class ChargeThermalCard extends StatelessWidget {
                 value: unlockFpsThermal,
                 activeColor: color,
                 semanticLabel: context.l10n.unlockFpsThermal,
-                onChanged: (v) {
-                  onChanged(
-                    bypassChargeThrottle: bypassChargeThrottle,
-                    unlockFpsThermal: v,
-                    batteryTempLimit: batteryTempLimit,
-                    disableThermalServices: disableThermalServices,
-                    gentleChargeMa: gentleChargeMa,
-                    bypassMinBattPct: bypassMinBattPct,
-                  );
-                },
+                onChanged: (v) => emit(nextUnlockFps: v),
               ),
             ],
           ),
@@ -255,16 +322,7 @@ class ChargeThermalCard extends StatelessWidget {
                 value: disableThermalServices,
                 activeColor: color,
                 semanticLabel: context.l10n.disableThermalServices,
-                onChanged: (v) {
-                  onChanged(
-                    bypassChargeThrottle: bypassChargeThrottle,
-                    unlockFpsThermal: unlockFpsThermal,
-                    batteryTempLimit: batteryTempLimit,
-                    disableThermalServices: v,
-                    gentleChargeMa: gentleChargeMa,
-                    bypassMinBattPct: bypassMinBattPct,
-                  );
-                },
+                onChanged: (v) => emit(nextDisableThermal: v),
               ),
             ],
           ),
@@ -315,15 +373,7 @@ class ChargeThermalCard extends StatelessWidget {
                                   if (gentleChargeMa != ma) {
                                     HapticFeedback.selectionClick();
                                   }
-                                  onChanged(
-                                    bypassChargeThrottle: bypassChargeThrottle,
-                                    unlockFpsThermal: unlockFpsThermal,
-                                    batteryTempLimit: batteryTempLimit,
-                                    disableThermalServices:
-                                        disableThermalServices,
-                                    gentleChargeMa: ma,
-                                    bypassMinBattPct: bypassMinBattPct,
-                                  );
+                                  emit(nextGentleMa: ma);
                                 },
                                 borderRadius: BorderRadius.circular(8),
                                 splashColor: color.withValues(alpha: 0.12),
@@ -412,14 +462,7 @@ class ChargeThermalCard extends StatelessWidget {
               min: 40,
               max: 55,
               divisions: 15,
-              onChanged: (v) => onChanged(
-                bypassChargeThrottle: bypassChargeThrottle,
-                unlockFpsThermal: unlockFpsThermal,
-                batteryTempLimit: v.round(),
-                disableThermalServices: disableThermalServices,
-                gentleChargeMa: gentleChargeMa,
-                bypassMinBattPct: bypassMinBattPct,
-              ),
+              onChanged: (v) => emit(nextTempLimit: v.round()),
             ),
           ),
         ],

@@ -607,6 +607,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Alimenta la placa directamente por cargador sin degradar la batería';
 
   @override
+  String get chargeMutualExclusionHint =>
+      'Exclusivo mutuamente con Bypass de Carga (Hardware).';
+
+  @override
   String get smartFastChargeTitle => 'Carga Rápida en Juegos';
 
   @override

@@ -1214,6 +1214,12 @@ abstract class AppLocalizations {
   /// **'Powers motherboard directly without heating battery'**
   String get hwBypassDirectiveSubtitle;
 
+  /// No description provided for @chargeMutualExclusionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mutually exclusive with Hardware Charge Bypass.'**
+  String get chargeMutualExclusionHint;
+
   /// No description provided for @smartFastChargeTitle.
   ///
   /// In en, this message translates to:

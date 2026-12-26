@@ -585,9 +585,8 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
     sections.add(const SizedBox(height: AppConstants.spacing12));
     sections.add(
       ChargeThermalCard(
-        bypassChargeThrottle: device.hasHardwareBypass
-            ? config.chargeThermal.hardwareChargeBypass
-            : config.chargeThermal.bypassChargeThrottle,
+        bypassChargeThrottle: config.chargeThermal.bypassChargeThrottle,
+        hardwareChargeBypass: config.chargeThermal.hardwareChargeBypass,
         unlockFpsThermal: config.chargeThermal.unlockFpsThermal,
         batteryTempLimit: config.chargeThermal.batteryTempLimit,
         disableThermalServices: config.chargeThermal.disableThermalServices,
@@ -596,23 +595,24 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
         color: profileColor,
         hasChargeBypass: device.hasChargeBypass,
         hasHardwareBypass: device.hasHardwareBypass,
+        hasSmartFastCharge: device.hasSmartFastCharge,
         onChanged: ({
           required bool bypassChargeThrottle,
+          required bool hardwareChargeBypass,
           required bool unlockFpsThermal,
           required int batteryTempLimit,
           required bool disableThermalServices,
           required int gentleChargeMa,
           required int bypassMinBattPct,
         }) {
+          final nextHwBypass =
+              device.hasHardwareBypass ? hardwareChargeBypass : false;
+          final nextBypassThrottle = nextHwBypass ? false : bypassChargeThrottle;
           notifier.update(
             config.copyWith(
               chargeThermal: config.chargeThermal.copyWith(
-                bypassChargeThrottle: device.hasHardwareBypass
-                    ? config.chargeThermal.bypassChargeThrottle
-                    : bypassChargeThrottle,
-                hardwareChargeBypass: device.hasHardwareBypass
-                    ? bypassChargeThrottle
-                    : config.chargeThermal.hardwareChargeBypass,
+                bypassChargeThrottle: nextBypassThrottle,
+                hardwareChargeBypass: nextHwBypass,
                 unlockFpsThermal: unlockFpsThermal,
                 batteryTempLimit: batteryTempLimit,
                 disableThermalServices: disableThermalServices,

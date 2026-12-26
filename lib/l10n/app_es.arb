@@ -186,6 +186,7 @@
   "hwBypassActive": "Bypass de Hardware Activo",
   "hwBypassInactive": "Carga Estándar Activa",
   "hwBypassDirectiveSubtitle": "Alimenta la placa directamente por cargador sin degradar la batería",
+  "chargeMutualExclusionHint": "Exclusivo mutuamente con Bypass de Carga (Hardware).",
   "smartFastChargeTitle": "Carga Rápida en Juegos",
   "smartFastChargeDesc": "Evita que el sistema reduzca la velocidad de carga por temperatura mientras juegas (corte a 48°C)",
   "smartFastChargeActive": "Carga Rápida Activa",

@@ -1,5 +1,43 @@
 # Changelog
 
+## v10.0.0
+
+## English
+- Silicon Cockpit V3 Precision UI Redesign:
+  - Complete visual overhaul across all screens with custom Cockpit widgets, recessed telemetry insets, oscilloscope painter extracted from `HardwareTelemetryCard`, anchored V3 governor menu, bundled Inter font (no runtime font fetching), and refined `AppShell` / `FloatingNavBar` with `go_router`.
+- Engine Diagnostics & Adaptive Session Profiler:
+  - New Engine Diagnostics screen backed by the NextGen `DIAG_JSON` gateway showing Fast-Path and slowest-driver latency, PowerHook/ThermalHook/MCUPM telemetry, and additive `perfmtk --caps` feature flags.
+  - Added `SessionProfiler` and `AdaptiveSessionCard` tracking live performance session metrics with health/warning/rescue guidance.
+- Zero-Copy SHM (`dart:ffi` Seqlock) & 16 KB Page-Size Bridge:
+  - Replaced legacy polling with a zero-copy shared-memory reader via `dart:ffi` Seqlock and dynamic `_SC_PAGESIZE` support in `ShmLease.kt` (Android 16 KB pages).
+  - Split the native Android bridge into `DaemonSocket`, `ShmLease`, handlers, `IconStore`, and `InstalledApps` with a bounded thread pool and clean executor shutdown; resolved IPC timeouts, Quick Settings tile sync, reload storms, and SHM lease leaks.
+- Battery, Hardware Bypass & Turbo Charge Controls:
+  - Exposed both Hardware Charge Bypass and Turbo Charge on bypass-capable devices with bidirectional mutual exclusion and adaptive EN/ES hints (`chargeMutualExclusionHint`).
+  - Fixed `LiveBatteryHeroCard` to label net discharging while `status == 'charging'` as `Drain` (`'-'` watts) and fixed `ChargeSpeedCard` to handle negative BMS `current_now` polarity.
+  - Lowered Battery Care cut-off minimum to `50%` and aligned VM defaults with PerfMTK `v18.0`.
+- Profile Config Schema v2, Backups & App Directives Parity:
+  - Promoted Schema v2 profile keys to first-class properties, preserved daemon-only keys on round-trip saves, added the `trim_bg` directive, fixed `render_boost=0` opt-out inheritance, hardened all config/device/backup parsers, replaced factory reset with profile regeneration, and redesigned the Backup Manager with delete controls and summary stats.
+- Architecture, Localization & Reliability:
+  - Migrated to a feature-first layout (`app`/`core`/`features`), single-source-of-truth optimistic `SystemState` with non-flashing refresh and `runUiAction` error reporting, strict lints, and `gen_l10n` ARB localization with EN/ES parity tests (`128` passing tests).
+
+## Español
+- Rediseño UI de Precisión Silicon Cockpit V3:
+  - Renovación visual completa en todas las pantallas con componentes Cockpit propios, paneles de telemetría rebajados, osciloscopio extraído de `HardwareTelemetryCard`, menú anclado de governor V3, fuente Inter integrada (sin descargas en ejecución) y navegación refinada con `AppShell` / `FloatingNavBar` y `go_router`.
+- Diagnóstico del Motor y Perfilador Adaptativo de Sesión:
+  - Nueva pantalla de Diagnóstico del Motor sobre `DIAG_JSON` con latencia de Fast-Path y del driver más lento, telemetría de PowerHook/ThermalHook/MCUPM y flags aditivos de `perfmtk --caps`.
+  - Nuevos `SessionProfiler` y `AdaptiveSessionCard` con métricas en vivo de sesiones de rendimiento y recomendaciones automáticas.
+- Telemetría SHM Zero-Copy (`dart:ffi` Seqlock) y Soporte de Páginas de 16 KB:
+  - Lector de memoria compartida zero-copy con Seqlock vía `dart:ffi` y detección dinámica de `_SC_PAGESIZE` en `ShmLease.kt` (páginas de 16 KB).
+  - Refactorización del puente nativo Android (`DaemonSocket`, `ShmLease`, handlers, `IconStore`, `InstalledApps`) con pool de hilos acotado y cierre limpio; corregidos timeouts de IPC, tiles de Ajustes Rápidos, tormentas de recarga y fugas de lease SHM.
+- Controles de Batería, Bypass Físico y Carga Turbo:
+  - Hardware Charge Bypass y Carga Turbo ahora disponibles simultáneamente en equipos con bypass físico, con exclusión mutua bidireccional y pista adaptativa EN/ES (`chargeMutualExclusionHint`).
+  - `LiveBatteryHeroCard` ahora etiqueta como `Consumo` (`'-'` W) cuando `status == 'charging'` presenta descarga neta, y `ChargeSpeedCard` soporta polaridad negativa `current_now` del BMS.
+  - Límite mínimo de Cuidado de Batería ajustado al `50%` y valores VM alineados con PerfMTK `v18.0`.
+- Esquema v2 de Perfiles, Respaldos y Directivas por App:
+  - Claves de Schema v2 como propiedades de primera clase, preservación round-trip de claves exclusivas del daemon, directiva `trim_bg`, corrección de opt-out `render_boost=0`, parsers endurecidos, regeneración de perfiles y Gestor de Respaldos rediseñado con eliminación y resumen estadístico.
+- Arquitectura, Localización y Pruebas:
+  - Estructura feature-first (`app`/`core`/`features`), `SystemState` optimista como única fuente de verdad con refresco sin parpadeo y reporte de errores en `runUiAction`, lints estrictos y migración a `gen_l10n` (ARB) con paridad EN/ES (`128` pruebas pasando).
+
 ## v9.0.0
 
 ## English

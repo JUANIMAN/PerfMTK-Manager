@@ -58,6 +58,7 @@ class GpuCard extends StatelessWidget {
     final sortedFreqs = List<int>.from(availableFreqs)..sort();
     final lowestFreq = sortedFreqs.isNotEmpty ? sortedFreqs.first : 0;
     final highestFreq = sortedFreqs.isNotEmpty ? sortedFreqs.last : 0;
+    final gpuUnit = _inferGpuFreqUnit(sortedFreqs);
 
     final effectiveMin = (gpuMinFreq != null && gpuMinFreq! > 0)
         ? gpuMinFreq!
@@ -140,6 +141,7 @@ class GpuCard extends StatelessWidget {
                         currentFreq: gpuFreq,
                         color: color,
                         isKHz: true,
+                        unit: gpuUnit,
                         onChanged: (v) => onChanged(
                           freq: v,
                           governor: gpuGovernor,
@@ -159,6 +161,7 @@ class GpuCard extends StatelessWidget {
                             currentFreq: effectiveMin,
                             color: color,
                             isKHz: true,
+                            unit: gpuUnit,
                             onChanged: (v) {
                               final newMax =
                                   (effectiveMax < v) ? v : effectiveMax;
@@ -177,6 +180,7 @@ class GpuCard extends StatelessWidget {
                             currentFreq: effectiveMax,
                             color: color,
                             isKHz: true,
+                            unit: gpuUnit,
                             onChanged: (v) {
                               final newMin =
                                   (effectiveMin > v) ? v : effectiveMin;
@@ -211,6 +215,13 @@ class GpuCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static FreqUnit _inferGpuFreqUnit(List<int> sortedFreqs) {
+    final maxFreq = sortedFreqs.isNotEmpty ? sortedFreqs.last : 0;
+    if (maxFreq >= 50_000_000) return FreqUnit.hz;
+    if (maxFreq >= 20_000) return FreqUnit.khz;
+    return maxFreq > 0 ? FreqUnit.mhz : FreqUnit.khz;
   }
 }
 

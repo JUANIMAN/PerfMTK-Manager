@@ -39,6 +39,7 @@ class DevfreqCard extends StatelessWidget {
     final sortedFreqs = List<int>.from(availableFreqs)..sort();
     final lowestFreq = sortedFreqs.isNotEmpty ? sortedFreqs.first : 0;
     final highestFreq = sortedFreqs.isNotEmpty ? sortedFreqs.last : 0;
+    final dramUnit = _inferDramFreqUnit(sortedFreqs);
 
     final effectiveMin = (currentMinFreq > 0) ? currentMinFreq : lowestFreq;
     final effectiveMax = (currentMaxFreq > 0) ? currentMaxFreq : highestFreq;
@@ -58,6 +59,7 @@ class DevfreqCard extends StatelessWidget {
               currentFreq: effectiveMin,
               color: color,
               isKHz: false,
+              unit: dramUnit,
               onChanged: (v) => onChanged(
                 minFreq: v,
                 maxFreq: effectiveMax < v ? v : effectiveMax,
@@ -70,6 +72,7 @@ class DevfreqCard extends StatelessWidget {
               currentFreq: effectiveMax,
               color: color,
               isKHz: false,
+              unit: dramUnit,
               onChanged: (v) {
                 onChanged(
                   minFreq: effectiveMin > v ? v : effectiveMin,
@@ -125,5 +128,12 @@ class DevfreqCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static FreqUnit _inferDramFreqUnit(List<int> sortedFreqs) {
+    final maxFreq = sortedFreqs.isNotEmpty ? sortedFreqs.last : 0;
+    if (maxFreq >= 50_000_000) return FreqUnit.hz;
+    if (maxFreq >= 20_000) return FreqUnit.khz;
+    return maxFreq > 0 ? FreqUnit.mhz : FreqUnit.hz;
   }
 }

@@ -2,29 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 
+/// Explicit unit for raw integer frequencies passed to [formatFreq] / [FreqSlider].
+enum FreqUnit {
+  hz,
+  khz,
+  mhz,
+}
+
 /// Formats a frequency value for display.
 ///
-/// [isKHz] — true for CPU frequencies (stored in KHz),
-///            false for GPU/DVF/UFS (stored in Hz).
-String formatFreq(int value, {bool isKHz = true}) {
-  if (isKHz) {
-    // KHz → MHz / GHz
-    final mhz = value / 1000.0;
-    if (mhz >= 1000) {
-      final ghz = mhz / 1000.0;
-      // Show one decimal only when non-integer
-      return '${ghz % 1 == 0 ? ghz.toInt() : ghz.toStringAsFixed(1)} GHz';
-    }
-    return '${mhz.toInt()} MHz';
-  } else {
-    // Hz → MHz / GHz
-    final mhz = value / 1_000_000.0;
-    if (mhz >= 1000) {
-      final ghz = mhz / 1000.0;
-      return '${ghz % 1 == 0 ? ghz.toInt() : ghz.toStringAsFixed(1)} GHz';
-    }
-    return '${mhz.toStringAsFixed(mhz % 1 == 0 ? 0 : 0)} MHz';
+/// When [unit] is provided it takes precedence over [isKHz].
+/// Otherwise [isKHz] selects [FreqUnit.khz] (CPU/GPU) or [FreqUnit.hz] (DVF/UFS).
+String formatFreq(int value, {bool isKHz = true, FreqUnit? unit}) {
+  final effectiveUnit = unit ?? (isKHz ? FreqUnit.khz : FreqUnit.hz);
+  final double mhz = switch (effectiveUnit) {
+    FreqUnit.hz => value / 1_000_000.0,
+    FreqUnit.khz => value / 1000.0,
+    FreqUnit.mhz => value.toDouble(),
+  };
+
+  if (mhz >= 1000) {
+    final ghz = mhz / 1000.0;
+    // Show one decimal only when non-integer
+    return '${ghz % 1 == 0 ? ghz.toInt() : ghz.toStringAsFixed(1)} GHz';
   }
+  if (mhz < 100 && mhz % 1 != 0) {
+    return '${mhz.toStringAsFixed(1)} MHz';
+  }
+  return '${mhz.round()} MHz';
 }
 
 /// A discrete frequency slider that snaps to values from [availableFreqs].
@@ -48,6 +53,9 @@ class FreqSlider extends StatelessWidget {
   /// True if values are in KHz (CPU), false if in Hz (GPU/DVF/UFS).
   final bool isKHz;
 
+  /// Optional explicit unit override (takes precedence over [isKHz]).
+  final FreqUnit? unit;
+
   final ValueChanged<int> onChanged;
 
   const FreqSlider({
@@ -58,6 +66,7 @@ class FreqSlider extends StatelessWidget {
     required this.color,
     required this.onChanged,
     this.isKHz = true,
+    this.unit,
   });
 
   @override
@@ -86,9 +95,13 @@ class FreqSlider extends StatelessWidget {
       }
     }
 
-    final minLabel = formatFreq(ascending.first, isKHz: isKHz);
-    final maxLabel = formatFreq(ascending.last, isKHz: isKHz);
-    final currentLabel = formatFreq(ascending[currentIdx], isKHz: isKHz);
+    final minLabel = formatFreq(ascending.first, isKHz: isKHz, unit: unit);
+    final maxLabel = formatFreq(ascending.last, isKHz: isKHz, unit: unit);
+    final currentLabel = formatFreq(
+      ascending[currentIdx],
+      isKHz: isKHz,
+      unit: unit,
+    );
     final pc = context.perfColors;
 
     return Column(

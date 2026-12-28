@@ -74,7 +74,7 @@ class HardwareTelemetryCard extends StatelessWidget {
     final leftLabel = archSummary.isNotEmpty
         ? 'SILICON DIE · ${archSummary.toUpperCase()}'
         : context.l10n.cpuClustersHeader.toUpperCase();
-    final rightReadout = state.uclamp.isNotEmpty
+    final rightReadout = !_isUclampUnavailable(state.uclamp)
         ? _formatUclamp(state.uclamp)
         : (state.socName.isNotEmpty ? state.socName.toUpperCase() : '');
 
@@ -428,9 +428,11 @@ class HardwareTelemetryCard extends StatelessWidget {
     final pc = context.perfColors;
     final cs = Theme.of(context).colorScheme;
     final gpuRatio = _calcGpuRatio(state.gpuFreq);
-    final gpuPct = (gpuRatio * 100).round();
+    final gpuPctLabel =
+        gpuRatio != null ? '${(gpuRatio * 100).round()}%' : '--';
     final dramRatio = _calcDramRatio(state.dramFreq);
-    final dramPct = (dramRatio * 100).round();
+    final dramPctLabel =
+        dramRatio != null ? '${(dramRatio * 100).round()}%' : '--';
 
     return IntrinsicHeight(
       child: Row(
@@ -446,12 +448,12 @@ class HardwareTelemetryCard extends StatelessWidget {
                     width: 56,
                     height: 48,
                     strokeWidth: 5.0,
-                    ratio: gpuRatio,
+                    ratio: gpuRatio ?? 0.0,
                     activeColor: pc.accent,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        '$gpuPct%',
+                        gpuPctLabel,
                         style: CockpitMono.style(
                           context,
                           fontSize: 10.5,
@@ -537,7 +539,7 @@ class HardwareTelemetryCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '$dramPct%',
+                        dramPctLabel,
                         style: CockpitMono.style(
                           context,
                           fontSize: 10,
@@ -569,7 +571,9 @@ class HardwareTelemetryCard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: TweenAnimationBuilder<double>(
                         tween: Tween<double>(
-                          end: dramRatio.clamp(0.08, 1.0),
+                          end: dramRatio != null
+                              ? dramRatio.clamp(0.08, 1.0)
+                              : 0.0,
                         ),
                         duration: const Duration(milliseconds: 260),
                         curve: Curves.easeOutCubic,
@@ -695,6 +699,14 @@ class HardwareTelemetryCard extends StatelessWidget {
     );
   }
 
+  static bool _isUclampUnavailable(String raw) {
+    final normalized = raw.trim().toLowerCase();
+    return normalized.isEmpty ||
+        normalized == 'not supported' ||
+        normalized == 'n/a' ||
+        normalized == 'none';
+  }
+
   static String _formatUclamp(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
@@ -764,7 +776,28 @@ class HardwareTelemetryCard extends StatelessWidget {
     return val;
   }
 
-  int? _parseFreqValue(String raw) => TelemetryHistory.parseClusterMhz(raw);
+  static double? _parseTelemetryMhz(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final colonIdx = trimmed.indexOf(':');
+    final val = colonIdx != -1 ? trimmed.substring(colonIdx + 1).trim() : trimmed;
+    final match = RegExp(
+      r'^([0-9]+(?:\.[0-9]+)?)\s*(ghz|mhz|khz|hz)?$',
+      caseSensitive: false,
+    ).firstMatch(val);
+    if (match == null) return null;
+    final parsed = double.tryParse(match.group(1)!);
+    if (parsed == null || parsed <= 0) return null;
+    final unit = (match.group(2) ?? '').toLowerCase();
+
+    if (unit == 'ghz') return parsed * 1000.0;
+    if (unit == 'hz') return parsed / 1000000.0;
+    if (unit == 'khz') return parsed / 1000.0;
+
+    if (parsed >= 50000000) return parsed / 1000000.0;
+    if (parsed >= 20000) return parsed / 1000.0;
+    return parsed;
+  }
 
   double _calcClusterRatio(int index, int total, int? mhz) {
     if (mhz == null) return 0.5;
@@ -788,9 +821,9 @@ class HardwareTelemetryCard extends StatelessWidget {
     return r.clamp(0.08, 1.0);
   }
 
-  double _calcGpuRatio(String raw) {
-    final mhz = _parseFreqValue(raw);
-    if (mhz == null) return 0.20;
+  double? _calcGpuRatio(String raw) {
+    final mhz = _parseTelemetryMhz(raw);
+    if (mhz == null) return null;
     if (deviceConfig != null &&
         deviceConfig!.maxGpuFreqKhz > deviceConfig!.minGpuFreqKhz &&
         deviceConfig!.maxGpuFreqKhz > 0) {
@@ -806,14 +839,14 @@ class HardwareTelemetryCard extends StatelessWidget {
   }
 
   double _toDramMhz(int rawFreq) {
-    if (rawFreq >= 1000000) return rawFreq / 1000000.0;
-    if (rawFreq >= 10000) return rawFreq / 1000.0;
+    if (rawFreq >= 50000000) return rawFreq / 1000000.0;
+    if (rawFreq >= 20000) return rawFreq / 1000.0;
     return rawFreq.toDouble();
   }
 
-  double _calcDramRatio(String raw) {
-    final mhz = _parseFreqValue(raw);
-    if (mhz == null) return 0.25;
+  double? _calcDramRatio(String raw) {
+    final mhz = _parseTelemetryMhz(raw);
+    if (mhz == null) return null;
 
     if (deviceConfig != null &&
         deviceConfig!.maxDramFreq > deviceConfig!.minDramFreq &&
@@ -848,7 +881,10 @@ class HardwareTelemetryCard extends StatelessWidget {
   }
 
   String _cleanFreq(String freq) {
-    if (freq.isEmpty) return 'Auto';
-    return freq.trim();
+    final trimmed = freq.trim();
+    if (trimmed.isEmpty) return 'Auto';
+    final mhz = _parseTelemetryMhz(trimmed);
+    if (mhz == null) return trimmed;
+    return '${mhz.round()} MHz';
   }
 }

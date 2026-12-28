@@ -17,6 +17,7 @@ analyzer:
     - "build/**"
     - "**/*.g.dart"
     - "lib/l10n/generated/**"
+    - android/**
 
 linter:
   # The lint rules applied to this project can be customized in the

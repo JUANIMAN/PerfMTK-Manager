@@ -40,10 +40,9 @@ class PerfConfigRepository {
   String _gpuType = 'gpufreqv2';
 
   PerfConfigRepository({
-    required DaemonGateway gateway,
+    required this._gateway,
     Future<Directory> Function()? getTempDirectory,
-  }) : _gateway = gateway,
-       _getTemporaryDirectory = getTempDirectory ?? getTemporaryDirectory;
+  }) : _getTemporaryDirectory = getTempDirectory ?? getTemporaryDirectory;
 
   // ── Public API ────────────────────────────────────────────────────────────
 

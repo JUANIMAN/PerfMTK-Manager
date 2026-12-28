@@ -13,8 +13,7 @@ class AppNativeService {
 
   final AppIconCache _iconCache;
 
-  const AppNativeService({required AppIconCache iconCache})
-    : _iconCache = iconCache;
+  const AppNativeService({required this._iconCache});
 
   /// Fetches launchable installed apps directly from Android PackageManager on
   /// a worker thread, seeds the icon cache with the icons that came along and

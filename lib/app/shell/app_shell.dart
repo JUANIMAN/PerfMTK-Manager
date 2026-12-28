@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:manager/app/shell/app_lifecycle_gate.dart';
 import 'package:manager/app/shell/app_top_bar.dart';

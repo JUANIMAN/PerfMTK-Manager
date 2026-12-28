@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Raw color values. This is the only place (besides the Material color
 /// schemes in `theme.dart`) where color literals should appear; widgets use

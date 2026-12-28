@@ -16,10 +16,9 @@ class DaemonGateway {
   final NativeIpc _ipc;
 
   const DaemonGateway({
-    required ShellCommandExecutor shell,
-    required NativeIpc ipc,
-  }) : _shell = shell,
-       _ipc = ipc;
+    required this._shell,
+    required this._ipc,
+  });
 
   /// Runs [command] in the persistent root shell. Throws [RootShellException].
   Future<String> shell(

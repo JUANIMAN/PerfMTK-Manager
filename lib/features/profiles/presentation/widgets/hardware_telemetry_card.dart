@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/features/perf_config/data/device_config.dart';
 import 'package:manager/features/profiles/presentation/widgets/telemetry_painters.dart';

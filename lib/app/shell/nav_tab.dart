@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:manager/features/app_profiles/presentation/app_profile_visibility_provider.dart';
 import 'package:manager/l10n/l10n.dart';

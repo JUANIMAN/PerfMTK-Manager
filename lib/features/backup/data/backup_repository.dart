@@ -28,8 +28,7 @@ class BackupRepositoryImpl implements BackupRepository {
 
   final DaemonGateway _gateway;
 
-  const BackupRepositoryImpl({required DaemonGateway gateway})
-    : _gateway = gateway;
+  const BackupRepositoryImpl({required this._gateway});
 
   @override
   Future<List<BackupEntry>> getBackups() async {

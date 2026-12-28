@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:manager/app/shell/nav_tab.dart';
 
 /// State-preserving container that animates transitions between top-level

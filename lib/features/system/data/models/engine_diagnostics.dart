@@ -33,8 +33,8 @@ class EngineDiagnostics {
     this.lmkd = const EngineLmkdDiag(),
     this.adaptiveBudget = const EngineAdaptiveBudgetDiag(),
     required this.drivers,
-    Map<String, dynamic> rawJson = const {},
-  }) : _rawJson = rawJson;
+    this._rawJson = const {},
+  });
 
   factory EngineDiagnostics.fromJson(Map<String, dynamic> json) {
     final fsmMap = _asMap(json['fsm']);

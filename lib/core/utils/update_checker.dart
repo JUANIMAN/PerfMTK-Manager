@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:manager/core/utils/changelog_list.dart';
 import 'package:manager/core/utils/version_utils.dart';

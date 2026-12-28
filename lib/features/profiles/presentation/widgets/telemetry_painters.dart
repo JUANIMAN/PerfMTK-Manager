@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Per-core bar model used by the live Silicon Die matrix in `HardwareTelemetryCard`.
 class TelemetryCoreBarData {

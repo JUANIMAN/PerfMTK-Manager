@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:manager/core/design/design.dart';
 
 /// Collapsible section card used throughout the PerfConfig screen.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:manager/core/errors/app_exception.dart';
 import 'package:manager/core/logging/app_logger.dart';
 import 'package:manager/l10n/l10n.dart';

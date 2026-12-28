@@ -46,10 +46,9 @@ class TelemetryStreamService with WidgetsBindingObserver {
 
   TelemetryStreamService({
     this.intervalMs = 1000,
-    ProcessStarter? processStarter,
-    required NativeIpc ipcChannel,
-  })  : _processStarter = processStarter,
-        _ipcChannel = ipcChannel;
+    this._processStarter,
+    required this._ipcChannel,
+  });
 
   /// Stream of live system states emitted continuously by the native daemon.
   Stream<SystemState> get stream => _controller.stream;

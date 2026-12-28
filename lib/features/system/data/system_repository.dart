@@ -25,8 +25,7 @@ class SystemRepositoryImpl implements SystemRepository {
 
   final DaemonGateway _gateway;
 
-  const SystemRepositoryImpl({required DaemonGateway gateway})
-    : _gateway = gateway;
+  const SystemRepositoryImpl({required this._gateway});
 
   @override
   Future<SystemState> getSystemState() async {

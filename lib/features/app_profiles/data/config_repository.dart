@@ -72,10 +72,9 @@ class ConfigRepositoryImpl implements ConfigRepository {
   ProfileType? _latestDefaultProfile;
 
   ConfigRepositoryImpl({
-    required DaemonGateway gateway,
+    required this._gateway,
     Future<Directory> Function()? getTempDirectory,
-  }) : _gateway = gateway,
-       _getTemporaryDirectory = getTempDirectory ?? getTemporaryDirectory;
+  }) : _getTemporaryDirectory = getTempDirectory ?? getTemporaryDirectory;
 
   @override
   Future<bool> configExists() async {

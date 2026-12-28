@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 
 /// Semantic, theme-aware hardware instrumentation tokens for PerfMTK V3

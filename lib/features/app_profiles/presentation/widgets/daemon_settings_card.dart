@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
 import 'package:manager/features/app_profiles/presentation/app_profile_provider.dart';

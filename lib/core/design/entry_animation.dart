@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Mixin para animaciones de entrada
 mixin EntryAnimationMixin<T extends StatefulWidget> on State<T>, TickerProvider {

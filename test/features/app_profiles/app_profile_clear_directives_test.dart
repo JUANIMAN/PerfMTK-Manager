@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:installed_apps/app_info.dart';
 import 'package:manager/core/providers/app_services_providers.dart';
+import 'package:manager/core/providers/daemon_providers.dart';
 import 'package:manager/features/app_profiles/data/app_profile.dart';
 import 'package:manager/features/app_profiles/data/app_native_service.dart';
 import 'package:manager/features/app_profiles/data/config_repository.dart';
@@ -9,10 +10,14 @@ import 'package:manager/features/app_profiles/presentation/app_profile_provider.
 import 'package:manager/features/app_profiles/presentation/config_repository_provider.dart';
 import 'package:manager/features/app_profiles/presentation/widgets/directives_draft.dart';
 import 'package:manager/features/system/data/models/profile.dart';
+import '../../support/fakes.dart';
 
 class _FakeConfigRepository implements ConfigRepository {
   ConfigData _data;
   Map<String, AppProfileEntryData>? lastSavedEntries;
+  int? lastSavedDebounceMs;
+  ProfileType? lastSavedDefaultProfile;
+  int updateDefaultCalls = 0;
 
   _FakeConfigRepository(this._data);
 
@@ -30,6 +35,8 @@ class _FakeConfigRepository implements ConfigRepository {
     int appDebounceMs,
   ) async {
     lastSavedEntries = Map<String, AppProfileEntryData>.from(entries);
+    lastSavedDebounceMs = appDebounceMs;
+    lastSavedDefaultProfile = defaultProfile;
     _data = ConfigData(
       entries: Map<String, AppProfileEntryData>.from(entries),
       defaultProfile: defaultProfile,
@@ -40,7 +47,18 @@ class _FakeConfigRepository implements ConfigRepository {
   }
 
   @override
-  Future<bool> updateDefaultProfile(ProfileType profile) async => true;
+  Future<bool> updateDefaultProfile(ProfileType profile) async {
+    updateDefaultCalls++;
+    lastSavedDefaultProfile = profile;
+    _data = ConfigData(
+      entries: _data.entries,
+      defaultProfile: profile,
+      screenOffProfile: _data.screenOffProfile,
+      appDebounceMs: _data.appDebounceMs,
+      existsOnDisk: _data.existsOnDisk,
+    );
+    return true;
+  }
 
   @override
   Future<void> deleteConfig() async {
@@ -83,12 +101,17 @@ void main() {
   ProviderContainer makeContainer(
     _FakeConfigRepository repo, {
     List<AppInfo>? apps,
+    FakeNativeIpc? ipc,
+    FakeShell? shell,
   }) {
     return ProviderContainer(
       overrides: [
         configRepositoryProvider.overrideWithValue(repo),
         appNativeServiceProvider.overrideWithValue(
           _FakeAppNativeService(apps ?? [makeApp()]),
+        ),
+        daemonGatewayProvider.overrideWithValue(
+          fakeGateway(ipc: ipc, shell: shell),
         ),
       ],
     );
@@ -281,6 +304,106 @@ void main() {
 
       expect(repo.lastSavedEntries?[sysPkg]?.profile, ProfileType.balanced);
       expect(repo.lastSavedEntries?[sysPkg]?.directives.gbe, 1);
+    },
+  );
+
+  test('setDebounceMs allows 100ms minimum clamp', () async {
+    final repo = _FakeConfigRepository(
+      const ConfigData(
+        entries: {},
+        defaultProfile: ProfileType.balanced,
+        screenOffProfile: ProfileType.powersave,
+        appDebounceMs: 3000,
+        existsOnDisk: true,
+      ),
+    );
+    final container = makeContainer(repo);
+    addTearDown(container.dispose);
+
+    await container.read(appProfileProvider.future);
+    await container.read(appProfileProvider.notifier).setDebounceMs(100);
+
+    expect(container.read(appProfileProvider).requireValue.appDebounceMs, 100);
+    expect(repo.lastSavedDebounceMs, 100);
+
+    await container.read(appProfileProvider.notifier).setDebounceMs(50);
+    expect(container.read(appProfileProvider).requireValue.appDebounceMs, 100);
+    expect(repo.lastSavedDebounceMs, 100);
+  });
+
+  test('setDefaultProfile persists through updateDefaultProfile when config exists', () async {
+    final repo = _FakeConfigRepository(
+      const ConfigData(
+        entries: {},
+        defaultProfile: ProfileType.balanced,
+        screenOffProfile: ProfileType.powersave,
+        appDebounceMs: 3000,
+        existsOnDisk: true,
+      ),
+    );
+    final container = makeContainer(repo);
+    addTearDown(container.dispose);
+
+    await container.read(appProfileProvider.future);
+    await container.read(appProfileProvider.notifier).setDefaultProfile(ProfileType.performance);
+
+    expect(repo.updateDefaultCalls, 1);
+    expect(repo.lastSavedDefaultProfile, ProfileType.performance);
+    expect(
+      container.read(appProfileProvider).requireValue.defaultProfile,
+      ProfileType.performance,
+    );
+  });
+
+  test(
+    'resetDownscale calls IPC reset and clears downscalePct across visible and hidden entries',
+    () async {
+      final ipc = FakeNativeIpc({'RESET_DOWNSCALE': 'OK: reset'});
+      final shell = FakeShell();
+      final repo = _FakeConfigRepository(
+        const ConfigData(
+          entries: {
+            pkg: AppProfileEntryData(
+              profile: ProfileType.performance,
+              directives: AppDirectives(downscalePct: 75, fps: 120),
+            ),
+            sysPkg: AppProfileEntryData(
+              profile: ProfileType.balanced,
+              directives: AppDirectives(downscalePct: 60),
+            ),
+          },
+          defaultProfile: ProfileType.balanced,
+          screenOffProfile: ProfileType.powersave,
+          appDebounceMs: 2000,
+          existsOnDisk: true,
+        ),
+      );
+      final container = makeContainer(
+        repo,
+        apps: [makeApp(name: 'User Game', packageName: pkg)],
+        ipc: ipc,
+        shell: shell,
+      );
+      addTearDown(container.dispose);
+
+      await container.read(appProfileProvider.future);
+      await container.read(appProfileProvider.notifier).resetDownscale();
+
+      expect(ipc.calls, contains('RESET_DOWNSCALE'));
+      expect(shell.commands, isEmpty);
+      expect(repo.lastSavedEntries?[pkg]?.directives.downscalePct, isNull);
+      expect(repo.lastSavedEntries?[pkg]?.directives.fps, 120);
+      expect(repo.lastSavedEntries?[sysPkg]?.directives.downscalePct, isNull);
+      expect(
+        container
+            .read(appProfileProvider)
+            .requireValue
+            .appProfiles
+            .single
+            .directives
+            ?.downscalePct,
+        isNull,
+      );
     },
   );
 }

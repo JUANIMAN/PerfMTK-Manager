@@ -12,10 +12,10 @@ object DaemonSocket {
     private const val TAG = "PerfMTK-IPC"
     const val SOCKET_NAME = "perfmtkd_ctrl"
     private const val COMMAND_TIMEOUT_MS = 3000
-    private const val HEAVY_COMMAND_TIMEOUT_MS = 12000
+    private const val HEAVY_COMMAND_TIMEOUT_MS = 15000
 
     private fun defaultTimeoutFor(cmd: String): Int = when (cmd) {
-        "BACKUP", "RESTORE", "RESET_STOCK", "THERMAL_LIMIT" -> HEAVY_COMMAND_TIMEOUT_MS
+        "BACKUP", "RESTORE", "RESET_STOCK", "THERMAL_LIMIT", "RESET_DOWNSCALE" -> HEAVY_COMMAND_TIMEOUT_MS
         else -> COMMAND_TIMEOUT_MS
     }
 

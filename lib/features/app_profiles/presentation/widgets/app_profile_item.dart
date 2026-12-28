@@ -20,6 +20,7 @@ class AppProfileItem extends StatelessWidget {
   final bool hasHardwareBypass;
   final int maxDisplayFps;
   final bool hasGbe;
+  final bool hasGameDownscale;
   final bool isFirst;
   final bool isLast;
   final void Function(ProfileType? profile, AppDirectives? directives)
@@ -34,6 +35,7 @@ class AppProfileItem extends StatelessWidget {
     this.hasHardwareBypass = false,
     this.maxDisplayFps = 120,
     this.hasGbe = true,
+    this.hasGameDownscale = false,
     this.isFirst = true,
     this.isLast = true,
     required this.onProfileSelected,
@@ -286,6 +288,7 @@ class AppProfileItem extends StatelessWidget {
     if (dirs == null) return null;
     final tags = <String>[
       if (dirs.fps != null) '${dirs.fps} FPS',
+      if (dirs.downscalePct != null) '${dirs.downscalePct}%',
       if (dirs.gbe == 1) 'GBE',
       if (dirs.renderBoost == 1) 'VIP',
       if (dirs.renderBoost == 0) 'VIP OFF',
@@ -356,6 +359,7 @@ class AppProfileItem extends StatelessWidget {
         hasHardwareBypass: hasHardwareBypass,
         maxDisplayFps: maxDisplayFps,
         hasGbe: hasGbe,
+        hasGameDownscale: hasGameDownscale,
         onProfileSelected: (profile, directives) {
           onProfileSelected(profile, directives);
         },

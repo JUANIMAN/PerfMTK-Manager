@@ -230,6 +230,58 @@ void main() {
       expect(empty.hasTaskTurbo, isFalse);
       expect(empty.hasSchedCtl, isFalse);
       expect(empty.hasAdaptiveBudget, isFalse);
+      expect(empty.hasGedKpi, isFalse);
+      expect(empty.hasGameDownscale, isFalse);
+    });
+
+    test('parses ged_kpi and game_downscale with false defaults on legacy daemons', () {
+      const v183Json = {
+        'version': '18.3',
+        'soc': {'name': 'mt6897'},
+        'features': {
+          'eas': true,
+          'uclamp': true,
+          'ged_kpi': true,
+          'game_downscale': true,
+        },
+      };
+
+      final modern = DeviceConfig.fromJson(v183Json);
+      expect(modern.hasGedKpi, isTrue);
+      expect(modern.hasGameDownscale, isTrue);
+
+      final legacy = DeviceConfig.fromJson(capsJson);
+      expect(legacy.hasGedKpi, isFalse);
+      expect(legacy.hasGameDownscale, isFalse);
+    });
+
+    test('uses cluster_name from JSON instead of hardcoding index 1 as Mid Cluster', () {
+      const sixPlusTwo = {
+        'soc': {'name': 'mt6785', 'arch': '6+2'},
+        'total_policies': 2,
+        'cpu_policies': [
+          {
+            'id': 0,
+            'cluster_name': 'Little Cluster',
+            'path': '/sys/devices/system/cpu/cpufreq/policy0',
+            'cpus': [0, 1, 2, 3, 4, 5],
+            'available_freqs': [2000000, 500000],
+            'available_governors': ['schedutil'],
+          },
+          {
+            'id': 1,
+            'cluster_name': 'Big Cluster',
+            'path': '/sys/devices/system/cpu/cpufreq/policy6',
+            'cpus': [6, 7],
+            'available_freqs': [2050000, 774000],
+            'available_governors': ['schedutil'],
+          },
+        ],
+      };
+
+      final cfg = DeviceConfig.fromJson(sixPlusTwo);
+      expect(cfg.policies[0].clusterName, equals('Little Cluster'));
+      expect(cfg.policies[1].clusterName, equals('Big Cluster'));
     });
   });
 }

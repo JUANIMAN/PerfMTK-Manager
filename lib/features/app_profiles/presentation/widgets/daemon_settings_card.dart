@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:manager/core/design/design.dart';
@@ -9,14 +11,18 @@ import 'package:manager/l10n/l10n.dart';
 /// V3 machined controls for configuring daemon parameters inside the bottom sheet.
 class DaemonSettingsCard extends StatefulWidget {
   final AppProfileState state;
+  final bool hasGameDownscale;
   final ValueChanged<ProfileType> onSelectScreenOffProfile;
   final ValueChanged<int> onCommitDebounce;
+  final Future<bool> Function()? onResetDownscale;
 
   const DaemonSettingsCard({
     super.key,
     required this.state,
+    this.hasGameDownscale = false,
     required this.onSelectScreenOffProfile,
     required this.onCommitDebounce,
+    this.onResetDownscale,
   });
 
   @override
@@ -37,6 +43,7 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
   ];
 
   int? _debounceDraftMs;
+  bool _isResettingDownscale = false;
 
   @override
   void didUpdateWidget(covariant DaemonSettingsCard oldWidget) {
@@ -64,21 +71,31 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
     final isConfigured = state.configExists;
     final pc = context.perfColors;
 
-    return IgnorePointer(
-      ignoring: !isConfigured,
-      child: AnimatedOpacity(
-        duration: AppConstants.animationFast,
-        opacity: isConfigured ? 1.0 : AppConstants.opacityDisabled,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildScreenOffSection(context, state),
-            Divider(height: 24, color: pc.border),
-            _buildDebounceSection(context, state),
-          ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IgnorePointer(
+          ignoring: !isConfigured,
+          child: AnimatedOpacity(
+            duration: AppConstants.animationFast,
+            opacity: isConfigured ? 1.0 : AppConstants.opacityDisabled,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildScreenOffSection(context, state),
+                Divider(height: 24, color: pc.border),
+                _buildDebounceSection(context, state),
+              ],
+            ),
+          ),
         ),
-      ),
+        if (widget.hasGameDownscale) ...[
+          Divider(height: 24, color: pc.border),
+          _buildResetDownscaleSection(context),
+        ],
+      ],
     );
   }
 
@@ -381,6 +398,119 @@ class _DaemonSettingsCardState extends State<DaemonSettingsCard> {
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _handleResetDownscale() async {
+    final callback = widget.onResetDownscale;
+    if (callback == null || _isResettingDownscale) return;
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = context.l10n;
+    final errorColor = Theme.of(context).colorScheme.error;
+
+    unawaited(HapticFeedback.lightImpact());
+    setState(() => _isResettingDownscale = true);
+    var ok = false;
+    try {
+      ok = await callback();
+    } on Object {
+      ok = false;
+    } finally {
+      if (mounted) {
+        setState(() => _isResettingDownscale = false);
+      }
+    }
+
+    messenger
+      ?..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok ? l10n.resetDownscaleSuccess : l10n.resetDownscaleFailed,
+          ),
+          backgroundColor: ok ? null : errorColor,
+        ),
+      );
+  }
+
+  Widget _buildResetDownscaleSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final pc = context.perfColors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: pc.warm.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: pc.warm.withValues(alpha: 0.35),
+                  width: 1.0,
+                ),
+              ),
+              child: Icon(
+                Icons.aspect_ratio_rounded,
+                size: 17,
+                color: pc.warm,
+              ),
+            ),
+            const SizedBox(width: AppConstants.spacing12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.resetDownscaleTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    context.l10n.resetDownscaleDesc,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppConstants.spacing12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _isResettingDownscale ? null : _handleResetDownscale,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: pc.warm,
+              side: BorderSide(color: pc.warm.withValues(alpha: 0.45)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+            ),
+            icon: _isResettingDownscale
+                ? SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: pc.warm,
+                    ),
+                  )
+                : const Icon(Icons.restore_rounded, size: 17),
+            label: Text(
+              context.l10n.resetDownscaleButton,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

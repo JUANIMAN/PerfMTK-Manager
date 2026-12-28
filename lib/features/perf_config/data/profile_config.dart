@@ -197,6 +197,9 @@ class GpuConfig {
   /// MediaTek GED Boost Enable (0=disabled, 1=enabled).
   final int gedBoostEnable;
 
+  /// MediaTek GED KPI Enable (-1=auto/stock, 0=disabled, 1=enabled).
+  final int gedKpiEnable;
+
   const GpuConfig({
     required this.gpuFreq,
     required this.gpuGovernor,
@@ -207,6 +210,7 @@ class GpuConfig {
     this.gpuMaxFreq,
     this.gedSmartBoost = -1,
     this.gedBoostEnable = -1,
+    this.gedKpiEnable = -1,
   });
 
   bool get isDvfsEnabled => gpuFreq == -1;
@@ -221,6 +225,7 @@ class GpuConfig {
     int? gpuMaxFreq,
     int? gedSmartBoost,
     int? gedBoostEnable,
+    int? gedKpiEnable,
   }) {
     return GpuConfig(
       gpuFreq: gpuFreq ?? this.gpuFreq,
@@ -232,6 +237,7 @@ class GpuConfig {
       gpuMaxFreq: gpuMaxFreq ?? this.gpuMaxFreq,
       gedSmartBoost: gedSmartBoost ?? this.gedSmartBoost,
       gedBoostEnable: gedBoostEnable ?? this.gedBoostEnable,
+      gedKpiEnable: gedKpiEnable ?? this.gedKpiEnable,
     );
   }
 }

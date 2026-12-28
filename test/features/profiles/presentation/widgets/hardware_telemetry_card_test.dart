@@ -409,7 +409,7 @@ void main() {
             hasGovernor: false,
             supportsMinMaxFreq: false,
             color: Colors.teal,
-            onChanged: ({freq, governor, minFreq, maxFreq}) {},
+            onChanged: ({freq, governor, minFreq, maxFreq, gedKpiEnable}) {},
           ),
         ),
       );
@@ -428,7 +428,7 @@ void main() {
             hasGovernor: false,
             supportsMinMaxFreq: false,
             color: Colors.teal,
-            onChanged: ({freq, governor, minFreq, maxFreq}) {},
+            onChanged: ({freq, governor, minFreq, maxFreq, gedKpiEnable}) {},
           ),
         ),
       );

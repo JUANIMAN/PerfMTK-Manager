@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:manager/core/errors/app_exception.dart';
 import 'package:manager/core/native_ipc_channel.dart';
@@ -26,6 +27,9 @@ class FakeNativeIpc implements NativeIpc {
 
   @override
   Future<int?> subscribeShm({int intervalMs = 1000}) async => null;
+
+  @override
+  Future<Uint8List?> readShmSnapshot() async => null;
 
   @override
   Future<void> unsubscribeShm() async {}

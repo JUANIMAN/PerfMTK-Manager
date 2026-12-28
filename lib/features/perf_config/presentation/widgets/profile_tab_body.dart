@@ -391,8 +391,10 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
         availableGovernors: device.gpuGovernors,
         hasGovernor: device.gpuHasGovernor,
         supportsMinMaxFreq: device.gpuSupportsMinMaxFreq,
+        hasGedKpi: device.hasGedKpi,
+        gedKpiEnable: config.gpu.gedKpiEnable,
         color: profileColor,
-        onChanged: ({freq, governor, minFreq, maxFreq}) {
+        onChanged: ({freq, governor, minFreq, maxFreq, gedKpiEnable}) {
           notifier.update(
             config.copyWith(
               gpu: config.gpu.copyWith(
@@ -400,6 +402,7 @@ class _ProfileTabBodyState extends ConsumerState<ProfileTabBody>
                 gpuGovernor: governor ?? config.gpu.gpuGovernor,
                 gpuMinFreq: minFreq ?? config.gpu.gpuMinFreq,
                 gpuMaxFreq: maxFreq ?? config.gpu.gpuMaxFreq,
+                gedKpiEnable: gedKpiEnable ?? config.gpu.gedKpiEnable,
               ),
             ),
           );

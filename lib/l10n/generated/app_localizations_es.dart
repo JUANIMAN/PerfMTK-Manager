@@ -1691,4 +1691,41 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get diagTipBalancedHealthy =>
       'El margen térmico y de memoria se mantuvo saludable durante la sesión.';
+
+  @override
+  String get gedKpiTitle => 'Ritmo de Cuadros GED (KPI)';
+
+  @override
+  String get gedKpiDesc =>
+      'Controla la instrumentación de cuadros GED KPI de MediaTek. Auto mantiene el valor de fábrica.';
+
+  @override
+  String get downscaleTitle => 'Resolución de Renderizado';
+
+  @override
+  String get downscaleHint =>
+      'Menor resolución mejora FPS y temperatura. Se aplica al abrir o reiniciar el juego.';
+
+  @override
+  String downscaleCustom(int pct) {
+    return '$pct%';
+  }
+
+  @override
+  String get resetDownscaleTitle => 'Escalas de resolución';
+
+  @override
+  String get resetDownscaleDesc =>
+      'Restaura la resolución nativa al 100% en todos los juegos escalados por PerfMTK.';
+
+  @override
+  String get resetDownscaleButton => 'Restablecer escalas';
+
+  @override
+  String get resetDownscaleSuccess =>
+      'Escalas de resolución restablecidas al 100%';
+
+  @override
+  String get resetDownscaleFailed =>
+      'Error al restablecer las escalas de resolución';
 }

@@ -26,6 +26,12 @@ class GpuCard extends StatelessWidget {
   /// False on legacy gpufreq devices where min/max frequency tuneables are not supported.
   final bool supportsMinMaxFreq;
 
+  /// True when the daemon reports `features.ged_kpi`.
+  final bool hasGedKpi;
+
+  /// MediaTek GED KPI enable (-1 = auto/stock, 0 = off, 1 = on).
+  final int gedKpiEnable;
+
   final Color color;
 
   final void Function({
@@ -33,6 +39,7 @@ class GpuCard extends StatelessWidget {
     String? governor,
     int? minFreq,
     int? maxFreq,
+    int? gedKpiEnable,
   }) onChanged;
 
   const GpuCard({
@@ -45,9 +52,13 @@ class GpuCard extends StatelessWidget {
     required this.availableGovernors,
     this.hasGovernor = true,
     this.supportsMinMaxFreq = true,
+    this.hasGedKpi = false,
+    this.gedKpiEnable = -1,
     required this.color,
     required this.onChanged,
   });
+
+  static int _normalizeTriState(int v) => (v == 0 || v == 1) ? v : -1;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +111,7 @@ class GpuCard extends StatelessWidget {
                             governor: gpuGovernor,
                             minFreq: gpuMinFreq,
                             maxFreq: gpuMaxFreq,
+                            gedKpiEnable: gedKpiEnable,
                           );
                         },
                 ),
@@ -120,6 +132,7 @@ class GpuCard extends StatelessWidget {
                             governor: gpuGovernor,
                             minFreq: gpuMinFreq,
                             maxFreq: gpuMaxFreq,
+                            gedKpiEnable: gedKpiEnable,
                           );
                         },
                 ),
@@ -147,6 +160,7 @@ class GpuCard extends StatelessWidget {
                           governor: gpuGovernor,
                           minFreq: gpuMinFreq,
                           maxFreq: gpuMaxFreq,
+                          gedKpiEnable: gedKpiEnable,
                         ),
                       ),
                     ],
@@ -170,6 +184,7 @@ class GpuCard extends StatelessWidget {
                                 governor: gpuGovernor,
                                 minFreq: v,
                                 maxFreq: newMax,
+                                gedKpiEnable: gedKpiEnable,
                               );
                             },
                           ),
@@ -189,6 +204,7 @@ class GpuCard extends StatelessWidget {
                                 governor: gpuGovernor,
                                 minFreq: newMin,
                                 maxFreq: v,
+                                gedKpiEnable: gedKpiEnable,
                               );
                             },
                           ),
@@ -209,6 +225,53 @@ class GpuCard extends StatelessWidget {
                 governor: v,
                 minFreq: gpuMinFreq,
                 maxFreq: gpuMaxFreq,
+                gedKpiEnable: gedKpiEnable,
+              ),
+            ),
+          ],
+
+          if (hasGedKpi) ...[
+            const SizedBox(height: AppConstants.spacing16),
+            Divider(color: cs.outlineVariant.withValues(alpha: 0.5)),
+            const SizedBox(height: AppConstants.spacing8),
+            CockpitKernelTitle(
+              title: context.l10n.gedKpiTitle,
+              kernelKey: 'GED_KPI_ENABLE',
+            ),
+            const SizedBox(height: AppConstants.spacing4),
+            Text(
+              context.l10n.gedKpiDesc,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppConstants.spacing8),
+            CockpitSegmentedRow<int>(
+              options: [
+                (
+                  value: -1,
+                  label: context.l10n.fpsgoAutoOption,
+                  icon: Icons.auto_mode_rounded,
+                ),
+                (
+                  value: 0,
+                  label: context.l10n.offOption,
+                  icon: Icons.block_rounded,
+                ),
+                (
+                  value: 1,
+                  label: context.l10n.onOption,
+                  icon: Icons.check_circle_rounded,
+                ),
+              ],
+              selectedValue: _normalizeTriState(gedKpiEnable),
+              color: color,
+              onChanged: (v) => onChanged(
+                freq: gpuFreq,
+                governor: gpuGovernor,
+                minFreq: gpuMinFreq,
+                maxFreq: gpuMaxFreq,
+                gedKpiEnable: v,
               ),
             ),
           ],

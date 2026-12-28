@@ -5,6 +5,9 @@ class CpuPolicy {
   final int index;
   final String path;
 
+  /// Optional cluster name reported by `perfmtk --caps` (e.g. "Big Cluster").
+  final String? name;
+
   /// Core numbers belonging to this cluster (e.g. [0, 1, 2, 3]).
   final List<int> cpus;
 
@@ -23,6 +26,7 @@ class CpuPolicy {
   const CpuPolicy({
     required this.index,
     required this.path,
+    this.name,
     required this.cpus,
     required this.freqs,
     required this.governors,
@@ -32,6 +36,8 @@ class CpuPolicy {
 
   /// Human-readable cluster name.
   String get clusterName {
+    final provided = name?.trim();
+    if (provided != null && provided.isNotEmpty) return provided;
     switch (index) {
       case 0:
         return 'Little Cluster';
@@ -100,6 +106,8 @@ class DeviceConfig {
   final bool hasTaskTurbo;
   final bool hasSchedCtl;
   final bool hasAdaptiveBudget;
+  final bool hasGedKpi;
+  final bool hasGameDownscale;
   final int totalRamMb;
 
   /// Maximum detected display refresh rate (e.g. 60, 90, 120, 144).
@@ -145,6 +153,8 @@ class DeviceConfig {
     this.hasTaskTurbo = false,
     this.hasSchedCtl = false,
     this.hasAdaptiveBudget = false,
+    this.hasGedKpi = false,
+    this.hasGameDownscale = false,
     this.totalRamMb = 0,
     this.maxDisplayFps = 120,
     this.minDramFreq = 0,
@@ -172,10 +182,16 @@ class DeviceConfig {
       final cpus = _asIntList(rawPolicy['cpus']);
       final freqs = _asIntList(rawPolicy['available_freqs']);
       final govs = _asStringList(rawPolicy['available_governors']);
+      final rawName = rawPolicy['cluster_name'];
+      final clusterName =
+          rawName is String && rawName.trim().isNotEmpty
+              ? rawName.trim()
+              : null;
       policies.add(
         CpuPolicy(
           index: _asInt(rawPolicy['id'], i),
           path: _asString(rawPolicy['path'], ''),
+          name: clusterName,
           cpus: cpus,
           freqs: freqs,
           governors: govs,
@@ -254,6 +270,8 @@ class DeviceConfig {
       hasTaskTurbo: _asBool(features['task_turbo'], false),
       hasSchedCtl: _asBool(features['sched_ctl'], false),
       hasAdaptiveBudget: _asBool(features['adaptive_budget'], false),
+      hasGedKpi: _asBool(features['ged_kpi'], false),
+      hasGameDownscale: _asBool(features['game_downscale'], false),
       totalRamMb: _asInt(soc['total_ram_mb'], 0),
       maxDisplayFps:
           _asNullableInt(display['max_fps']) ??
@@ -332,6 +350,8 @@ class DeviceConfig {
       hasTaskTurbo: false,
       hasSchedCtl: false,
       hasAdaptiveBudget: false,
+      hasGedKpi: false,
+      hasGameDownscale: false,
       maxDisplayFps: 120,
       minDramFreq: 0,
       maxDramFreq: 0,

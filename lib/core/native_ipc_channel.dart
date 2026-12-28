@@ -10,6 +10,7 @@ abstract interface class NativeIpc {
   Future<String?> sendCommand(String cmd, [String? arg]);
   Future<bool> isDaemonRunning();
   Future<int?> subscribeShm({int intervalMs});
+  Future<Uint8List?> readShmSnapshot();
   Future<void> unsubscribeShm();
   Stream<String> streamTelemetry({int intervalMs});
 }
@@ -85,6 +86,18 @@ class NativeIpcChannel implements NativeIpc {
       return (addr != null && addr != 0) ? addr : null;
     } on Exception catch (e) {
       AppLogger.debug(_tag, 'subscribeShm failed: $e');
+      return null;
+    }
+  }
+
+  /// Reads a torn-free 2784-byte SHM snapshot via JNI seqlock atomics.
+  @override
+  Future<Uint8List?> readShmSnapshot() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _methodChannel.invokeMethod<Uint8List>('readShmSnapshot');
+    } on Exception catch (e) {
+      AppLogger.debug(_tag, 'readShmSnapshot failed: $e');
       return null;
     }
   }

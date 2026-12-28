@@ -714,5 +714,22 @@
   "diagTipMcupmThrottle": "Sustained MCUPM throttling detected — consider lowering FPS cap or enabling bypass charging.",
   "diagTipHighPsiFull": "High memory pressure (PSI full) — consider enabling trim_bg=on for this game.",
   "diagTipFpsgoClamps": "FPSGO clamp rescues active — PerfMTK protection prevented external frame-rate caps.",
-  "diagTipBalancedHealthy": "Thermal and memory headroom remained healthy during the session."
+  "diagTipBalancedHealthy": "Thermal and memory headroom remained healthy during the session.",
+  "gedKpiTitle": "GED Frame Pacing (KPI)",
+  "gedKpiDesc": "Controls MediaTek GED KPI frame pacing instrumentation. Auto keeps stock kernel behavior.",
+  "downscaleTitle": "Render Resolution",
+  "downscaleHint": "Lower resolution improves FPS and thermals. Takes effect when the game launches or restarts.",
+  "downscaleCustom": "{pct}%",
+  "@downscaleCustom": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "resetDownscaleTitle": "Reset Game Scales",
+  "resetDownscaleDesc": "Restores native 100% resolution for all games previously scaled by PerfMTK.",
+  "resetDownscaleButton": "Reset scales",
+  "resetDownscaleSuccess": "All game resolution scales reset to 100%",
+  "resetDownscaleFailed": "Failed to reset game resolution scales"
 }

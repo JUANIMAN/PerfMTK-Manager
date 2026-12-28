@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:manager/core/logging/app_logger.dart';
 import 'package:manager/core/providers/app_services_providers.dart';
+import 'package:manager/core/providers/daemon_providers.dart';
 import 'package:manager/features/app_profiles/data/app_profile.dart';
 import 'package:manager/features/system/data/models/profile.dart';
 import 'package:manager/features/app_profiles/data/config_repository.dart';
@@ -160,10 +161,31 @@ class AppProfileNotifier extends AsyncNotifier<AppProfileState> {
   /// Actualiza el perfil por defecto
   Future<void> setDefaultProfile(ProfileType profile) async {
     final current = state.requireValue;
-    await _persistOptimistic(
-      current.copyWith(defaultProfile: profile),
-      previous: current,
-    );
+    final next = current.copyWith(defaultProfile: profile);
+    state = AsyncData(next);
+    try {
+      if (current.configExists) {
+        final updated = await _repository.updateDefaultProfile(profile);
+        if (!updated) {
+          await _repository.saveConfig(
+            _entriesFor(next),
+            next.defaultProfile,
+            next.screenOffProfile,
+            next.appDebounceMs,
+          );
+        }
+      } else {
+        await _repository.saveConfig(
+          _entriesFor(next),
+          next.defaultProfile,
+          next.screenOffProfile,
+          next.appDebounceMs,
+        );
+      }
+    } on Object catch (error, stackTrace) {
+      if (identical(state.value, next)) state = AsyncData(current);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 
   /// Actualiza el perfil de pantalla apagada
@@ -178,7 +200,7 @@ class AppProfileNotifier extends AsyncNotifier<AppProfileState> {
   /// Actualiza el debounce de cambio de app
   Future<void> setDebounceMs(int ms) async {
     final current = state.requireValue;
-    final clamped = ms.clamp(500, 10000);
+    final clamped = ms.clamp(100, 10000);
     await _persistOptimistic(
       current.copyWith(appDebounceMs: clamped),
       previous: current,
@@ -244,6 +266,56 @@ class AppProfileNotifier extends AsyncNotifier<AppProfileState> {
     await ref.read(appProfileVisibilityProvider.notifier).hide();
     state = const AsyncLoading();
     state = await AsyncValue.guard(() => _load(includeSystemApps: false));
+  }
+
+  /// Restablece todas las escalas de resolución aplicadas a juegos y limpia
+  /// `downscale=` en `app_profiles.conf` para evitar que se reapliquen al recargar.
+  Future<void> resetDownscale() async {
+    await ref.read(daemonGatewayProvider).resetGameDownscale();
+
+    final current = state.value;
+    if (current == null || !current.configExists) return;
+
+    var changed = false;
+    final updatedApps = [
+      for (final app in current.appProfiles)
+        if (app.directives?.downscalePct != null)
+          () {
+            changed = true;
+            final cleared = app.directives!.copyWith(clearDownscalePct: true);
+            return cleared.isEmpty
+                ? app.copyWith(clearDirectives: true)
+                : app.copyWith(directives: cleared);
+          }()
+        else
+          app,
+    ];
+
+    final updatedHidden = <String, AppProfileEntryData>{};
+    for (final entry in current.hiddenEntries.entries) {
+      final dirs = entry.value.directives;
+      if (dirs.downscalePct != null) {
+        changed = true;
+        updatedHidden[entry.key] = AppProfileEntryData(
+          profile: entry.value.profile,
+          directives: dirs.copyWith(clearDownscalePct: true),
+        );
+      } else {
+        updatedHidden[entry.key] = entry.value;
+      }
+    }
+
+    if (!changed) return;
+
+    await _persistOptimistic(
+      current.copyWith(
+        appProfiles: updatedApps,
+        hiddenEntries: Map<String, AppProfileEntryData>.unmodifiable(
+          updatedHidden,
+        ),
+      ),
+      previous: current,
+    );
   }
 
   /// Expone si existe configuración en disco

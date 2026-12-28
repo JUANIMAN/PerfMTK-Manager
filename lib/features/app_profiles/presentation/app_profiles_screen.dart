@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:manager/core/design/design.dart';
+import 'package:manager/core/logging/app_logger.dart';
 import 'package:manager/core/providers/app_services_providers.dart';
 import 'package:manager/features/app_profiles/data/app_profile.dart';
 import 'package:manager/features/app_profiles/presentation/app_profile_provider.dart';
@@ -185,6 +186,7 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
     final hasHardwareBypass = device?.hasHardwareBypass ?? false;
     final maxDisplayFps = device?.maxDisplayFps ?? 120;
     final hasGbe = device?.hasGbe ?? true;
+    final hasGameDownscale = device?.hasGameDownscale ?? false;
     final isLoading = ref.watch(appProfileProvider).isLoading;
     final cs = Theme.of(context).colorScheme;
 
@@ -200,9 +202,9 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          // 1. Daemon Settings Card
+          // 1. Daemon Settings Card (also accessible without app_profiles.conf when downscale is supported)
           SliverToBoxAdapter(
-            child: state.configExists
+            child: (state.configExists || hasGameDownscale)
                 ? _buildDaemonCard(context, state)
                 : Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -261,6 +263,7 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
                     hasHardwareBypass: hasHardwareBypass,
                     maxDisplayFps: maxDisplayFps,
                     hasGbe: hasGbe,
+                    hasGameDownscale: hasGameDownscale,
                     isFirst: true,
                     isLast: true,
                   ),
@@ -292,6 +295,7 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
                     hasHardwareBypass: hasHardwareBypass,
                     maxDisplayFps: maxDisplayFps,
                     hasGbe: hasGbe,
+                    hasGameDownscale: hasGameDownscale,
                     isFirst: index == 0,
                     isLast: index == other.length - 1,
                   ),
@@ -548,6 +552,7 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
     required bool hasHardwareBypass,
     required int maxDisplayFps,
     required bool hasGbe,
+    required bool hasGameDownscale,
     required bool isFirst,
     required bool isLast,
   }) {
@@ -560,6 +565,7 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
       hasHardwareBypass: hasHardwareBypass,
       maxDisplayFps: maxDisplayFps,
       hasGbe: hasGbe,
+      hasGameDownscale: hasGameDownscale,
       isFirst: isFirst,
       isLast: isLast,
       onProfileSelected: (profile, directives) => _setAppProfile(
@@ -579,6 +585,9 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
         builder: (context, sheetRef, _) {
           final current =
               sheetRef.watch(appProfileProvider).value ?? initialState;
+          final hasGameDownscale =
+              sheetRef.watch(deviceConfigProvider).value?.hasGameDownscale ??
+              false;
           final pc = context.perfColors;
           return SafeArea(
             child: SingleChildScrollView(
@@ -624,8 +633,10 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
                   Divider(height: 24, color: pc.border),
                   DaemonSettingsCard(
                     state: current,
+                    hasGameDownscale: hasGameDownscale,
                     onSelectScreenOffProfile: _setScreenOffProfile,
                     onCommitDebounce: _commitDebounce,
+                    onResetDownscale: _resetDownscale,
                   ),
                 ],
               ),
@@ -738,6 +749,16 @@ class _AppProfilesScreenState extends ConsumerState<AppProfilesScreen> {
       await ref.read(appProfileProvider.notifier).setScreenOffProfile(profile);
     } on Exception catch (_) {
       _showSaveError();
+    }
+  }
+
+  Future<bool> _resetDownscale() async {
+    try {
+      await ref.read(appProfileProvider.notifier).resetDownscale();
+      return true;
+    } on Exception catch (e) {
+      AppLogger.warn('AppProfiles', 'resetDownscale failed', e);
+      return false;
     }
   }
 

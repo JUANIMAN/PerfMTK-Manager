@@ -150,4 +150,57 @@ void main() {
       isNull,
     );
   });
+
+  test('round-trips ged_kpi intact without exposing it in draft activeCount or clear', () {
+    for (final v in [-1, 0, 1]) {
+      final source = AppDirectives.fromParts(['ged_kpi=$v', 'fps=90']);
+      expect(source.gedKpi, v);
+      expect(source.toConfString(), contains('ged_kpi=$v'));
+
+      final draft = DirectivesDraft.from(source);
+      expect(draft.activeCount, 1); // only fps counts
+      draft.clear();
+      final back = draft.toDirectives(base: source);
+      expect(back.gedKpi, v);
+      expect(back.fps, isNull);
+      expect(back.toConfString(), ';ged_kpi=$v');
+    }
+  });
+
+  test('parses 1 or 2 decimals for downscale and serializes always 2 decimals', () {
+    final cases = <String, ({int pct, String serialized})>{
+      '0.3': (pct: 30, serialized: '0.30'),
+      '0.30': (pct: 30, serialized: '0.30'),
+      '0.5': (pct: 50, serialized: '0.50'),
+      '0.6': (pct: 60, serialized: '0.60'),
+      '0.65': (pct: 65, serialized: '0.65'),
+      '0.7': (pct: 70, serialized: '0.70'),
+      '0.70': (pct: 70, serialized: '0.70'),
+      '0.75': (pct: 75, serialized: '0.75'),
+      '0.85': (pct: 85, serialized: '0.85'),
+      '0.9': (pct: 90, serialized: '0.90'),
+      '0.90': (pct: 90, serialized: '0.90'),
+    };
+    for (final entry in cases.entries) {
+      final parsed = AppDirectives.fromParts(['downscale=${entry.key}']);
+      expect(parsed.downscalePct, entry.value.pct, reason: entry.key);
+      expect(parsed.toConfString(), ';downscale=${entry.value.serialized}');
+    }
+
+    for (final invalid in ['0.25', '0.95', '0.72', '1.0', '1.00', '0.700', 'abc', '']) {
+      final parsed = AppDirectives.fromParts(['downscale=$invalid']);
+      expect(parsed.downscalePct, isNull, reason: invalid);
+    }
+
+    final initial = DirectivesDraft.from(const AppDirectives(downscalePct: 75));
+    expect(initial.activeCount, 1);
+    final edited = DirectivesDraft.from(const AppDirectives(downscalePct: 75));
+    expect(edited.differsFrom(initial), isFalse);
+    edited.downscalePct = 60;
+    expect(edited.differsFrom(initial), isTrue);
+    expect(edited.toDirectives().toConfString(), ';downscale=0.60');
+    edited.clear();
+    expect(edited.downscalePct, isNull);
+    expect(edited.activeCount, 0);
+  });
 }

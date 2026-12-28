@@ -25,10 +25,20 @@ class BackupRepositoryImpl implements BackupRepository {
   static const String _tag = 'BackupRepository';
   static const String _okPrefix = 'OK:';
   static const String _cli = PerfMtkPaths.binary;
+  static final RegExp _safeFilename = RegExp(r'^[A-Za-z0-9._-]+$');
 
   final DaemonGateway _gateway;
 
   const BackupRepositoryImpl({required this._gateway});
+
+  /// Allowlist check rejecting traversal (`..`), leading `.`/`-`, and shell metacharacters.
+  static bool isSafeFilename(String filename) {
+    if (filename.isEmpty) return false;
+    if (!_safeFilename.hasMatch(filename)) return false;
+    if (filename.contains('..')) return false;
+    if (filename.startsWith('.') || filename.startsWith('-')) return false;
+    return true;
+  }
 
   @override
   Future<List<BackupEntry>> getBackups() async {
@@ -65,12 +75,18 @@ class BackupRepositoryImpl implements BackupRepository {
       _run('create', 'BACKUP', shell: '$_cli --backup');
 
   @override
-  Future<bool> restoreBackup(String filename) => _run(
-    'restore',
-    'RESTORE',
-    arg: filename,
-    shell: '$_cli --restore "$filename"',
-  );
+  Future<bool> restoreBackup(String filename) async {
+    if (!isSafeFilename(filename)) {
+      AppLogger.warn(_tag, 'rejected unsafe backup filename for restore');
+      return false;
+    }
+    return _run(
+      'restore',
+      'RESTORE',
+      arg: filename,
+      shell: '$_cli --restore ${PerfMtkShell.quote(filename)}',
+    );
+  }
 
   @override
   Future<bool> resetStockProfiles() => _run(
@@ -80,12 +96,19 @@ class BackupRepositoryImpl implements BackupRepository {
   );
 
   @override
-  Future<bool> deleteBackup(String filename) => _run(
-    'delete',
-    'DELETE_BACKUP',
-    arg: filename,
-    shell: 'rm -f "${PerfMtkPaths.backupsDir}/$filename"',
-  );
+  Future<bool> deleteBackup(String filename) async {
+    if (!isSafeFilename(filename)) {
+      AppLogger.warn(_tag, 'rejected unsafe backup filename for delete');
+      return false;
+    }
+    final targetPath = PerfMtkShell.quote('${PerfMtkPaths.backupsDir}/$filename');
+    return _run(
+      'delete',
+      'DELETE_BACKUP',
+      arg: filename,
+      shell: 'rm -f $targetPath',
+    );
+  }
 
   @override
   Future<bool> deleteAllBackups() => _run(

@@ -3172,6 +3172,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thermal and memory headroom remained healthy during the session.'**
   String get diagTipBalancedHealthy;
+
+  /// No description provided for @gedKpiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GED Frame Pacing (KPI)'**
+  String get gedKpiTitle;
+
+  /// No description provided for @gedKpiDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls MediaTek GED KPI frame pacing instrumentation. Auto keeps stock kernel behavior.'**
+  String get gedKpiDesc;
+
+  /// No description provided for @downscaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Render Resolution'**
+  String get downscaleTitle;
+
+  /// No description provided for @downscaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower resolution improves FPS and thermals. Takes effect when the game launches or restarts.'**
+  String get downscaleHint;
+
+  /// No description provided for @downscaleCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}%'**
+  String downscaleCustom(int pct);
+
+  /// No description provided for @resetDownscaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Game Scales'**
+  String get resetDownscaleTitle;
+
+  /// No description provided for @resetDownscaleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Restores native 100% resolution for all games previously scaled by PerfMTK.'**
+  String get resetDownscaleDesc;
+
+  /// No description provided for @resetDownscaleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset scales'**
+  String get resetDownscaleButton;
+
+  /// No description provided for @resetDownscaleSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'All game resolution scales reset to 100%'**
+  String get resetDownscaleSuccess;
+
+  /// No description provided for @resetDownscaleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to reset game resolution scales'**
+  String get resetDownscaleFailed;
 }
 
 class _AppLocalizationsDelegate

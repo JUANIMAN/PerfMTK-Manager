@@ -21,6 +21,7 @@ class ProfileSelectionSheet extends StatefulWidget {
   final bool hasHardwareBypass;
   final int maxDisplayFps;
   final bool hasGbe;
+  final bool hasGameDownscale;
   final void Function(ProfileType? profile, AppDirectives? directives)
       onProfileSelected;
 
@@ -33,6 +34,7 @@ class ProfileSelectionSheet extends StatefulWidget {
     this.hasHardwareBypass = false,
     this.maxDisplayFps = 120,
     this.hasGbe = true,
+    this.hasGameDownscale = false,
     required this.onProfileSelected,
   });
 
@@ -532,6 +534,7 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
             options: fpsOptions,
             onSelected: (val) => setState(() => _draft.fps = val),
           ),
+          if (widget.hasGameDownscale) ..._buildDownscaleControls(context),
           for (var i = 0; i < toggleTiles.length; i += 2) ...[
             SizedBox(height: i == 0 ? 10 : 8),
             Row(
@@ -547,6 +550,63 @@ class _ProfileSelectionSheetState extends State<ProfileSelectionSheet> {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildDownscaleControls(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const presetPcts = {85, 75, 70, 60, 50};
+    bool isCustomStep(int? pct) =>
+        pct != null &&
+        !presetPcts.contains(pct) &&
+        pct >= 30 &&
+        pct <= 90 &&
+        pct % 5 == 0;
+    final customPct = isCustomStep(_initialDraft.downscalePct)
+        ? _initialDraft.downscalePct
+        : (isCustomStep(_draft.downscalePct) ? _draft.downscalePct : null);
+    final downscaleOptions = <({int? value, String label})>[
+      const (value: null, label: '100%'),
+      const (value: 85, label: '85%'),
+      const (value: 75, label: '75%'),
+      const (value: 70, label: '70%'),
+      const (value: 60, label: '60%'),
+      const (value: 50, label: '50%'),
+      if (customPct != null)
+        (value: customPct, label: context.l10n.downscaleCustom(customPct)),
+    ];
+    final effectiveDownscale =
+        downscaleOptions.any((o) => o.value == _draft.downscalePct)
+            ? _draft.downscalePct
+            : null;
+
+    return [
+      const SizedBox(height: 10),
+      Text(
+        context.l10n.downscaleTitle.toUpperCase(),
+        style: CockpitMono.style(
+          context,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.85,
+          color: cs.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 7),
+      SheetSegmentedRail<int?>(
+        selected: effectiveDownscale,
+        options: downscaleOptions,
+        onSelected: (val) => setState(() => _draft.downscalePct = val),
+      ),
+      const SizedBox(height: 5),
+      Text(
+        context.l10n.downscaleHint,
+        style: TextStyle(
+          fontSize: 10.5,
+          height: 1.3,
+          color: cs.onSurfaceVariant,
+        ),
+      ),
+    ];
   }
 
   Widget _buildPowerChargingPanel(BuildContext context) {

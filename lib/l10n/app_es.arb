@@ -512,5 +512,15 @@
   "diagTipMcupmThrottle": "Throttling MCUPM sostenido — considera bajar el límite de FPS o activar bypass de carga.",
   "diagTipHighPsiFull": "Alta presión de memoria (PSI full) — considera activar trim_bg=on para este juego.",
   "diagTipFpsgoClamps": "Rescates de clamp FPSGO activos — PerfMTK evitó límites externos de fotogramas.",
-  "diagTipBalancedHealthy": "El margen térmico y de memoria se mantuvo saludable durante la sesión."
+  "diagTipBalancedHealthy": "El margen térmico y de memoria se mantuvo saludable durante la sesión.",
+  "gedKpiTitle": "Ritmo de Cuadros GED (KPI)",
+  "gedKpiDesc": "Controla la instrumentación de cuadros GED KPI de MediaTek. Auto mantiene el valor de fábrica.",
+  "downscaleTitle": "Resolución de Renderizado",
+  "downscaleHint": "Menor resolución mejora FPS y temperatura. Se aplica al abrir o reiniciar el juego.",
+  "downscaleCustom": "{pct}%",
+  "resetDownscaleTitle": "Escalas de resolución",
+  "resetDownscaleDesc": "Restaura la resolución nativa al 100% en todos los juegos escalados por PerfMTK.",
+  "resetDownscaleButton": "Restablecer escalas",
+  "resetDownscaleSuccess": "Escalas de resolución restablecidas al 100%",
+  "resetDownscaleFailed": "Error al restablecer las escalas de resolución"
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:manager/core/errors/app_exception.dart';
 import 'package:manager/core/logging/app_logger.dart';
 import 'package:manager/core/native_ipc_channel.dart';
+import 'package:manager/core/platform/perfmtk_paths.dart';
 import 'package:manager/core/root_shell_manager.dart';
 
 /// Single entry point for talking to the PerfMTK daemon.
@@ -28,6 +29,18 @@ class DaemonGateway {
 
   /// Ensures the root shell can start. Throws when root is unavailable.
   Future<void> ensureRoot() => _shell.initialize();
+
+  /// Resets all active per-game resolution downscales via LocalSocket IPC first,
+  /// falling back to the root CLI (`perfmtk --reset-downscale`).
+  Future<void> resetGameDownscale({
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    await command(
+      'RESET_DOWNSCALE',
+      shellFallback: PerfMtkShell.cliChain('--reset-downscale'),
+      timeout: timeout,
+    );
+  }
 
   /// Raw IPC call. Returns null when the socket/platform call fails.
   Future<String?> ipc(String cmd, [String? arg]) => _ipc.sendCommand(cmd, arg);

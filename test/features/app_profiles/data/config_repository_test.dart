@@ -55,7 +55,7 @@ DEFAULT_PROFILE=balanced
 SCREEN_OFF_PROFILE=powersave
 APP_DEBOUNCE_MS=3000
 
-com.kurogame.wutheringwaves=performance;gbe=1;charge_bypass=on;gentle_charge=500;render_boost=1;fps=120;thermal=off;touch=game;trim_bg=on
+com.kurogame.wutheringwaves=performance;gbe=1;charge_bypass=on;gentle_charge=500;render_boost=1;fps=120;thermal=off;touch=game;trim_bg=on;ged_kpi=1;downscale=0.7
 com.whatsapp=powersave;uclamp_max=40
 ''');
     final tempDirectory = await Directory.systemTemp.createTemp(
@@ -80,6 +80,8 @@ com.whatsapp=powersave;uclamp_max=40
     expect(wuwa.directives.disableThermal, isTrue);
     expect(wuwa.directives.touchGameMode, isTrue);
     expect(wuwa.directives.trimBg, isTrue);
+    expect(wuwa.directives.gedKpi, 1);
+    expect(wuwa.directives.downscalePct, 70);
 
     final whatsapp = config.entries['com.whatsapp'];
     expect(whatsapp, isNotNull);
@@ -99,6 +101,40 @@ com.whatsapp=powersave;uclamp_max=40
     expect(shell.content, contains('thermal=off'));
     expect(shell.content, contains('touch=game'));
     expect(shell.content, contains('trim_bg=on'));
+    expect(shell.content, contains('ged_kpi=1'));
+    expect(shell.content, contains('downscale=0.70'));
+  });
+
+  test('sequential saveConfig calls persist updated DEFAULT_PROFILE', () async {
+    final tempDirectory = await Directory.systemTemp.createTemp(
+      'perfmtk_default_profile_test_',
+    );
+    addTearDown(() => tempDirectory.delete(recursive: true));
+
+    final shell = _FakeConfigShell('''
+DEFAULT_PROFILE=balanced
+SCREEN_OFF_PROFILE=powersave
+APP_DEBOUNCE_MS=3000
+''');
+    final repository = ConfigRepositoryImpl(
+      gateway: fakeGateway(shell: shell),
+      getTempDirectory: () async => tempDirectory,
+    );
+
+    await repository.saveConfig(
+      const {},
+      ProfileType.balanced,
+      ProfileType.powersave,
+      3000,
+    );
+    await repository.saveConfig(
+      const {},
+      ProfileType.performance,
+      ProfileType.powersave,
+      3000,
+    );
+
+    expect(shell.content, contains('DEFAULT_PROFILE=performance'));
   });
 }
 

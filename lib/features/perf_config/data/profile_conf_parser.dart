@@ -52,6 +52,14 @@ class ProfileConfParser {
     final cpu = sections.remove('CPU') ?? {};
     final uclamp = sections.remove('UCLAMP') ?? {};
     final gpu = sections.remove('GPU') ?? {};
+    final gedSection = sections['GED'];
+    final gedKpiRaw = gpu['GED_KPI_ENABLE'] ?? gedSection?['GED_KPI_ENABLE'];
+    if (gedSection != null) {
+      gedSection.remove('GED_KPI_ENABLE');
+      if (gedSection.isEmpty) {
+        sections.remove('GED');
+      }
+    }
     final devfreq = sections.remove('DEVFREQ') ?? {};
     final dvfsrc = sections.remove('DVFSRC') ?? {};
     final ufs = sections.remove('UFS') ?? {};
@@ -117,6 +125,7 @@ class ProfileConfParser {
       'GED_BOOST_LEVEL',
       'GED_SMART_BOOST',
       'GED_BOOST_ENABLE',
+      'GED_KPI_ENABLE',
     });
     collectExtra('DEVFREQ', devfreq, const {
       'DVF_GOVERNOR',
@@ -290,6 +299,7 @@ class ProfileConfParser {
         gpuMaxFreq: int.tryParse(gpu['GPU_MAX_FREQ'] ?? ''),
         gedSmartBoost: int.tryParse(gpu['GED_SMART_BOOST'] ?? '') ?? -1,
         gedBoostEnable: int.tryParse(gpu['GED_BOOST_ENABLE'] ?? '') ?? -1,
+        gedKpiEnable: _parseGedKpi(gedKpiRaw),
       ),
       devfreq: DevfreqConfig(
         dvfGovernor: devfreq['DVF_GOVERNOR'] ?? 'userspace',
@@ -525,6 +535,9 @@ class ProfileConfParser {
     }
     if (c.gpu.gedBoostEnable >= 0) {
       b.writeln('GED_BOOST_ENABLE=${c.gpu.gedBoostEnable}');
+    }
+    if (c.gpu.gedKpiEnable == 0 || c.gpu.gedKpiEnable == 1) {
+      b.writeln('GED_KPI_ENABLE=${c.gpu.gedKpiEnable}');
     }
     writeExtraKeys('GPU');
 
@@ -767,5 +780,10 @@ class ProfileConfParser {
   static List<String> parseStrList(String? s) {
     if (s == null || s.isEmpty) return [];
     return s.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+  }
+
+  static int _parseGedKpi(String? raw) {
+    final parsed = int.tryParse(raw?.trim() ?? '');
+    return (parsed == 0 || parsed == 1) ? parsed! : -1;
   }
 }

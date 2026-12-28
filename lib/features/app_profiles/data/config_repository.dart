@@ -169,7 +169,6 @@ class ConfigRepositoryImpl implements ConfigRepository {
         screenOffProfile,
         appDebounceMs,
       );
-      _latestDefaultProfile ??= effectiveDefault;
     });
   }
 

@@ -537,5 +537,66 @@ GOVERNOR="schedutil"
       final parsed = ProfileConfParser.parse(malformed);
       expect(parsed.configSchemaVersion, isNull);
     });
+
+    test('parses and serializes GED_KPI_ENABLE from [GPU] and [GED] sections', () {
+      const gpuOn = '''
+[GPU]
+GPU_FREQ=-1
+GPU_GOVERNOR="simple_ondemand"
+GED_KPI_ENABLE=1
+''';
+      final parsedOn = ProfileConfParser.parse(gpuOn);
+      expect(parsedOn.gpu.gedKpiEnable, equals(1));
+      final serOn = ProfileConfParser.serialize(ProfileType.performance, parsedOn);
+      expect(serOn, contains('GED_KPI_ENABLE=1'));
+
+      const gpuOff = '''
+[GPU]
+GPU_FREQ=-1
+GED_KPI_ENABLE=0
+''';
+      final parsedOff = ProfileConfParser.parse(gpuOff);
+      expect(parsedOff.gpu.gedKpiEnable, equals(0));
+      final serOff = ProfileConfParser.serialize(ProfileType.balanced, parsedOff);
+      expect(serOff, contains('GED_KPI_ENABLE=0'));
+
+      const gpuAuto = '''
+[GPU]
+GPU_FREQ=-1
+GED_KPI_ENABLE=-1
+''';
+      final parsedAuto = ProfileConfParser.parse(gpuAuto);
+      expect(parsedAuto.gpu.gedKpiEnable, equals(-1));
+      final serAuto = ProfileConfParser.serialize(ProfileType.balanced, parsedAuto);
+      expect(serAuto, isNot(contains('GED_KPI_ENABLE=')));
+
+      const gedFallback = '''
+[GPU]
+GPU_FREQ=-1
+
+[GED]
+GED_KPI_ENABLE=1
+OTHER_GED_KEY=42
+''';
+      final parsedGed = ProfileConfParser.parse(gedFallback);
+      expect(parsedGed.gpu.gedKpiEnable, equals(1));
+      final serGed = ProfileConfParser.serialize(ProfileType.performance, parsedGed);
+      expect(serGed, contains('GED_KPI_ENABLE=1'));
+      expect(serGed, contains('OTHER_GED_KEY=42'));
+      expect(RegExp(r'GED_KPI_ENABLE=').allMatches(serGed).length, equals(1));
+
+      const gedOnly = '''
+[GPU]
+GPU_FREQ=-1
+
+[GED]
+GED_KPI_ENABLE=0
+''';
+      final parsedGedOnly = ProfileConfParser.parse(gedOnly);
+      expect(parsedGedOnly.gpu.gedKpiEnable, equals(0));
+      final serGedOnly = ProfileConfParser.serialize(ProfileType.powersave, parsedGedOnly);
+      expect(serGedOnly, contains('GED_KPI_ENABLE=0'));
+      expect(serGedOnly, isNot(contains('[GED]')));
+    });
   });
 }

@@ -15,6 +15,7 @@ import java.util.concurrent.Executors
 /** Wires the Flutter platform channels to their native handlers. */
 class MainActivity : FlutterActivity() {
     private val shm = ShmLease()
+    private var streamHandler: TelemetryStreamHandler? = null
 
     /** Bounded: socket I/O and PackageManager queries never need unbounded fan-out. */
     private val executor = Executors.newFixedThreadPool(WORKER_THREADS) { r ->
@@ -39,11 +40,15 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(IpcChannelHandler(executor, shm, ::onMain))
         MethodChannel(messenger, APPS_CHANNEL)
             .setMethodCallHandler(AppsChannelHandler(executor, iconExecutor, apps, icons, ::onMain))
+        val handler = TelemetryStreamHandler(executor, ::onMain)
+        streamHandler = handler
         EventChannel(messenger, STREAM_CHANNEL)
-            .setStreamHandler(TelemetryStreamHandler(executor, ::onMain))
+            .setStreamHandler(handler)
     }
 
     override fun onDestroy() {
+        streamHandler?.close()
+        streamHandler = null
         shm.release()
         executor.shutdown()
         iconExecutor.shutdown()

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ffi' as ffi;
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
@@ -13,8 +12,8 @@ typedef ProcessStarter = Future<Process> Function(String executable, List<String
 /// Persistent root telemetry stream service.
 ///
 /// Tier 1 (Primary): Maps `perfmtkd` anonymous `memfd` shared memory (`SUBSCRIBE_SHM` + `SCM_RIGHTS`)
-/// and reads `PerfMTKSharedTelemetry` directly from RAM via `dart:ffi` + Seqlock with zero JSON parsing
-/// and zero socket traffic.
+/// and reads `PerfMTKSharedTelemetry` via native JNI ARM64-safe seqlock atomics guarded by
+/// `ReentrantReadWriteLock` against `munmap` (no raw FFI pointers, zero socket telemetry traffic).
 /// Tier 2 (Fallback): Subscribes to the native LocalSocket JSON stream from `@perfmtkd_ctrl`.
 /// Tier 3 (Fallback): Spawns `perfmtk --stream-json <interval>`.
 /// Automatically releases the liveness lease when the app enters background or screen locks.
@@ -33,8 +32,7 @@ class TelemetryStreamService with WidgetsBindingObserver {
   int _shmAddress = 0;
   int _lastShmSeq = 0;
   int _staleShmTicks = 0;
-  final Uint8List _shmScratchBuffer = Uint8List(ShmLayout.structSize);
-  late final ByteData _shmScratchView = ByteData.sublistView(_shmScratchBuffer);
+  bool _isPollingShm = false;
 
   bool _isDisposed = false;
   bool _isPaused = false;
@@ -86,7 +84,7 @@ class TelemetryStreamService with WidgetsBindingObserver {
       if (_processStarter == null && Platform.isAndroid) {
         final available = await _ipcChannel.isAvailable();
         if (available) {
-          // Tier 1: Zero-Copy Shared Memory (memfd + SCM_RIGHTS + dart:ffi Seqlock)
+          // Tier 1: Zero-Copy Shared Memory (memfd + SCM_RIGHTS + JNI Seqlock)
           final shmPollMs = intervalMs.clamp(250, 1000);
           final addr = await _ipcChannel.subscribeShm(intervalMs: shmPollMs);
           if (addr != null && addr != 0) {
@@ -97,10 +95,10 @@ class TelemetryStreamService with WidgetsBindingObserver {
             _shmAddress = addr;
             _lastShmSeq = 0;
             _staleShmTicks = 0;
-            _pollShmSnapshot();
+            unawaited(_pollShmSnapshot());
             _shmPollTimer = Timer.periodic(
               Duration(milliseconds: shmPollMs),
-              (_) => _pollShmSnapshot(),
+              (_) => unawaited(_pollShmSnapshot()),
             );
             return;
           }
@@ -134,55 +132,49 @@ class TelemetryStreamService with WidgetsBindingObserver {
     }
   }
 
-  void _pollShmSnapshot() {
-    final addr = _shmAddress;
-    if (addr == 0 || _isDisposed || _isPaused) return;
+  Future<void> _pollShmSnapshot() async {
+    if (_shmAddress == 0 || _isDisposed || _isPaused || _isPollingShm) return;
+    _isPollingShm = true;
 
     try {
-      final ptr = ffi.Pointer<ffi.Uint8>.fromAddress(addr);
-      final liveBytes = ptr.asTypedList(ShmLayout.structSize);
-      final liveView = ByteData.sublistView(liveBytes);
+      final bytes = await _ipcChannel.readShmSnapshot();
+      if (_shmAddress == 0 || _isDisposed || _isPaused) return;
 
-      // Lockless Seqlock read retry loop (up to 3 attempts if writer is mid-transaction)
-      for (int attempt = 0; attempt < 3; attempt++) {
-        final seq1 = liveView.getUint32(ShmLayout.seqOffset, Endian.host);
-        if (seq1 == 0 || (seq1 & 1) != 0) {
-          continue; // Writer is currently updating SHM (seq is odd)
+      final maxStaleTicks = (6000 ~/ intervalMs.clamp(250, 1000)).clamp(6, 24);
+      if (bytes == null || bytes.length < ShmLayout.structSize) {
+        _staleShmTicks++;
+        if (_staleShmTicks > maxStaleTicks) {
+          _stopProcess();
+          _scheduleReconnect();
         }
+        return;
+      }
 
-        if (seq1 == _lastShmSeq && _latestState != null) {
-          _staleShmTicks++;
-          // If SHM sequence hasn't advanced for >6 seconds, daemon may have restarted
-          final maxStaleTicks = (6000 ~/ intervalMs.clamp(250, 1000)).clamp(6, 24);
-          if (_staleShmTicks > maxStaleTicks) {
-            _stopProcess();
-            _scheduleReconnect();
-          }
-          return;
+      final view = ByteData.sublistView(bytes);
+      final seq = view.getUint32(ShmLayout.seqOffset, Endian.host);
+      if (seq == _lastShmSeq && _latestState != null) {
+        _staleShmTicks++;
+        if (_staleShmTicks > maxStaleTicks) {
+          _stopProcess();
+          _scheduleReconnect();
         }
+        return;
+      }
 
-        _shmScratchBuffer.setRange(0, ShmLayout.structSize, liveBytes);
-        final seq2 = liveView.getUint32(ShmLayout.seqOffset, Endian.host);
-
-        if (seq1 == seq2) {
-          final state = ShmTelemetryDecoder.decode(
-            _shmScratchBuffer,
-            _shmScratchView,
-          );
-          if (state != null) {
-            _lastShmSeq = seq1;
-            _staleShmTicks = 0;
-            _latestState = state;
-            if (!_controller.isClosed) {
-              _controller.add(state);
-            }
-            return;
-          }
+      final state = ShmTelemetryDecoder.decode(bytes, view);
+      if (state != null) {
+        _lastShmSeq = seq;
+        _staleShmTicks = 0;
+        _latestState = state;
+        if (!_controller.isClosed) {
+          _controller.add(state);
         }
       }
     } on Object catch (_) {
       _stopProcess();
       _scheduleReconnect();
+    } finally {
+      _isPollingShm = false;
     }
   }
 

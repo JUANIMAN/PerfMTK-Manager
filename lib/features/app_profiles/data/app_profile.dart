@@ -14,6 +14,8 @@ class AppDirectives {
   final bool? trimBg; // true = run am kill-all on launch (opt-in)
   final int? gpuMin;
   final int? gpuMax;
+  final int? gedKpi; // -1 = auto, 0 = off, 1 = on (preserved round-trip, no sheet UI)
+  final int? downscalePct; // 30..90 step 5 (null = 100% native)
   final List<String> extraDirectives;
 
   const AppDirectives({
@@ -29,6 +31,8 @@ class AppDirectives {
     this.trimBg,
     this.gpuMin,
     this.gpuMax,
+    this.gedKpi,
+    this.downscalePct,
     this.extraDirectives = const [],
   });
 
@@ -45,9 +49,28 @@ class AppDirectives {
       trimBg == null &&
       gpuMin == null &&
       gpuMax == null &&
+      gedKpi == null &&
+      downscalePct == null &&
       extraDirectives.isEmpty;
 
   bool get isNotEmpty => !isEmpty;
+
+  /// Parses a `downscale=` ratio string (`0.3`..`0.9` / `0.30`..`0.90`, step `0.05`)
+  /// into an integer percentage (`30..90` step `5`), or `null` if invalid.
+  static int? parseDownscalePct(String raw) {
+    final match = RegExp(r'^0\.(\d{1,2})$').firstMatch(raw.trim());
+    if (match == null) return null;
+    final frac = match.group(1)!;
+    final pct = frac.length == 1 ? int.parse(frac) * 10 : int.parse(frac);
+    if (pct < 30 || pct > 90 || pct % 5 != 0) return null;
+    return pct;
+  }
+
+  /// Formats an integer percentage (`30..90`) as a 2-decimal ratio (e.g. `0.75`).
+  static String formatDownscaleRatio(int pct) {
+    final clamped = pct.clamp(30, 90);
+    return '0.${clamped.toString().padLeft(2, '0')}';
+  }
 
   AppDirectives copyWith({
     int? gbe,
@@ -74,6 +97,10 @@ class AppDirectives {
     bool clearGpuMin = false,
     int? gpuMax,
     bool clearGpuMax = false,
+    int? gedKpi,
+    bool clearGedKpi = false,
+    int? downscalePct,
+    bool clearDownscalePct = false,
     List<String>? extraDirectives,
   }) {
     return AppDirectives(
@@ -94,6 +121,9 @@ class AppDirectives {
       trimBg: clearTrimBg ? null : (trimBg ?? this.trimBg),
       gpuMin: clearGpuMin ? null : (gpuMin ?? this.gpuMin),
       gpuMax: clearGpuMax ? null : (gpuMax ?? this.gpuMax),
+      gedKpi: clearGedKpi ? null : (gedKpi ?? this.gedKpi),
+      downscalePct:
+          clearDownscalePct ? null : (downscalePct ?? this.downscalePct),
       extraDirectives: extraDirectives ?? this.extraDirectives,
     );
   }
@@ -112,6 +142,8 @@ class AppDirectives {
     bool? trimBg;
     int? gpuMin;
     int? gpuMax;
+    int? gedKpi;
+    int? downscalePct;
     final extraDirectives = <String>[];
 
     for (final part in parts) {
@@ -147,6 +179,15 @@ class AppDirectives {
         gpuMin = int.tryParse(v);
       } else if (k == 'gpu_max') {
         gpuMax = int.tryParse(v);
+      } else if (k == 'ged_kpi') {
+        final parsed = int.tryParse(v);
+        if (parsed == -1 || parsed == 0 || parsed == 1) {
+          gedKpi = parsed;
+        } else {
+          extraDirectives.add(raw);
+        }
+      } else if (k == 'downscale') {
+        downscalePct = parseDownscalePct(v);
       } else {
         extraDirectives.add(raw);
       }
@@ -165,6 +206,8 @@ class AppDirectives {
       trimBg: trimBg,
       gpuMin: gpuMin,
       gpuMax: gpuMax,
+      gedKpi: gedKpi,
+      downscalePct: downscalePct,
       extraDirectives: extraDirectives,
     );
   }
@@ -192,6 +235,13 @@ class AppDirectives {
     }
     if (gpuMin != null) list.add('gpu_min=$gpuMin');
     if (gpuMax != null) list.add('gpu_max=$gpuMax');
+    if (gedKpi != null) list.add('ged_kpi=$gedKpi');
+    if (downscalePct != null &&
+        downscalePct! >= 30 &&
+        downscalePct! <= 90 &&
+        downscalePct! % 5 == 0) {
+      list.add('downscale=${formatDownscaleRatio(downscalePct!)}');
+    }
     list.addAll(extraDirectives);
     if (list.isEmpty) return '';
     return ';${list.join(';')}';

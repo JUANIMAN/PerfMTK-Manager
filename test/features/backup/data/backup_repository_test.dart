@@ -96,5 +96,36 @@ void main() {
       expect(await failing.deleteBackup('x'), isFalse);
       expect(await failing.resetStockProfiles(), isFalse);
     });
+
+    test('rejects unsafe backup filenames before IPC or shell execution',
+        () async {
+      final ipc = FakeNativeIpc({'RESTORE': 'OK:done', 'DELETE_BACKUP': 'OK:done'});
+      final shell = FakeShell();
+      final repo = BackupRepositoryImpl(gateway: fakeGateway(ipc: ipc, shell: shell));
+
+      const badNames = [
+        '',
+        '../evil.tar.gz',
+        'profiles_..tar.gz',
+        '.hidden.tar.gz',
+        '-rf',
+        'profiles;id.tar.gz',
+        'profiles\$(id).tar.gz',
+        'dir/profiles_1.tar.gz',
+        'profiles 1.tar.gz',
+      ];
+      for (final name in badNames) {
+        expect(BackupRepositoryImpl.isSafeFilename(name), isFalse, reason: name);
+        expect(await repo.restoreBackup(name), isFalse, reason: name);
+        expect(await repo.deleteBackup(name), isFalse, reason: name);
+      }
+
+      expect(ipc.calls, isEmpty);
+      expect(shell.commands, isEmpty);
+      expect(
+        BackupRepositoryImpl.isSafeFilename('profiles_20260304_112233.tar.gz'),
+        isTrue,
+      );
+    });
   });
 }

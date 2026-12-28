@@ -44,6 +44,10 @@ class IpcChannelHandler(
                     })
                 }
             }
+            "readShmSnapshot" -> runAsync {
+                val snapshot = shm.readSnapshot()
+                onMainThread(Runnable { result.success(snapshot) })
+            }
             "unsubscribeShm" -> runAsync {
                 shm.release()
                 onMainThread(Runnable { result.success(true) })

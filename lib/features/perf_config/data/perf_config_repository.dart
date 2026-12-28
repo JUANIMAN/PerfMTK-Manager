@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:manager/core/errors/app_exception.dart';
 import 'package:manager/core/logging/app_logger.dart';
 import 'package:manager/core/platform/daemon_gateway.dart';
@@ -64,7 +65,7 @@ class PerfConfigRepository {
     try {
       final content = await _gateway.shell('cat ${PerfMtkPaths.deviceConf}');
       var cfg = DeviceConfParser.parse(content);
-      cfg = await _enrichWithSysfsIfIncomplete(cfg);
+      cfg = await enrichWithSysfsIfIncomplete(cfg);
       return _remember(cfg);
     } on Exception catch (e) {
       throw PerfConfigException('Failed to read device configuration: $e');
@@ -173,7 +174,8 @@ class PerfConfigRepository {
     return parsed.isEmpty ? null : parsed;
   }
 
-  Future<DeviceConfig> _enrichWithSysfsIfIncomplete(DeviceConfig cfg) async {
+  @visibleForTesting
+  Future<DeviceConfig> enrichWithSysfsIfIncomplete(DeviceConfig cfg) async {
     final isComplete =
         cfg.policies.every((p) => p.freqs.isNotEmpty && p.governors.isNotEmpty) &&
         cfg.gpuFreqs.isNotEmpty &&
@@ -215,6 +217,7 @@ class PerfConfigRepository {
         }
         if (cpus.length <= 1) {
           cpus =
+              await _tryIntList('cat ${p.path}/related_cpus 2>/dev/null') ??
               await _tryIntList('cat ${p.path}/affected_cpus 2>/dev/null') ??
               cpus;
         }
@@ -224,6 +227,7 @@ class PerfConfigRepository {
         CpuPolicy(
           index: p.index,
           path: p.path,
+          name: p.name,
           cpus: cpus,
           freqs: freqs,
           governors: govs.isNotEmpty ? govs : _defaultCpuGovernors,
@@ -298,6 +302,15 @@ class PerfConfigRepository {
       hasSmartFastCharge: cfg.hasSmartFastCharge,
       hasBatteryCare: cfg.hasBatteryCare,
       hasDvfsrcHelper: cfg.hasDvfsrcHelper,
+      hasNetworkFqCodel: cfg.hasNetworkFqCodel,
+      hasLmkdDynamic: cfg.hasLmkdDynamic,
+      hasPowerhook: cfg.hasPowerhook,
+      hasThermalhook: cfg.hasThermalhook,
+      hasTaskTurbo: cfg.hasTaskTurbo,
+      hasSchedCtl: cfg.hasSchedCtl,
+      hasAdaptiveBudget: cfg.hasAdaptiveBudget,
+      hasGedKpi: cfg.hasGedKpi,
+      hasGameDownscale: cfg.hasGameDownscale,
       totalRamMb: cfg.totalRamMb,
       maxDisplayFps: cfg.maxDisplayFps,
       minDramFreq: cfg.minDramFreq,

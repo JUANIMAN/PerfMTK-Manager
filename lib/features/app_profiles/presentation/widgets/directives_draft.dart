@@ -16,7 +16,8 @@ class DirectivesDraft {
       renderBoost = source?.renderBoost,
       trimBg = source?.trimBg == true,
       gentleCharge = source?.gentleCharge,
-      fps = source?.fps;
+      fps = source?.fps,
+      downscalePct = source?.downscalePct;
 
   bool gbe;
   bool chargeBypass;
@@ -26,6 +27,7 @@ class DirectivesDraft {
   bool trimBg;
   int? gentleCharge;
   int? fps;
+  int? downscalePct;
 
   int get activeCount =>
       [
@@ -37,6 +39,7 @@ class DirectivesDraft {
         trimBg,
         gentleCharge != null,
         fps != null,
+        downscalePct != null,
       ].where((active) => active).length;
 
   /// Matches `profile_engine.c`:
@@ -67,7 +70,8 @@ class DirectivesDraft {
       renderBoost != other.renderBoost ||
       trimBg != other.trimBg ||
       gentleCharge != other.gentleCharge ||
-      fps != other.fps;
+      fps != other.fps ||
+      downscalePct != other.downscalePct;
 
   void clear() {
     gbe = false;
@@ -78,6 +82,7 @@ class DirectivesDraft {
     trimBg = false;
     gentleCharge = null;
     fps = null;
+    downscalePct = null;
   }
 
   /// [base] supplies the directives that are not editable here.
@@ -102,6 +107,8 @@ class DirectivesDraft {
       fps: fps,
       gpuMin: base?.gpuMin,
       gpuMax: base?.gpuMax,
+      gedKpi: base?.gedKpi,
+      downscalePct: downscalePct,
       extraDirectives: base?.extraDirectives ?? const [],
     );
   }

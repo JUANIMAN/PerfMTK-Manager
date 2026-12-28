@@ -67,4 +67,14 @@ void main() {
       expect(shell.commands, ['perfmtk --backup']);
     });
   });
+
+  group('DaemonGateway.resetGameDownscale', () {
+    test('invokes perfmtk --reset-downscale through the root shell chain', () async {
+      final shell = FakeShell();
+      await fakeGateway(shell: shell).resetGameDownscale();
+
+      expect(shell.commands, hasLength(1));
+      expect(shell.commands.single, contains('--reset-downscale'));
+    });
+  });
 }

@@ -5,14 +5,16 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import java.io.OutputStreamWriter
+import java.util.concurrent.locks.ReentrantReadWriteLock
 
 /**
  * Zero-copy telemetry: maps the daemon's `memfd` (received via SCM_RIGHTS) read-only
  * and keeps the control socket open as a liveness lease so `perfmtkd` notices when
- * the app pauses or exits (EPOLLRDHUP).
+ * the app pauses or exits (EPOLLRDHUP). Reads are synchronized against `munmap`
+ * via a `ReentrantReadWriteLock` and performed through JNI seqlock atomics.
  */
 class ShmLease {
-    private val lock = Any()
+    private val rwLock = ReentrantReadWriteLock()
     private val pageSize: Long = maxOf(
         MIN_PAGE_SIZE,
         try {
@@ -22,13 +24,23 @@ class ShmLease {
         },
     )
     private var leaseSocket: LocalSocket? = null
+    @Volatile
     private var mappedAddress: Long = 0L
 
     /** Returns the mapped address, or 0 when unavailable. Replaces any existing lease. */
-    fun subscribe(intervalMs: Int): Long = synchronized(lock) {
+    fun subscribe(intervalMs: Int): Long {
+        rwLock.writeLock().lock()
+        return try {
+            subscribeLocked(intervalMs)
+        } finally {
+            rwLock.writeLock().unlock()
+        }
+    }
+
+    private fun subscribeLocked(intervalMs: Int): Long {
         releaseLocked()
         var socket: LocalSocket? = null
-        try {
+        return try {
             socket = DaemonSocket.open()
             socket.soTimeout = ACK_TIMEOUT_MS
 
@@ -72,7 +84,25 @@ class ShmLease {
         }
     }
 
-    fun release() = synchronized(lock) { releaseLocked() }
+    /** Reads a consistent 2784-byte snapshot under the read lock, or null if unavailable/torn. */
+    fun readSnapshot(): ByteArray? {
+        rwLock.readLock().lock()
+        return try {
+            val addr = mappedAddress
+            if (addr == 0L) null else ShmSeqlockReader.readSnapshot(addr)
+        } finally {
+            rwLock.readLock().unlock()
+        }
+    }
+
+    fun release() {
+        rwLock.writeLock().lock()
+        try {
+            releaseLocked()
+        } finally {
+            rwLock.writeLock().unlock()
+        }
+    }
 
     private fun releaseLocked() {
         val sock = leaseSocket

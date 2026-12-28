@@ -13,6 +13,7 @@ class TelemetryStreamHandler(
     private val executor: ExecutorService,
     private val onMainThread: (Runnable) -> Unit,
 ) : EventChannel.StreamHandler {
+    @Volatile
     private var streamSocket: LocalSocket? = null
     private val isStreaming = AtomicBoolean(false)
 
@@ -48,8 +49,13 @@ class TelemetryStreamHandler(
     }
 
     override fun onCancel(arguments: Any?) {
+        close()
+    }
+
+    fun close() {
         isStreaming.set(false)
-        try { streamSocket?.close() } catch (_: Exception) {}
+        val sock = streamSocket
         streamSocket = null
+        try { sock?.close() } catch (_: Exception) {}
     }
 }

@@ -1,5 +1,29 @@
 # Changelog
 
+## v10.0.1
+
+## English
+- Legacy MediaTek (MT6785 / Kernel 4.14) Telemetry & Slider Fixes:
+  - Normalized raw kHz/Hz DRAM and GPU frequency readouts (`4266000MHz` → `4266 MHz`) and fixed `_toDramMhz` thresholds (`>= 50,000,000` Hz / `>= 20,000` kHz) so DRAM ratios compute accurately.
+  - Replaced fake `20%` / `25%` fallback gauges on unavailable GPU/DRAM readings (`N/A`) with `--` and an empty gauge track.
+  - Replaced misleading `Not supported` in the `SILICON DIE` header on SchedTune kernels lacking `uclamp` with the SoC name fallback.
+  - Added unit-aware `FreqSlider` formatting (`hz` / `khz` / `mhz`) for DRAM and GPU cards while keeping low-Hz UFS frequencies accurate (`9` new widget/unit tests, `137` total passing).
+- APK Size Optimization & Toolchain Upgrade:
+  - Excluded unused `x86_64` native libraries (`ndk.abiFilters` `arm64-v8a` + `armeabi-v7a`) for release builds, cutting APK size by `35.5%` (`55.6 MB` → `35.9 MB`).
+  - Upgraded to Flutter `3.50.4` / Dart `3.14.4`, AGP `9.3.1`, Gradle `9.5.0`, and Kotlin `2.4.20` (`compilerOptions` DSL, restored R8 `proguard-rules.pro`).
+  - Migrated `75` files from deprecated `package:flutter/material.dart` / `cupertino.dart` to `material_ui` / `cupertino_ui`, cleaned up unused dependencies (`cupertino_icons`, `flutter_staggered_animations`, `animations`), moved `flutter_launcher_icons` to `dev_dependencies`, and resolved all analyzer hints (`0` issues).
+
+## Español
+- Correcciones de Telemetría y Deslizadores en MediaTek Legacy (MT6785 / Kernel 4.14):
+  - Normalización defensiva de frecuencias DRAM y GPU en kHz/Hz (`4266000MHz` → `4266 MHz`) y corrección de umbrales en `_toDramMhz` (`>= 50,000,000` Hz / `>= 20,000` kHz) para un cálculo preciso del porcentaje DRAM.
+  - Reemplazo de los valores ficticios `20%` / `25%` cuando GPU o DRAM reportan `N/A` por `--` y barra/arco vacíos.
+  - Sustitución de `Not supported` en la cabecera `SILICON DIE` en kernels SchedTune sin `uclamp` por el nombre del SoC.
+  - Formato sensible a unidades (`hz` / `khz` / `mhz`) en `FreqSlider` para tarjetas DRAM y GPU preservando frecuencias UFS en Hz (`9` nuevas pruebas, `137` totales pasando).
+- Optimización de Tamaño del APK y Actualización de Toolchain:
+  - Eliminación de librerías nativas `x86_64` en compilaciones release (`ndk.abiFilters` `arm64-v8a` + `armeabi-v7a`), reduciendo el tamaño del APK en un `35.5%` (`55.6 MB` → `35.9 MB`).
+  - Actualización a Flutter `3.50.4` / Dart `3.14.4`, AGP `9.3.1`, Gradle `9.5.0` y Kotlin `2.4.20` (DSL `compilerOptions`, restauración de `proguard-rules.pro` para R8).
+  - Migración de `75` archivos desde `package:flutter/material.dart` / `cupertino.dart` a `material_ui` / `cupertino_ui`, limpieza de dependencias sin uso (`cupertino_icons`, `flutter_staggered_animations`, `animations`), movimiento de `flutter_launcher_icons` a `dev_dependencies` y `0` avisos en `flutter analyze`.
+
 ## v10.0.0
 
 ## English

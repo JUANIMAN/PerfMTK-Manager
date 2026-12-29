@@ -1,5 +1,37 @@
 # Changelog
 
+## v10.1.0
+
+## English
+- **Per-Profile `GED_KPI_ENABLE` Control**:
+  - Added a `GED_KPI_ENABLE` selector (`Auto` / `Off` / `On`) inside `GpuCard` with full `profile_conf_parser` round-trip support, while preserving existing `ged_kpi=` directives in `app_profiles.conf`.
+- **Per-Game Resolution Downscaling (Android 12+)**:
+  - Added a resolution scale selector (`30%–90%`, step `5%`) in `ProfileSelectionSheet` and a scale badge in `AppProfileItem`.
+  - Added a **"Reset scales"** action in `DaemonSettingsCard` (available even before creating a custom config), dispatching `RESET_DOWNSCALE` over IPC and clearing saved `downscale=` directives.
+- **Native JNI SHM Seqlock & Lifecycle Hardening**:
+  - Replaced raw Dart SHM reads with a 16 KB page-aligned C JNI seqlock reader (`libperfmtk_shm_jni.so`, `__ATOMIC_ACQUIRE`, `arm64-v8a` & `armeabi-v7a`).
+  - Synchronized `ShmLease.kt` with `ReentrantReadWriteLock` and ensured clean `TelemetryStreamHandler.close()` in `MainActivity.onDestroy()`.
+- **Quick Settings Tiles, Security & Reliability Fixes**:
+  - Fixed `ChargeBypassTileService` to recognize the `"armed"` state and moved `getprop` lookups off the UI thread in both `ChargeBypassTileService` and `ProfileTileService`.
+  - Hardened `BackupRepository` shell quoting and path allowlisting, clamped `setDebounceMs` to `100–10000 ms`, fixed `_latestDefaultProfile` tracking in `ConfigRepository`, and made release signing conditional in `build.gradle.kts`.
+  - Improved `DeviceConfig` parsing (`cluster_name`, `related_cpus`) and scoped `BatteryScreen` rebuilds with Riverpod `.select(...)` selectors (`158` passing tests, `0` analyzer issues).
+- **Module Compatibility**: Designed for `PerfMTK v18.3` and `PerfMTK-Hook v6.4`.
+
+## Español
+- **Control `GED_KPI_ENABLE` por Perfil**:
+  - Nuevo selector `GED_KPI_ENABLE` (`Auto` / `Desactivado` / `Activado`) en `GpuCard` con persistencia completa en `profile_conf_parser`, preservando las directivas `ged_kpi=` existentes en `app_profiles.conf`.
+- **Downscaling de Resolución por Juego (Android 12+)**:
+  - Selector de escala de resolución (`30%–90%`, paso `5%`) en `ProfileSelectionSheet` e indicador visual en `AppProfileItem`.
+  - Nuevo botón **"Restablecer escalas"** en `DaemonSettingsCard` (disponible incluso sin configuración personalizada previa), que envía `RESET_DOWNSCALE` por IPC y limpia las directivas `downscale=` guardadas.
+- **Lector SHM Seqlock Nativo JNI y Ciclo de Vida**:
+  - Reemplazadas las lecturas directas en Dart por un lector seqlock nativo en C/JNI alineado a páginas de 16 KB (`libperfmtk_shm_jni.so`, `__ATOMIC_ACQUIRE`, `arm64-v8a` y `armeabi-v7a`).
+  - Sincronizado `ShmLease.kt` con `ReentrantReadWriteLock` y cierre limpio de `TelemetryStreamHandler.close()` en `MainActivity.onDestroy()`.
+- **Tiles de Ajustes Rápidos, Seguridad y Fiabilidad**:
+  - `ChargeBypassTileService` ahora reconoce el estado `"armed"` y ambos tiles (`ChargeBypassTileService` y `ProfileTileService`) ejecutan `getprop` fuera del hilo de UI.
+  - Endurecido el escape/allowlist en `BackupRepository`, acotado `setDebounceMs` a `100–10000 ms`, corregido `_latestDefaultProfile` en `ConfigRepository` y firma de release condicional en `build.gradle.kts`.
+  - Mejorado el parseo de `DeviceConfig` (`cluster_name`, `related_cpus`) y optimizados los rebuilds en `BatteryScreen` con selectores `.select(...)` de Riverpod (`158` pruebas pasando, `0` avisos en `flutter analyze`).
+- **Compatibilidad del Módulo**: Diseñado para `PerfMTK v18.3` y `PerfMTK-Hook v6.4`.
+
 ## v10.0.1
 
 ## English
